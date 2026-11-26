@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { toast } from "sonner";
-import { whatsappLink, PHONE_DISPLAY, EMAIL } from "@/lib/site";
+import { whatsappLink, PHONE_DISPLAY, EMAIL, RERA_REGISTRATION } from "@/lib/site";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema, getOrganizationSchema } from "@/lib/seoConfig";
 
@@ -308,7 +308,7 @@ export default function AboutPage({ scrollToContact = false }) {
                     Regulatory Compliance
                   </div>
                   <p className="text-[13px] sm:text-[13.5px] text-[#625653] font-medium leading-[1.5]">
-                    WBRERA Registration No: [FILL IN]
+                    {RERA_REGISTRATION.displayFull}
                   </p>
                 </div>
 

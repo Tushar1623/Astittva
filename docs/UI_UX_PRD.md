@@ -240,7 +240,7 @@ Status: Existing / Improve; uses FORM requirements.
 
 Present phone, email, office address, WhatsApp and the enquiry form. Use shared contact constants to prevent inconsistent details. Show office map/directions only for a verified destination. On mobile, keep contact methods above or near the form; do not force users to scroll through a large map first. Publish working hours only after business confirmation.
 
-Current source values for owner verification: +91 92303 74700; sales@astittva.in; PS IXL Building, 5th Floor, Room 511, Biswa Bangla Sarani, Atghara, New Town, Kolkata, West Bengal 700136.
+Current source values for owner verification: +91 92303 74700; admin@astittva.in; PS IXL Building, 5th Floor, Room 511, Biswa Bangla Sarani, Atghara, New Town, Kolkata, West Bengal 700136.
 
 Acceptance: phone, email and WhatsApp actions resolve correctly; address matches approved copy; enquiry qualification fields are optional unless documented otherwise.
 

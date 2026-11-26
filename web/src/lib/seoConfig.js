@@ -17,7 +17,9 @@ export const COMPANY_INFO = {
   logo: BRAND_LOGO_URL,
   image: DEFAULT_OG_IMAGE,
   telephone: "+91 92303 74700",
-  email: "sales@astittva.in",
+  email: "admin@astittva.in",
+  reraNumber: "WBRERA/A/NOR/2026/001132",
+  reraAuthority: "West Bengal Real Estate Regulatory Authority (WBRERA)",
   address: {
     streetAddress: "PS IXL Building, 5th Floor, Room 511, Biswa Bangla Sarani, Atghara",
     addressLocality: "New Town, Kolkata",
@@ -59,8 +61,23 @@ export function getOrganizationSchema() {
     url: SITE_URL,
     logo: COMPANY_INFO.logo,
     image: COMPANY_INFO.image,
+    identifier: COMPANY_INFO.reraNumber,
+    hasCredential: {
+      "@type": "EducationalOccupationalCredential",
+      credentialCategory: "Real Estate Agent Registration",
+      name: "WBRERA Real Estate Agent Registration Certificate",
+      recognizedBy: {
+        "@type": "GovernmentOrganization",
+        name: "West Bengal Real Estate Regulatory Authority",
+        url: "https://rera.wb.gov.in",
+      },
+      validIn: {
+        "@type": "AdministrativeArea",
+        name: "West Bengal",
+      },
+    },
     description:
-      "Astittva Marketing is a real estate consultancy and property advisory firm based in Kolkata, specializing in residential and commercial investments in New Town, Rajarhat, and Salt Lake.",
+      "Astittva Marketing is a registered real estate consultancy and property advisory firm in Kolkata (WBRERA/A/NOR/2026/001132), specializing in residential and commercial investments in New Town, Rajarhat, and Salt Lake.",
     telephone: COMPANY_INFO.telephone,
     email: COMPANY_INFO.email,
     priceRange: COMPANY_INFO.priceRange,

@@ -30,7 +30,7 @@ Total estimated lines of application code: ~6,800 (frontend ~5,400 / backend ~1,
 | Industry | Luxury Real Estate Advisory |
 | Geography | Kolkata HQ; coverage extends to India + global luxury markets |
 | Office | PS IXL Building, 5th Floor, Room 511, Biswa Bangla Sarani, Atghara, New Town, Kolkata, West Bengal 700136, India |
-| Contact | sales@astittva.in · WhatsApp consultation |
+| Contact | admin@astittva.in · WhatsApp consultation |
 | Established | 2026 |
 | Revenue model | Real estate advisory fees, brokerage on transactions, branded consultation services |
 
@@ -460,7 +460,7 @@ Primary match → Related category → India fallback → Global fallback → La
 
 **Currently:** no automated notification on new leads — staff must check the inbox.
 
-**Recommended P1 enhancement:** Resend (email) + Twilio (SMS) instant notification to sales@astittva.in on `POST /api/leads`. Playbook ready via `integration_playbook_expert_v2`.
+**Recommended P1 enhancement:** Resend (email) + Twilio (SMS) instant notification to admin@astittva.in on `POST /api/leads`. Playbook ready via `integration_playbook_expert_v2`.
 
 ---
 
@@ -640,7 +640,7 @@ WDS_SOCKET_PORT=443                             # webpack-dev-server HMR
 - [ ] Add CAPTCHA + rate-limit on lead form
 
 ### P1 (first 30 days post-launch)
-- [ ] Resend email + Twilio SMS instant lead notification → sales@astittva.in
+- [ ] Resend email + Twilio SMS instant lead notification → admin@astittva.in
 - [ ] JSON-LD structured data + sitemap.xml + robots.txt
 - [ ] Investor brochure PDF email-gate per property
 - [ ] CRM webhook (Zoho / HubSpot / Pipedrive)

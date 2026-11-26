@@ -41,13 +41,35 @@ export function openSocialLink(e, link) {
   }, 800);
 }
 
-export const EMAIL = "sales@astittva.in";
+export const EMAIL = "admin@astittva.in";
 
-export const LOGO_URL = "https://customer-assets.emergentagent.com/job_astitva-luxury-1/artifacts/c212hx9z_ASTITTVA%20MARKETING%20FINAL.png";
+export const LOGO_URL = "/images/brand-logo.png";
+export const BRAND_LOGO_ABSOLUTE = "https://astittva.in/images/brand-logo.png";
 
 export const BRAND_NAME = "ASTITTVA MARKETING";
 export const BRAND_SHORT = "ASTITTVA";
 export const BRAND_TAGLINE = "Real Estate Consulting & Marketing";
+
+// Centralized WBRERA Real Estate Agent Registration Details
+// Official Form 'H' Registration Certificate: WBRERA/A/NOR/2026/001132
+// Validity: 26/11/2026 to 25/11/2031 (5 years)
+export const RERA_REGISTRATION = {
+  authority: "West Bengal Real Estate Regulatory Authority",
+  authorityShort: "WBRERA",
+  number: "WBRERA/A/NOR/2026/001132",
+  certificateNo: "WBRERA/A/NOR/2026/001132",
+  form: "Form 'H' [Rule 11(1)]",
+  grantSection: "Section 9",
+  companyName: "ASTITTVA MARKETING PRIVATE LIMITED",
+  label: "WBRERA Registered Real Estate Agent",
+  displayShort: "WBRERA Reg: WBRERA/A/NOR/2026/001132",
+  displayFull: "WBRERA Reg. No: WBRERA/A/NOR/2026/001132",
+  validity: "26/11/2026 – 25/11/2031",
+  commencementDate: "2026-11-26",
+  expiryDate: "2031-11-25",
+  status: "Registered Real Estate Agent Advisory",
+  portalUrl: "https://rera.wb.gov.in",
+};
 
 export const OFFICE_ADDRESS = {
   building: "PS IXL Building",

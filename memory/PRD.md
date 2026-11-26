@@ -14,7 +14,7 @@
 - **Auth:** JWT (HttpOnly + Bearer fallback) · roles admin/sales/marketing
 
 ## Contact (Public)
-- **Email:** sales@astittva.in
+- **Email:** admin@astittva.in
 - **Office:** PS IXL Building, 5th Floor Room 511, Biswa Bangla Sarani, Atghara, New Town, Kolkata, West Bengal 700136, India
 - **Phone:** +91 90000 00000 (placeholder — replace before launch)
 
@@ -26,7 +26,7 @@
 - **v4:** Final brand consistency — burgundy palette, AmbientGlow component, classified news cards, filter system, Market Opportunities, Markets We Track, SEO
 - **v5 (FINAL PRODUCTION):**
   - **Brand correction:** ASTITTVA (double T) everywhere
-  - **Contact details:** PS IXL Building New Town address + sales@astittva.in in footer + contact page + metadata
+  - **Contact details:** PS IXL Building New Town address + admin@astittva.in in footer + contact page + metadata
   - **Market Intelligence cards** now show full geo hierarchy: CITY · STATE · COUNTRY (e.g. MUMBAI · MAHARASHTRA · INDIA, LONDON · GREATER LONDON · UK)
   - **2 new filter chips:** ECONOMY · TECHNOLOGY (with proper backend classification rules)
   - **CinematicHero**: rotating Kolkata landmarks every 6s with Ken Burns zoom + 1.6s crossfade + slide caption + progress dots — 6 hand-curated images (Biswa Bangla Gate, Howrah Bridge, Victoria Memorial, New Town Skyline, Eco Park, City Centre 2)

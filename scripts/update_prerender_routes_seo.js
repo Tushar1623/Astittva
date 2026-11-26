@@ -249,7 +249,7 @@ const STATIC_PAGES = [
     sections: [
       {
         h2: "Direct Advisory Channels & Rapid Response",
-        content: "Our advisory desk is accessible by telephone at +91 92303 74700, via WhatsApp, and by email at sales@astittva.in. Most inquiries receive a dedicated consultant response within 30 minutes during business hours. We coordinate private property walkthroughs, floor plan reviews, and personalized portfolio discussions at your convenience.",
+        content: "Our advisory desk is accessible by telephone at +91 92303 74700, via WhatsApp, and by email at admin@astittva.in. Most inquiries receive a dedicated consultant response within 30 minutes during business hours. We coordinate private property walkthroughs, floor plan reviews, and personalized portfolio discussions at your convenience.",
       },
       {
         h2: "Corporate Office Location in New Town, Kolkata",
@@ -679,8 +679,8 @@ function buildCrawlableBody(page) {
       <footer style="margin-top:60px;padding-top:30px;border-top:1px solid #EAE0D5;font-size:14px;color:#666;line-height:1.8;">
         <p><strong>Astittva Marketing Private Limited</strong> — Real Estate Consultants & Advisory</p>
         <p>Office: PS IXL Building, 5th Floor, Room 511, Biswa Bangla Sarani, Atghara, New Town, Kolkata 700136</p>
-        <p>Direct Advisory: +91 92303 74700 · Email: sales@astittva.in</p>
-        <p style="color:#B4773F;font-weight:600;margin-top:10px;">WBRERA Registration No: [FILL IN]</p>
+        <p>Direct Advisory: +91 92303 74700 · Email: admin@astittva.in</p>
+        <p style="color:#B4773F;font-weight:600;margin-top:10px;">WBRERA Reg. No: WBRERA/A/NOR/2026/001132</p>
       </footer>
     </div>
   \`;

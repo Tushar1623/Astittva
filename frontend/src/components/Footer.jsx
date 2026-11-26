@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Mail, Phone, MapPin, Instagram, Linkedin, Facebook, ArrowRight, MessageCircle, ShieldCheck, Users, MessageSquareQuote } from "lucide-react";
-import { whatsappLink, PHONE_DISPLAY, EMAIL, LOGO_URL, BRAND_NAME, SOCIAL_LINKS, openSocialLink } from "@/lib/site";
+import { whatsappLink, PHONE_DISPLAY, EMAIL, LOGO_URL, BRAND_NAME, SOCIAL_LINKS, openSocialLink, RERA_REGISTRATION } from "@/lib/site";
 
 export default function Footer() {
   return (
@@ -203,7 +203,7 @@ export default function Footer() {
                   <a href={`mailto:${EMAIL}`} className="hover:text-[#C78B47] transition">{EMAIL}</a>
                 </li>
                 <li className="pt-1 text-[13px] text-[#C78B47] font-medium tracking-wide">
-                  WBRERA Registration Applied / Verified Agent Advisory
+                  {RERA_REGISTRATION.displayFull}
                 </li>
               </ul>
             </div>
@@ -211,7 +211,7 @@ export default function Footer() {
 
           {/* Bottom champagne divider strip */}
           <div className="mt-16 sm:mt-20 pt-7 border-t border-[#C78B47]/25 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-[#F5EFE7]/75 text-xs tracking-wider">© {new Date().getFullYear()} <span className="text-[#F5EFE7] font-semibold tracking-[0.1em]">Astittva Marketing</span> · All rights reserved. · <span className="text-[#C78B47]">WBRERA Registration Applied / Verified Agent Advisory</span></p>
+            <p className="text-[#F5EFE7]/75 text-xs tracking-wider">© {new Date().getFullYear()} <span className="text-[#F5EFE7] font-semibold tracking-[0.1em]">Astittva Marketing</span> · All rights reserved. · <span className="text-[#C78B47]">{RERA_REGISTRATION.displayFull}</span></p>
             <p className="text-[#F5EFE7]/75 text-[10px] tracking-[0.4em] uppercase">Crafted with conviction · Luxury Real Estate Advisory</p>
           </div>
         </div>
