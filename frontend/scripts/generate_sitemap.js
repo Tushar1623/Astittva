@@ -81,13 +81,36 @@ function fetchUrl(targetUrl, timeoutMs = 2500) {
   });
 }
 
+function ensureStaticUrlsInSitemap(xml) {
+  const existingLocs = new Set(
+    [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].trim())
+  );
+  const today = new Date().toISOString().split("T")[0];
+  const missingEntries = [];
+
+  for (const entry of STATIC_URLS) {
+    const fullUrl = `${SITE_DOMAIN}${entry.path}`;
+    if (!existingLocs.has(fullUrl)) {
+      missingEntries.push(`  <url>
+    <loc>${fullUrl}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${entry.changefreq}</changefreq>
+    <priority>${entry.priority}</priority>
+  </url>`);
+    }
+  }
+
+  if (missingEntries.length === 0) return xml;
+  return xml.replace(/<\/urlset>\s*$/i, `${missingEntries.join("\n")}\n</urlset>`);
+}
+
 async function getSitemapXml() {
   // Strategy 1: Attempt from local running Node backend (1.5s max)
   try {
     const localXml = await fetchUrl("http://localhost:8000/sitemap.xml", 1500);
     if (localXml && localXml.includes("<urlset")) {
       console.log("[Sitemap Generator] Successfully fetched dynamic XML from local backend");
-      return localXml;
+      return ensureStaticUrlsInSitemap(localXml);
     }
   } catch (err) {
     // Continue to next strategy
@@ -98,7 +121,7 @@ async function getSitemapXml() {
     const remoteXml = await fetchUrl("https://astittva-backend.onrender.com/sitemap.xml", 2500);
     if (remoteXml && remoteXml.includes("<urlset")) {
       console.log("[Sitemap Generator] Successfully fetched dynamic XML from Render backend");
-      return remoteXml;
+      return ensureStaticUrlsInSitemap(remoteXml);
     }
   } catch (err) {
     // Continue to next strategy
