@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-"""One-shot image optimizer for /app/frontend/public/images.
-
-For every JPG/PNG in the folder, produces:
-  - <name>.webp        (max 1920w, quality 82)   → desktop / retina
-  - <name>-mobile.webp (max 720w,  quality 78)   → phones / small viewports
-
-Originals are kept so `<picture>` sources can fall back if needed, but the
-new .webp files are ~85-90% smaller. Skips files that already have a fresh
-.webp sibling (uses mtime to detect staleness).
+"""
+Purpose: Convert JPG/PNG assets under frontend/public/images/ into desktop (.webp, max 1920w) and mobile (-mobile.webp, max 720w) WebP files.
+Inputs: Source JPG/PNG files in frontend/public/images/.
+Writes to source: Yes (writes .webp variants alongside originals in frontend/public/images/).
+Writes to DB: No.
 """
 from __future__ import annotations
 import os

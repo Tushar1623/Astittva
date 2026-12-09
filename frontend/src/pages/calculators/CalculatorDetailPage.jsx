@@ -350,6 +350,12 @@ function CalculatorInner({ calculator }) {
             </div>
           </div>
         )}
+
+        <footer className="mt-12 pt-6 border-t border-[#E8DED2]">
+          <p className="text-xs text-[#5F5F5F] text-center">
+            Estimates for guidance only. Confirm with a registered professional.
+          </p>
+        </footer>
       </div>
     </div>
   );

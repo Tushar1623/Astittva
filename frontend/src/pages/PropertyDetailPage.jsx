@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { MapPin, Building2, Calendar, BadgeCheck, Home, ArrowLeft, Phone, MessageCircle } from "lucide-react";
 import api, { formatApiErrorDetail, isGoogleDriveImage, driveImageUrl, driveDirectFallbackUrl, fileUrl } from "@/lib/api";
@@ -12,20 +12,31 @@ import ShareButton from "@/components/ShareButton";
 import SafeImage from "@/components/SafeImage";
 import seedProperties from "@/data/seedProperties.json";
 
-function findInitialProperty(id) {
-  if (!id) return null;
+function findInitialProperty(slugOrId) {
+  if (!slugOrId) return null;
+  const key = String(slugOrId);
   try {
     const cached = localStorage.getItem("astitva_cache_properties");
     if (cached) {
       const list = JSON.parse(cached);
       if (Array.isArray(list)) {
-        const found = list.find((p) => String(p.id) === String(id) || String(p._id) === String(id));
+        const found = list.find(
+          (p) =>
+            String(p.slug || "") === key ||
+            String(p.id || "") === key ||
+            String(p._id || "") === key
+        );
         if (found) return found;
       }
     }
   } catch (e) {}
   if (Array.isArray(seedProperties)) {
-    const found = seedProperties.find((p) => String(p.id) === String(id) || String(p._id) === String(id));
+    const found = seedProperties.find(
+      (p) =>
+        String(p.slug || "") === key ||
+        String(p.id || "") === key ||
+        String(p._id || "") === key
+    );
     if (found) return found;
   }
   return null;
@@ -131,23 +142,36 @@ function PropertySeo({ property, id }) {
 }
 
 export default function PropertyDetailPage() {
-  const { id } = useParams();
-  const [property, setProperty] = useState(() => findInitialProperty(id));
-  const [loading, setLoading] = useState(() => !findInitialProperty(id));
+  const { slug } = useParams();
+  const navigate = useNavigate();
+  const [property, setProperty] = useState(() => findInitialProperty(slug));
+  const [loading, setLoading] = useState(() => !findInitialProperty(slug));
   const [activeImg, setActiveImg] = useState(0);
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const initial = findInitialProperty(id);
+    const initial = findInitialProperty(slug);
+    if (initial && /^[a-f0-9]{24}$/i.test(slug || "") && initial.slug) {
+      navigate(`/properties/${initial.slug}`, { replace: true });
+      return;
+    }
     if (!initial) setLoading(true);
-    api.get(`/properties/${id}`)
-      .then(({ data }) => setProperty(data))
+    api.get(`/properties/${slug}`)
+      .then(({ data }) => {
+        if (/^[a-f0-9]{24}$/i.test(slug || "") && data?.slug && data.slug !== slug) {
+          navigate(`/properties/${data.slug}`, { replace: true });
+          return;
+        }
+        setProperty(data);
+      })
       .catch(() => {
         if (!initial) setProperty(false);
       })
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [slug, navigate]);
+
+  const canonicalSlug = property?.slug || property?.id || slug;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -157,12 +181,12 @@ export default function PropertyDetailPage() {
         name: form.name,
         phone: form.phone,
         email: form.email,
-        propertyId: id || property?.id || "",
+        propertyId: property?.id || slug || "",
         propertyName: property?.project_name || property?.title || "Property Enquiry",
         location: property?.location || property?.city || "",
         leadType: "Property Enquiry",
         message: form.message,
-        source: `property:${id}`,
+        source: `property:${canonicalSlug}`,
         project: property?.project_name || "",
         property_location: property?.location || property?.city || "",
         interest: property?.project_name || "Property Enquiry",
@@ -209,7 +233,7 @@ export default function PropertyDetailPage() {
 
   return (
     <div data-testid="property-detail-page" className="pt-28 pb-24">
-      <PropertySeo property={property} id={id} />
+      <PropertySeo property={property} id={canonicalSlug} />
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#5F5F5F] mb-6">
@@ -433,7 +457,7 @@ export default function PropertyDetailPage() {
                     propertyType={property.bedrooms ? `${property.bedrooms} ${property.property_type || "Apartment"}` : (property.property_type || "Luxury Property")}
             category={property.property_category || ""}
                     description={property.description}
-                    url={`https://astittva.in/properties/${id}`}
+                    url={`https://astittva.in/properties/${canonicalSlug}`}
                     image={primaryImage}
                     type="property"
                     variant="compact"

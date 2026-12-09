@@ -1,3 +1,9 @@
+/**
+ * Purpose: Static accessibility and usability audit across frontend/src/ JSX/JS files (labels, alt attributes, button sizes).
+ * Inputs: Source files under frontend/src/.
+ * Writes to source: No.
+ * Writes to DB: No.
+ */
 const fs = require('fs');
 const path = require('path');
 

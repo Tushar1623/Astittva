@@ -30,8 +30,16 @@ next-env.d.ts
 # Production builds
 build/
 /build
+frontend/build/
 dist/
 dist
+
+# Temporary verification artifacts, screenshots, and headless Chrome profiles
+tmp/
+/tmp/
+chrome-*/
+**/chrome-*/
+**/.image_cache/
 
 # Environment files (comprehensive coverage)
 

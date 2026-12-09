@@ -10,7 +10,7 @@ import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema } from "@/lib/seoConfig";
 import { EVERGREEN_NEWS } from "@/data/evergreenNews";
 
-const TEXTURE = "https://static.prod-images.emergentagent.com/jobs/50ac1e2c-4ee3-4d48-ad5e-fd37063ae3c0/images/1f5da7f44ad5aab6c1f6ab3c12df3ec89723084c1042e95749a6b4658dcffcc6.png";
+const TEXTURE = "/images/texture.png";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -29,10 +29,10 @@ const FILTERS = [
 ];
 
 const OPPORTUNITIES = [
-  { location: "New Town", country: "India", asset: "Luxury Apartments", horizon: "3-5 yrs", risk: "Low", upside: "14-18% CAGR" },
-  { location: "Rajarhat", country: "India", asset: "Commercial Office", horizon: "5-7 yrs", risk: "Medium", upside: "12-15% CAGR + yield" },
-  { location: "Dubai", country: "UAE", asset: "Premium Residential", horizon: "3-5 yrs", risk: "Medium", upside: "8-12% CAGR + tax-free" },
-  { location: "Bengaluru", country: "India", asset: "Commercial REIT", horizon: "Liquid", risk: "Low", upside: "7-9% yield + growth" },
+  { location: "New Town", country: "India", asset: "Luxury Apartments", horizon: "3-5 yrs", risk: "Low", upside: "Varies by project; ask us for current data" },
+  { location: "Rajarhat", country: "India", asset: "Commercial Office", horizon: "5-7 yrs", risk: "Medium", upside: "Varies by project; ask us for current data" },
+  { location: "Dubai", country: "UAE", asset: "Premium Residential", horizon: "3-5 yrs", risk: "Medium", upside: "Varies by project; ask us for current data" },
+  { location: "Bengaluru", country: "India", asset: "Commercial REIT", horizon: "Liquid", risk: "Low", upside: "Varies by project; ask us for current data" },
   { location: "Singapore", country: "Singapore", asset: "Branded Residences", horizon: "5-10 yrs", risk: "Low", upside: "Capital preservation" },
   { location: "London", country: "UK", asset: "Prime Central Apartments", horizon: "7-10 yrs", risk: "Low", upside: "GBP-hedged capital" },
 ];
@@ -527,9 +527,9 @@ export default function MarketIntelligencePage() {
           </motion.div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-white/[0.05]">
             {[
-              { icon: TrendingUp, title: "Emerging Opportunities", body: "Action Area II premium residential plots are seeing 14-16% YoY appreciation as global IT campuses scale capacity nearby." },
-              { icon: Building2, title: "Infrastructure Impact", body: "Joka-Esplanade metro completion and EM Bypass widening will compress travel time and lift connected micro-markets within 18 months." },
-              { icon: Coins, title: "Appreciation Potential", body: "Luxury branded residences in New Town are crossing ₹15K psf — a multi-year inflection point for HNI investors." },
+              { icon: TrendingUp, title: "Emerging Opportunities", body: "Action Area II continues to draw buyer interest as IT campuses expand capacity nearby; appreciation varies by project — ask us for current data." },
+              { icon: Building2, title: "Infrastructure Impact", body: "Joka-Esplanade metro progress and EM Bypass upgrades are expected to improve transit connectivity across connected micro-markets." },
+              { icon: Coins, title: "Appreciation Potential", body: "Luxury branded residences in New Town attract active HNI interest; pricing and appreciation vary by project — ask us for current data." },
             ].map((c, i) => (
               <motion.div key={c.title}
                 initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}

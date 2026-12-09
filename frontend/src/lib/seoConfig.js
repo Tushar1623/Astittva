@@ -3,6 +3,8 @@
  * Domain: https://astittva.in
  */
 
+import { SOCIAL_LINKS } from "@/lib/site";
+
 export const SITE_URL = "https://astittva.in";
 export const SITE_NAME = "Astittva Marketing";
 export const SITE_TAGLINE = "Luxury Real Estate Advisory & Property Consultants in Kolkata";
@@ -113,6 +115,11 @@ export function getOrganizationSchema() {
         opens: "10:00",
         closes: "19:00",
       },
+    ],
+    sameAs: [
+      SOCIAL_LINKS.instagram.web,
+      SOCIAL_LINKS.facebook.web,
+      SOCIAL_LINKS.linkedin.web,
     ],
   };
 }

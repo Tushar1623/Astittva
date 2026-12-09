@@ -1,3 +1,9 @@
+/**
+ * Purpose: Audit internal and external links embedded inside published blog HTML content.
+ * Inputs: Live backend API at http://localhost:8000/api/blogs?limit=100.
+ * Writes to source: No.
+ * Writes to DB: No.
+ */
 const http = require('http');
 
 function fetchJson(url) {

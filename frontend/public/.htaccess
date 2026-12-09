@@ -53,6 +53,10 @@ ErrorDocument 404 /404.html
   RewriteCond %{HTTP_HOST} ^astittva\.in$ [NC]
   RewriteRule ^(.*)$ https://astittva.in/$1 [R=301,L]
 
+  # 3. Redirect legacy broken blog slugs to clean SEO slugs (301 Permanent Redirect)
+  RewriteRule ^blogs/https-astittva-in-aramya-greens/?$ /blogs/plots-in-kolkata-aramya-greens-hatisala [R=301,L]
+  RewriteRule ^blogs/https-astittva-in-properties-6a2bae6d21559a810744d29a/?$ /blogs/luxury-flats-rajarhat-new-town [R=301,L]
+
   # Directly serve physical sitemap.xml without SPA index.html fallback
   RewriteRule ^sitemap\.xml$ sitemap.xml [L]
 
@@ -64,6 +68,11 @@ ErrorDocument 404 /404.html
 
   # Directly serve 404 page
   RewriteRule ^404\.html$ 404.html [L]
+
+  # Serve prerendered <route>/index.html directly for trailing-slash-free URLs without redirect loops
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{DOCUMENT_ROOT}/$1/index.html -f
+  RewriteRule ^(.+?)/?$ $1/index.html [L]
 
   # Serve existing physical files and directories directly
   RewriteCond %{REQUEST_FILENAME} -f [OR]

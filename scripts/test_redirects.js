@@ -1,3 +1,9 @@
+/**
+ * Purpose: Verify canonical 301 redirect middleware behavior (www/http -> https://astittva.in) against the local Express server.
+ * Inputs: Running server at http://localhost:8000 with synthetic Host/X-Forwarded-Proto headers.
+ * Writes to source: No.
+ * Writes to DB: No.
+ */
 const http = require("http");
 
 function testRedirect(name, headers, expectedStatus, expectedLocation) {

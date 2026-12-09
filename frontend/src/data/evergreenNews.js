@@ -5,7 +5,7 @@ const NOW = new Date().toISOString();
 export const EVERGREEN_NEWS = [
   {
     topic: "evergreen", title: "Kolkata's New Town corridor sees sustained luxury housing demand",
-    summary: "Branded residences and premium 3-4 BHK launches in New Town and Rajarhat continue to outperform the broader Kolkata residential market, with absorption tracking 14-18% YoY.",
+    summary: "Branded residences and 3-4 BHK launches in New Town and Rajarhat remain active segments in the Kolkata residential market (absorption and returns vary by project; ask us for current data).",
     link: "https://www.moneycontrol.com/real-estate/", source: "Moneycontrol",
     published: NOW, city: "Kolkata", state: "West Bengal", country: "India",
     category: "Residential", categories: ["Residential", "Luxury Property"],

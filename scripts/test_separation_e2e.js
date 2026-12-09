@@ -1,3 +1,9 @@
+/**
+ * Purpose: End-to-end verification of lead/data separation across property, resale, and career endpoints.
+ * Inputs: Running server at http://localhost:8000 (submits test lead payloads).
+ * Writes to source: No.
+ * Writes to DB: Yes (inserts test lead records via POST API endpoints).
+ */
 const http = require('http');
 
 function req(options, body) {

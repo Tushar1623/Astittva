@@ -278,7 +278,7 @@ export default function ResaleDetailPage() {
                     >
                       <SafeImage
                         src={img}
-                        alt=""
+                        alt={`${property.title || "Resale property"} thumbnail ${idx + 1}`}
                         type="resale"
                         seed={`${property.id}-${idx}`}
                         width={180}

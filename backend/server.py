@@ -13,6 +13,7 @@ import logging
 import bcrypt
 import jwt
 import re
+import unicodedata
 import requests
 import random
 from datetime import datetime, timezone, timedelta
@@ -237,6 +238,7 @@ class UserOut(BaseModel):
 
 class PropertyIn(BaseModel):
     project_name: str
+    slug: Optional[str] = ""
     builder: Optional[str] = ""
     location: str
     city: str
@@ -457,9 +459,11 @@ STATIC_SITEMAP_URLS = [
     ("/calculators/area-conversion", "weekly", "0.8"),
     ("/calculators/price-per-sqft", "weekly", "0.8"),
     ("/calculators/stamp-duty-registration", "weekly", "0.8"),
+    ("/calculators/registration-cost", "weekly", "0.8"),
     ("/calculators/construction-cost", "weekly", "0.8"),
     ("/calculators/down-payment", "weekly", "0.8"),
     ("/calculators/capital-gains-tax", "weekly", "0.8"),
+    ("/calculators/brokerage", "weekly", "0.8"),
 ]
 
 
@@ -479,15 +483,16 @@ async def sitemap_xml():
     try:
         cursor = db.properties.find(
             {"status": "published"},
-            {"_id": 1, "updated_at": 1, "created_at": 1},
+            {"_id": 1, "slug": 1, "updated_at": 1, "created_at": 1},
         )
         async for p in cursor:
             pid = str(p["_id"])
+            prop_path = p.get("slug") or pid
             lastmod = (p.get("updated_at") or p.get("created_at") or today)
             if isinstance(lastmod, str) and "T" in lastmod:
                 lastmod = lastmod.split("T", 1)[0]
             parts.append(
-                f"  <url><loc>{SITE_URL}/properties/{pid}</loc>"
+                f"  <url><loc>{SITE_URL}/properties/{prop_path}</loc>"
                 f"<lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq>"
                 f"<priority>0.85</priority></url>"
             )
@@ -734,6 +739,7 @@ def serialize_property(doc: dict) -> dict:
         featured_candidate = ""
     return {
         "id": str(doc["_id"]),
+        "slug": doc.get("slug", ""),
         "project_name": doc.get("project_name", ""),
         "builder": doc.get("builder", ""),
         "location": doc.get("location", ""),
@@ -849,12 +855,34 @@ async def list_properties(
     return [serialize_property(d) for d in docs]
 
 
+def build_property_base_slug(project_name: str, location: str = "", city: str = "") -> str:
+    raw = " ".join(part for part in [project_name, location or city] if part).strip()
+    return slugify(raw or "property") or "property"
+
+
+async def ensure_unique_property_slug(base: str, exclude_id: Optional[str] = None) -> str:
+    slug = base or "property"
+    n = 2
+    while True:
+        query = {"slug": slug}
+        if exclude_id:
+            try:
+                query["_id"] = {"$ne": ObjectId(exclude_id)}
+            except Exception:
+                pass
+        existing = await db.properties.find_one(query, {"_id": 1})
+        if not existing:
+            return slug
+        slug = f"{base}-{n}"
+        n += 1
+
+
 @api_router.get("/properties/{prop_id}")
 async def get_property(prop_id: str):
-    try:
+    if ObjectId.is_valid(prop_id):
         doc = await db.properties.find_one({"_id": ObjectId(prop_id)})
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid id")
+    else:
+        doc = await db.properties.find_one({"slug": prop_id})
     if not doc or doc.get("status") != "published":
         raise HTTPException(status_code=404, detail="Property not found")
     return serialize_property(doc)
@@ -868,10 +896,10 @@ async def admin_list_properties(_user: dict = Depends(require_staff)):
 
 @api_router.get("/admin/properties/{prop_id}")
 async def admin_get_property(prop_id: str, _user: dict = Depends(require_staff)):
-    try:
+    if ObjectId.is_valid(prop_id):
         doc = await db.properties.find_one({"_id": ObjectId(prop_id)})
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid id")
+    else:
+        doc = await db.properties.find_one({"slug": prop_id})
     if not doc:
         raise HTTPException(status_code=404, detail="Property not found")
     return serialize_property(doc)
@@ -880,6 +908,11 @@ async def admin_get_property(prop_id: str, _user: dict = Depends(require_staff))
 @api_router.post("/admin/properties", status_code=201)
 async def create_property(payload: PropertyIn, _user: dict = Depends(require_staff)):
     doc = payload.model_dump()
+    raw_slug = (doc.get("slug") or "").strip()
+    base_slug = slugify(raw_slug) if raw_slug else build_property_base_slug(
+        doc.get("project_name", ""), doc.get("location", ""), doc.get("city", "")
+    )
+    doc["slug"] = await ensure_unique_property_slug(base_slug)
     doc["created_at"] = now_utc_iso()
     doc["updated_at"] = doc["created_at"]
     res = await db.properties.insert_one(doc)
@@ -889,12 +922,28 @@ async def create_property(payload: PropertyIn, _user: dict = Depends(require_sta
 
 @api_router.put("/admin/properties/{prop_id}")
 async def update_property(prop_id: str, payload: PropertyIn, _user: dict = Depends(require_staff)):
-    update = payload.model_dump()
-    update["updated_at"] = now_utc_iso()
-    res = await db.properties.update_one({"_id": ObjectId(prop_id)}, {"$set": update})
-    if res.matched_count == 0:
+    existing = await db.properties.find_one(
+        {"_id": ObjectId(prop_id)} if ObjectId.is_valid(prop_id) else {"slug": prop_id}
+    )
+    if not existing:
         raise HTTPException(status_code=404, detail="Property not found")
-    doc = await db.properties.find_one({"_id": ObjectId(prop_id)})
+    update = payload.model_dump()
+    raw_slug = (update.get("slug") or "").strip()
+    if raw_slug:
+        base_slug = slugify(raw_slug)
+        update["slug"] = await ensure_unique_property_slug(base_slug, exclude_id=str(existing["_id"]))
+    elif existing.get("slug"):
+        update["slug"] = existing["slug"]
+    else:
+        base_slug = build_property_base_slug(
+            update.get("project_name") or existing.get("project_name", ""),
+            update.get("location") or existing.get("location", ""),
+            update.get("city") or existing.get("city", ""),
+        )
+        update["slug"] = await ensure_unique_property_slug(base_slug, exclude_id=str(existing["_id"]))
+    update["updated_at"] = now_utc_iso()
+    await db.properties.update_one({"_id": existing["_id"]}, {"$set": update})
+    doc = await db.properties.find_one({"_id": existing["_id"]})
     return serialize_property(doc)
 
 
@@ -2546,12 +2595,33 @@ async def delete_recruitment_application(app_id: str, _user: dict = Depends(requ
 
 
 # ---------------------- Blogs ----------------------
+BLOG_SLUG_REGEX = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
 def slugify(text: str) -> str:
-    """URL-safe slug: lowercase, non-alphanumerics → hyphens, trimmed."""
+    """URL-safe slug: lowercase ASCII, non-alphanumerics → hyphens, trimmed."""
     if not text:
         return ""
-    s = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    s = re.sub(r"[^a-z0-9]+", "-", ascii_text.lower()).strip("-")
     return s[:120] or "blog"
+
+
+def validate_blog_slug(raw_slug: Optional[str]) -> Optional[str]:
+    """Return a clear validation error message if raw_slug fails slug rules."""
+    if raw_slug is None:
+        return "Invalid blog slug: slug must be a string."
+    trimmed = raw_slug.strip()
+    if not trimmed:
+        return "Invalid blog slug: slug cannot be empty."
+    lower = trimmed.lower()
+    if lower.startswith("http") or "://" in trimmed or "." in trimmed or "/" in trimmed:
+        return "Invalid blog slug: must not be a URL, start with 'http', or contain '://', '.', or '/'."
+    if not BLOG_SLUG_REGEX.match(trimmed):
+        return "Invalid blog slug: use lowercase ASCII letters, numbers, and single hyphens only (e.g. 'luxury-flats-rajarhat-new-town')."
+    if len(trimmed) > 120:
+        return "Invalid blog slug: must be 120 characters or fewer."
+    return None
 
 
 async def ensure_unique_slug(base: str, exclude_id: Optional[str] = None) -> str:
@@ -2644,7 +2714,14 @@ async def admin_get_blog(blog_id: str, _user: dict = Depends(require_staff)):
 @api_router.post("/admin/blogs", status_code=201)
 async def create_blog(payload: BlogIn, _user: dict = Depends(require_staff)):
     doc = payload.model_dump()
-    base_slug = slugify(doc.get("slug") or doc.get("title") or "blog")
+    raw_slug = (doc.get("slug") or "").strip()
+    if raw_slug:
+        slug_err = validate_blog_slug(raw_slug)
+        if slug_err:
+            raise HTTPException(status_code=422, detail=slug_err)
+        base_slug = raw_slug
+    else:
+        base_slug = slugify(doc.get("title") or "blog") or "blog"
     doc["slug"] = await ensure_unique_slug(base_slug)
     doc["created_at"] = now_utc_iso()
     doc["updated_at"] = doc["created_at"]
@@ -2658,7 +2735,14 @@ async def create_blog(payload: BlogIn, _user: dict = Depends(require_staff)):
 @api_router.put("/admin/blogs/{blog_id}")
 async def update_blog(blog_id: str, payload: BlogIn, _user: dict = Depends(require_staff)):
     update = payload.model_dump()
-    base_slug = slugify(update.get("slug") or update.get("title") or "blog")
+    raw_slug = (update.get("slug") or "").strip()
+    if raw_slug:
+        slug_err = validate_blog_slug(raw_slug)
+        if slug_err:
+            raise HTTPException(status_code=422, detail=slug_err)
+        base_slug = raw_slug
+    else:
+        base_slug = slugify(update.get("title") or "blog") or "blog"
     update["slug"] = await ensure_unique_slug(base_slug, exclude_id=blog_id)
     update["updated_at"] = now_utc_iso()
     if update.get("status") == "published" and not update.get("publish_date"):

@@ -1,18 +1,15 @@
 /**
- * Astittva Marketing — Static Pre-renderer & Build-Time Snapshot Generator
- * 
- * Generates crawlable, SEO-compliant HTML snapshots for all public routes:
- * - Directs title (max 60 chars), description (max 155 chars), self-referencing canonical
- * - Injects semantic <h1>, descriptive <h2> sections, and rich main page body text (300-450+ words)
- * - Retains compiled React script & CSS links for zero-friction client hydration
- * - No cloaking: initial snapshot content matches React rendered content
- * - Enforces single <h1> on all routes and sanitizes noscript phantom headings
+ * Purpose: Post-build static prerenderer generating SEO-ready `<route>/index.html` snapshots in `frontend/build/`.
+ * Inputs: `frontend/build/index.html` template, local/Render API (or `seedProperties.json` / `seedBlogs.json` fallback).
+ * Writes to source: No (writes compiled HTML snapshots into `frontend/build/` only).
+ * Writes to DB: No.
  */
 
 const fs = require("fs");
 const path = require("path");
 const http = require("http");
 const https = require("https");
+const { cleanupStaleHtml } = require("./cleanup_build_html");
 
 const SITE_DOMAIN = "https://astittva.in";
 const BRAND_SUFFIX = " | Astittva Marketing";
@@ -291,6 +288,7 @@ const STATIC_PAGES = [
     sections: [
       {
         h2: "Direct Advisory Channels & Rapid Response",
+        content: "Our advisory desk is accessible by telephone at +91 92303 74700, via WhatsApp, and by email at sales@astittva.in. Most inquiries receive a dedicated consultant response within 30 minutes during business hours. We coordinate private property walkthroughs, floor plan reviews, and personalized portfolio discussions at your convenience.",
         content: "Our advisory desk is accessible by telephone at +91 92303 74700, via WhatsApp, and by email at admin@astittva.in. Most inquiries receive a dedicated consultant response within 30 minutes during business hours. We coordinate private property walkthroughs, floor plan reviews, and personalized portfolio discussions at your convenience.",
       },
       {
@@ -748,9 +746,9 @@ function buildCrawlableBody(page, context = {}) {
 
   if (page.type === "property") {
     // Pick 3-4 other properties for cross-linking
-    const otherProps = topProperties.filter(p => !page.path.includes(p.id)).slice(0, 4);
+    const otherProps = topProperties.filter(p => !page.path.includes(p.slug || p.id)).slice(0, 4);
     const otherPropsHtml = otherProps.map(p => `
-      <a href="/properties/${p.id}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:5px 10px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;margin:4px 6px 4px 0;">
+      <a href="/properties/${p.slug || p.id}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:5px 10px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;margin:4px 6px 4px 0;">
         ${p.project_name} (${p.location || p.city || "Kolkata"})
       </a>
     `).join("");
@@ -810,7 +808,7 @@ function buildCrawlableBody(page, context = {}) {
     `;
   } else if (page.path === "/properties") {
     const propLinks = topProperties.map(p => `
-      <a href="/properties/${p.id}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:5px 10px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;margin:4px 6px 4px 0;font-size:12.5px;">
+      <a href="/properties/${p.slug || p.id}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:5px 10px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;margin:4px 6px 4px 0;font-size:12.5px;">
         ${p.project_name} (${p.location || p.city || "Kolkata"})
       </a>
     `).join("");
@@ -904,7 +902,7 @@ function buildCrawlableBody(page, context = {}) {
     `;
   } else if (page.path === "/") {
     const featuredProps = topProperties.slice(0, 4).map(p => `
-      <a href="/properties/${p.id}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:5px 10px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;margin:4px 6px 4px 0;font-size:12.5px;">
+      <a href="/properties/${p.slug || p.id}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:5px 10px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;margin:4px 6px 4px 0;font-size:12.5px;">
         ${p.project_name} (${p.location || p.city || "Kolkata"}).
       </a>
     `).join("");
@@ -1025,6 +1023,7 @@ function buildCrawlableBody(page, context = {}) {
         </div>
         <p><strong>Astittva Marketing Private Limited</strong> — Real Estate Consultants &amp; Advisory.</p>
         <p>Office: PS IXL Building, 5th Floor, Room 511, Biswa Bangla Sarani, Atghara, New Town, Kolkata 700136.</p>
+        <p>Direct Advisory: +91 92303 74700. Email: sales@astittva.in.</p>
         <p>Direct Advisory: +91 92303 74700. Email: admin@astittva.in.</p>
         <p style="color:#B4773F;font-weight:600;margin-top:6px;">WBRERA Reg. No: WBRERA/A/NOR/2026/001132</p>
       </footer>
@@ -1035,7 +1034,9 @@ function buildCrawlableBody(page, context = {}) {
 function renderHtml(templateHtml, page, context = {}) {
   const finalTitle = page.title || clampTitle(page.rawTitle);
   const finalDesc = clampDescription(page.description);
-  const canonicalUrl = `${SITE_DOMAIN}${page.path === "/" ? "/" : page.path}`;
+  const cleanRel = (page.path || "/").replace(/^\/+|\/+$/g, "");
+  const normalizedPath = cleanRel ? `/${cleanRel}` : "/";
+  const canonicalUrl = `${SITE_DOMAIN}${normalizedPath}`;
   const crawlableBody = buildCrawlableBody(page, context);
 
   let html = templateHtml;
@@ -1136,7 +1137,7 @@ async function fetchDynamicPages() {
       const rawTitle = `${p.project_name} in ${loc}`;
       pages.push({
         type: "property",
-        path: `/properties/${p.id}`,
+        path: `/properties/${p.slug || p.id}`,
         rawTitle,
         description: `Explore ${p.project_name} in ${loc}, Kolkata by ${p.builder || "Astittva Marketing"}. RERA-verified luxury homes with detailed floor plans.`,
         h1: `${p.project_name} in ${loc}, Kolkata`,
@@ -1257,10 +1258,27 @@ async function main() {
     recentBlogs: rawBlogs,
   };
 
-  const targetDirs = [
-    baseBuildDir,
-    path.resolve(__dirname, "../../web/build"),
-  ];
+  const targetDirs = [baseBuildDir];
+
+  // Remove any stale flat `<route>.html` files and outdated property/blog folders
+  const activeRouteSet = new Set(allPages.map((p) => p.path.replace(/^\/+|\/+$/g, "")));
+  for (const buildDir of targetDirs) {
+    if (!fs.existsSync(buildDir)) continue;
+    const removedFlat = cleanupStaleHtml(buildDir);
+    if (removedFlat > 0) {
+      console.log(`✓ Cleaned ${removedFlat} stale flat .html file(s) in ${buildDir}`);
+    }
+    for (const sub of ["blogs", "properties"]) {
+      const subDir = path.join(buildDir, sub);
+      if (!fs.existsSync(subDir)) continue;
+      for (const entry of fs.readdirSync(subDir, { withFileTypes: true })) {
+        const relRoute = `${sub}/${entry.name.replace(/\.html$/i, "")}`;
+        if (!activeRouteSet.has(relRoute)) {
+          fs.rmSync(path.join(subDir, entry.name), { recursive: true, force: true });
+        }
+      }
+    }
+  }
 
   let generatedCount = 0;
 
@@ -1275,15 +1293,12 @@ async function main() {
         // Root index.html
         fs.writeFileSync(path.join(buildDir, "index.html"), renderedHtml, "utf8");
       } else {
-        // Nested route: {buildDir}/{route}/index.html
+        // Nested route only: {buildDir}/{route}/index.html
         const routeDir = path.join(buildDir, cleanPath);
         if (!fs.existsSync(routeDir)) {
           fs.mkdirSync(routeDir, { recursive: true });
         }
         fs.writeFileSync(path.join(routeDir, "index.html"), renderedHtml, "utf8");
-
-        // Flat fallback: {buildDir}/{route}.html
-        fs.writeFileSync(path.join(buildDir, `${cleanPath}.html`), renderedHtml, "utf8");
       }
     }
 

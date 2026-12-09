@@ -4,8 +4,7 @@
  */
 import { MapPin, Building2, TrendingUp, Globe2 } from "lucide-react";
 
-export const TEXTURE_URL =
-  "https://static.prod-images.emergentagent.com/jobs/50ac1e2c-4ee3-4d48-ad5e-fd37063ae3c0/images/1f5da7f44ad5aab6c1f6ab3c12df3ec89723084c1042e95749a6b4658dcffcc6.png";
+export const TEXTURE_URL = "/images/texture.png";
 
 export const LOCATIONS_CATALOGUE = [
   "New Town",

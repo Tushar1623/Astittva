@@ -32,11 +32,11 @@ import { whatsappLink, PHONE_DISPLAY } from "@/lib/site";
 import CinematicHero from "@/components/CinematicHero";
 import SafeImage from "@/components/SafeImage";
 import Seo from "@/components/Seo";
-import { getOrganizationSchema, getWebSiteSchema } from "@/lib/seoConfig";
+import { getOrganizationSchema, getWebSiteSchema, buildFaqSchema } from "@/lib/seoConfig";
 import ShareButton from "@/components/ShareButton";
 import seedProperties from "@/data/seedProperties.json";
 
-const TEXTURE = "https://static.prod-images.emergentagent.com/jobs/50ac1e2c-4ee3-4d48-ad5e-fd37063ae3c0/images/1f5da7f44ad5aab6c1f6ab3c12df3ec89723084c1042e95749a6b4658dcffcc6.png";
+const TEXTURE = "/images/texture.png";
 
 const TRUST_SIGNALS = [
   { icon: BadgeCheck, label: "RERA-Verified Projects" },
@@ -87,23 +87,23 @@ const PILLARS = [
 const SERVICES = [
   {
     icon: Building2,
-    title: "Luxury Residential Acquisitions",
-    desc: "Curated portfolio of premium apartments, penthouses, and sky villas across Kolkata's premier high-rises. We analyze floor plans, carpet-area efficiency, and developer delivery records.",
+    title: "Site Visits & Apartment Shortlisting",
+    desc: "Accompanied site visits across New Town, Rajarhat, and EM Bypass high-rises. We verify floor plans, carpet-area disclosures, and WBRERA completion timelines.",
   },
   {
     icon: Handshake,
-    title: "Secondary Market Resale Advisory",
-    desc: "Title-checked resale homes offering immediate handover. Our resale desk handles 30-year mother deed searches, encumbrance certificates, and smooth seller-to-buyer transitions.",
+    title: "Resale Handling & Handover",
+    desc: "End-to-end resale handling for ready homes, covering comparative pricing, 30-year mother deed and EC checks, sale agreement coordination, and mutation.",
   },
   {
     icon: TrendingUp,
-    title: "Real Estate Investment & Rental Yield",
-    desc: "Strategic advisory for institutional buyers and NRI investors seeking capital preservation. We target high rental yields across New Town IT hubs and arterial transit corridors.",
+    title: "Investment & Rental Yield Advisory",
+    desc: "Practical guidance for homebuyers and NRI investors comparing rental yields and resale liquidity near New Town IT hubs and Kolkata Metro corridors.",
   },
   {
     icon: Scale,
-    title: "Legal Diligence & WBRERA Compliance",
-    desc: "Strict compliance checks on sanctioned municipal plans, fire clearances, and mutation records. We ensure full transparency with West Bengal circle rates and civic authorities.",
+    title: "EC, Title Checks & WBRERA Verification",
+    desc: "Document-level WBRERA registration checks, 30-year non-encumbrance certificate (EC) scrutiny, sanctioned municipal plans, and West Bengal e-Nathikaran rates.",
   },
 ];
 
@@ -140,8 +140,8 @@ const EXTERNAL_RESOURCES = [
 
 const HOMEPAGE_FAQS = [
   {
-    q: "What makes Astittva Marketing a leading real estate company in Kolkata?",
-    a: "Astittva Marketing operates as an institutional luxury real estate advisory firm rather than a transactional brokerage. We specialize in verified high-rise developments, bespoke residences, and secondary market resales across Kolkata. Our advisory team conducts independent 30-year title diligence and WBRERA scrutiny for every client. This institutional rigor empowers discerning buyers to invest with confidence and build an enduring family legacy.",
+    q: "What services do Astittva Marketing real estate agents provide in Kolkata?",
+    a: "Astittva Marketing (WBRERA Reg. No. WBRERA/A/NOR/2026/001132) acts as a buyer and seller real estate agent across New Town, Rajarhat, EM Bypass, Salt Lake, and South Kolkata. We schedule accompanied site visits, verify project approvals on the WBRERA portal, run 30-year title deed and encumbrance certificate (EC) checks, and handle resale price negotiation, agreement drafting, and registration.",
   },
   {
     q: "How does Astittva verify property legal title and WBRERA compliance?",
@@ -149,11 +149,11 @@ const HOMEPAGE_FAQS = [
   },
   {
     q: "What are the prevailing stamp duty and property registration rates in West Bengal?",
-    a: "In West Bengal, standard stamp duty is 6% for properties valued above ₹40 Lakhs in municipal corporation areas. In panchayat and non-corporation areas, the applicable stamp duty rate is 5%. A mandatory 1% statutory registration fee applies to all property transactions across the state. Stamp duty is calculated on whichever is higher between the registered agreement value and the official e-Nathikaran circle rate.",
+    a: "In West Bengal, standard stamp duty on a conveyance is 6% for properties valued up to ₹1 Crore and 7% above ₹1 Crore in municipal corporation, municipality, and notified areas. In gram panchayat areas, stamp duty is 5% up to ₹1 Crore and 6% above ₹1 Crore. A mandatory 1% statutory registration fee applies across the state. Stamp duty is calculated on whichever is higher between the agreement value and the official e-Nathikaran market value (confirm current slabs at wbregistration.gov.in).",
   },
   {
-    q: "Which Kolkata micro-markets offer the best capital appreciation and rental yield?",
-    a: "New Town Action Areas and Rajarhat deliver attractive rental yields averaging 4.5% to 6.2% annually. Strong demand is driven by corporate workforce hiring across Salt Lake Sector V and the Silicon Valley IT corridor. Along EM Bypass, capital appreciation is accelerated by the Orange Line metro and premier healthcare infrastructure. Meanwhile, New Alipore remains South Kolkata's premier enclave for luxury wealth preservation and bespoke residences.",
+    q: "Which Kolkata micro-markets offer strong capital appreciation and rental yield?",
+    a: "Rental yields and capital appreciation in New Town Action Areas and Rajarhat vary by project; ask us for current data. Tenant demand is supported by corporate workforce hiring across Salt Lake Sector V and the Silicon Valley IT corridor. Along EM Bypass, connectivity from the Orange Line metro and multi-specialty hospitals draw buyer interest, while New Alipore remains a South Kolkata residential enclave for long-term ownership.",
   },
   {
     q: "Does Astittva Marketing handle secondary market resale properties in Kolkata?",
@@ -162,10 +162,10 @@ const HOMEPAGE_FAQS = [
 ];
 
 const KOLKATA_FACTS = [
-  { stat: "12–18%", label: "Annual Appreciation" },
-  { stat: "₹40K Cr", label: "Infrastructure Investment" },
-  { stat: "150+", label: "Global Companies" },
-  { stat: "3rd", label: "Largest Metro Region" },
+  { stat: "Varies", label: "Appreciation — varies by project; ask us for current data" },
+  { stat: "Active", label: "Metro & Transit Expansion" },
+  { stat: "IT Hub", label: "Sector V & New Town Tech Corridor" },
+  { stat: "3rd", label: "Largest Metro Region (2011 Census)" },
 ];
 
 const ROADMAP = [
@@ -248,24 +248,13 @@ export default function HomePage() {
     }
   };
 
-  const faqSchema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: HOMEPAGE_FAQS.map((f) => ({
-      "@type": "Question",
-      name: f.q,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: f.a,
-      },
-    })),
-  };
+  const faqSchema = buildFaqSchema(HOMEPAGE_FAQS);
 
   return (
     <div data-testid="home-page">
       <Seo
-        title="Astittva Marketing | Real Estate Company in Kolkata"
-        description="Premier real estate company in Kolkata. Astittva Marketing provides trusted advisory for luxury properties, flats & investments across EM Bypass & New Town."
+        title="Astittva | Real Estate Agents in New Town, Kolkata"
+        description="WBRERA-registered real estate agents in New Town & Rajarhat, Kolkata (WBRERA/A/NOR/2026/001132). Site visits, EC & title checks, and resale handling."
         path="/"
         schema={[getOrganizationSchema(), getWebSiteSchema(), faqSchema]}
       />
@@ -307,7 +296,7 @@ export default function HomePage() {
                 className="text-[9px] sm:text-[10px] tracking-[0.4em] sm:tracking-[0.5em] uppercase text-white font-semibold"
                 style={{ textShadow: "0 1px 6px rgba(0,0,0,0.18)" }}
               >
-                Premier Real Estate Company in Kolkata · Est. 2026
+                WBRERA-Registered Real Estate Agents · Est. 2026
               </span>
             </div>
 
@@ -315,14 +304,14 @@ export default function HomePage() {
               className="display-headline text-white text-[2rem] leading-[1.06] sm:text-[3.1rem] lg:text-[4.4rem] tracking-[-0.025em]"
               style={{ textShadow: "0 2px 8px rgba(0,0,0,0.5), 0 4px 20px rgba(0,0,0,0.35)" }}
             >
-              Real Estate Company in Kolkata <span className="text-white/60 font-light">|</span> <span className="text-white italic font-serif">Astittva</span>
+              Real Estate Agents in New Town &amp; Rajarhat, Kolkata
             </h1>
 
             <p
               className="mt-6 sm:mt-8 text-white text-[15px] sm:text-base lg:text-lg max-w-xl leading-[1.75] font-normal"
               style={{ textShadow: "0 1px 6px rgba(0,0,0,0.18)" }}
             >
-              Astittva Marketing is Kolkata&apos;s premier luxury real estate company and property advisory firm. When you invest with confidence in Kolkata&apos;s finest properties, you build an enduring family legacy for future generations. Headquartered in New Town, our senior property advisors guide homebuyers, investors, and families to thoroughly vetted developments. We curate premier residential, commercial, and secondary market properties across EM Bypass, Rajarhat, New Alipore, and Salt Lake with absolute transparency.
+              Headquartered at PS IXL Building in New Town, Astittva Marketing is a WBRERA-registered real estate agent (Reg. WBRERA/A/NOR/2026/001132). Our advisors handle accompanied site visits, 30-year title and encumbrance certificate (EC) checks, WBRERA project verification, and resale property transactions across New Town, Rajarhat, EM Bypass, New Alipore, and Salt Lake.
             </p>
 
             <div className="mt-7 sm:mt-9 flex flex-col sm:flex-row gap-3 sm:gap-4 items-stretch sm:items-center">
@@ -337,8 +326,8 @@ export default function HomePage() {
                 Book a Consultation <ArrowRight className="w-3 h-3" />
               </a>
               <ShareButton
-                title="Astittva Marketing | Real Estate Company in Kolkata"
-                description="Premier real estate company in Kolkata. Trusted advisory for luxury properties, flats & investments across EM Bypass, New Town & South Kolkata."
+                title="Astittva | Real Estate Agents in New Town, Kolkata"
+                description="WBRERA-registered real estate agents in New Town & Rajarhat, Kolkata. Site visits, EC & title checks, and resale handling."
                 url="https://astittva.in"
                 image="https://astittva.in/og-image.png"
                 contentType="generic"
@@ -383,14 +372,14 @@ export default function HomePage() {
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
           <motion.div {...fadeUp} className="max-w-3xl mb-12 sm:mb-16">
             <div className="eyebrow-line mb-8">
-              <span className="text-[10px] tracking-[0.5em] uppercase text-[#5F5F5F]">Leading Real Estate Company in Kolkata</span>
+              <span className="text-[10px] tracking-[0.5em] uppercase text-[#5F5F5F]">WBRERA-Registered Property Agents in Kolkata</span>
             </div>
             <h2 className="section-title text-3xl sm:text-5xl lg:text-6xl leading-[1.05]">
-              A new standard for real estate<br />
-              <span className="text-[#5F5F5F] italic font-serif-display">advisory in Eastern India.</span>
+              Document-first property checks<br />
+              <span className="text-[#5F5F5F] italic font-serif-display">before you book.</span>
             </h2>
             <p className="mt-6 text-[#5F5F5F] leading-[1.8] font-light text-base max-w-2xl">
-              As a dedicated real estate company in Kolkata, Astittva Marketing eliminates the confusion and risks associated with conventional property purchases. We align our recommendations with your capital preservation goals, residential aspirations, and regulatory safety.
+              As registered real estate agents in New Town and Rajarhat, Astittva Marketing handles accompanied site visits, WBRERA registration verification, 30-year title and encumbrance certificate (EC) checks, and resale handling before you sign an agreement.
             </p>
           </motion.div>
 
@@ -420,7 +409,7 @@ export default function HomePage() {
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
           <motion.div {...fadeUp} className="max-w-3xl mb-12">
             <div className="eyebrow-line mb-6">
-              <span className="text-[10px] tracking-[0.45em] uppercase text-copper font-semibold">Institutional Advisory Scope</span>
+              <span className="text-[10px] tracking-[0.45em] uppercase text-copper font-semibold">Agent &amp; Advisory Scope</span>
             </div>
             <h2 className="section-title text-3xl sm:text-4xl lg:text-5xl leading-tight">
               Real Estate Services in Kolkata:<br />
@@ -607,7 +596,7 @@ export default function HomePage() {
                 The next great Indian real estate story <span className="italic text-[#5F5F5F]">is being written here.</span>
               </h2>
               <p className="mt-10 text-[#5F5F5F] leading-[1.85] font-light text-base">
-                As a leading real estate company in Kolkata, Astittva guides clients through the city&apos;s quiet residential renaissance. Kolkata offers attractive property entry points compared to other major metro regions like Mumbai or Bangalore. High-growth corridors along EM Bypass and New Town deliver strong rental yields and transformative metro infrastructure. Meanwhile, South Kolkata heritage enclaves preserve long-term capital value for discerning homeowners.
+                As registered real estate agents in New Town and Rajarhat, Astittva guides buyers through Kolkata&apos;s residential corridors with site visits, WBRERA checks, EC and title scrutiny, and resale handling. Entry prices remain lower than Mumbai or Bengaluru while New Town, Rajarhat, and EM Bypass benefit from IT hiring and metro expansion. Meanwhile, South Kolkata neighbourhoods preserve long-term residential demand.
               </p>
             </div>
 

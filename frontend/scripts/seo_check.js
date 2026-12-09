@@ -1,0 +1,184 @@
+/**
+ * Purpose: Post-build SEO regression test suite validating sitemap.xml and every prerendered HTML page in frontend/build/.
+ * Inputs: frontend/build/sitemap.xml (fallback frontend/public/sitemap.xml) and all HTML files under frontend/build/.
+ * Writes to source: No.
+ * Writes to DB: No.
+ */
+
+const fs = require("fs");
+const path = require("path");
+
+const BUILD_DIR = path.resolve(__dirname, "../build");
+const PUBLIC_SITEMAP = path.resolve(__dirname, "../public/sitemap.xml");
+const BUILD_SITEMAP = path.join(BUILD_DIR, "sitemap.xml");
+
+const SKIP_NON_PAGE_HTML = new Set(["404.html", "admin_auth_bridge.html"]);
+
+function decodeHtmlEntities(str) {
+  return (str || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;|&apos;/g, "'")
+    .replace(/&ndash;/g, "–")
+    .replace(/&mdash;/g, "—")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+}
+
+function getAllFiles(dir, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      getAllFiles(full, out);
+    } else if (entry.name.endsWith(".html")) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+function extractTagAttr(tagHtml, attrName) {
+  const re = new RegExp(`\\b${attrName}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i");
+  const m = tagHtml.match(re);
+  return m ? decodeHtmlEntities(m[1] !== undefined ? m[1] : m[2]) : null;
+}
+
+function runSeoCheck() {
+  const errors = [];
+
+  if (!fs.existsSync(BUILD_DIR)) {
+    console.error(`[SEO Check] FATAL: Build directory not found at ${BUILD_DIR}`);
+    process.exit(1);
+  }
+
+  const sitemapPath = fs.existsSync(BUILD_SITEMAP) ? BUILD_SITEMAP : PUBLIC_SITEMAP;
+  if (!fs.existsSync(sitemapPath)) {
+    console.error(`[SEO Check] FATAL: sitemap.xml not found at ${BUILD_SITEMAP} or ${PUBLIC_SITEMAP}`);
+    process.exit(1);
+  }
+
+  // 1. Validate sitemap.xml
+  const sitemapXml = fs.readFileSync(sitemapPath, "utf8");
+  const locMatches = [...sitemapXml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)];
+  const sitemapUrls = new Set();
+
+  if (locMatches.length === 0) {
+    errors.push(`sitemap.xml (${sitemapPath}) contains zero <loc> entries`);
+  }
+
+  for (const match of locMatches) {
+    const loc = match[1].trim();
+    sitemapUrls.add(loc);
+    try {
+      const u = new URL(loc);
+      const pathname = u.pathname || "/";
+      if (pathname.toLowerCase().includes("http")) {
+        errors.push(`Sitemap URL contains "http" in path: ${loc}`);
+      }
+      if (pathname !== "/" && pathname.endsWith("/")) {
+        errors.push(`Non-homepage sitemap URL ends with "/": ${loc}`);
+      }
+    } catch {
+      errors.push(`Invalid URL in sitemap.xml: ${loc}`);
+    }
+  }
+
+  // 2. Collect HTML files & detect duplicate <name>.html + <name>/index.html
+  const htmlFiles = getAllFiles(BUILD_DIR);
+  const relSet = new Set(htmlFiles.map((f) => path.relative(BUILD_DIR, f).replace(/\\/g, "/")));
+
+  for (const rel of relSet) {
+    if (rel.endsWith(".html") && !rel.endsWith("/index.html") && rel !== "index.html") {
+      const stem = rel.slice(0, -5);
+      if (relSet.has(`${stem}/index.html`)) {
+        errors.push(`Duplicate route files exist for "${stem}": both "${rel}" and "${stem}/index.html"`);
+      }
+    }
+  }
+
+  // 3. Validate each prerendered page HTML
+  let checkedPages = 0;
+  for (const file of htmlFiles) {
+    const rel = path.relative(BUILD_DIR, file).replace(/\\/g, "/");
+    if (SKIP_NON_PAGE_HTML.has(rel)) continue;
+
+    checkedPages++;
+    const html = fs.readFileSync(file, "utf8");
+
+    // 3a. <title> <= 60 chars
+    const titleMatches = [...html.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)];
+    if (titleMatches.length === 0) {
+      errors.push(`${rel}: Missing <title> tag`);
+    } else {
+      const titleText = decodeHtmlEntities(titleMatches[0][1]).replace(/\s+/g, " ").trim();
+      if (!titleText) {
+        errors.push(`${rel}: Empty <title> tag`);
+      } else if (titleText.length > 60) {
+        errors.push(`${rel}: <title> exceeds 60 chars (${titleText.length}): "${titleText}"`);
+      }
+    }
+
+    // 3b. <meta name="description"> present & <= 155 chars
+    const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map((m) => m[0]);
+    const descTag = metaTags.find((tag) => (extractTagAttr(tag, "name") || "").toLowerCase() === "description");
+    if (!descTag) {
+      errors.push(`${rel}: Missing <meta name="description">`);
+    } else {
+      const content = (extractTagAttr(descTag, "content") || "").replace(/\s+/g, " ").trim();
+      if (!content) {
+        errors.push(`${rel}: Empty <meta name="description"> content`);
+      } else if (content.length > 155) {
+        errors.push(`${rel}: Meta description exceeds 155 chars (${content.length}): "${content}"`);
+      }
+    }
+
+    // 3c. Exactly one <h1>
+    const h1Matches = [...html.matchAll(/<h1\b[^>]*>[\s\S]*?<\/h1>/gi)];
+    if (h1Matches.length !== 1) {
+      errors.push(`${rel}: Expected exactly 1 <h1>, found ${h1Matches.length}`);
+    }
+
+    // 3d. <link rel="canonical"> present and URL is in sitemap.xml
+    const linkTags = [...html.matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]);
+    const canonicalTag = linkTags.find((tag) => (extractTagAttr(tag, "rel") || "").toLowerCase() === "canonical");
+    if (!canonicalTag) {
+      errors.push(`${rel}: Missing <link rel="canonical">`);
+    } else {
+      const href = (extractTagAttr(canonicalTag, "href") || "").trim();
+      if (!href) {
+        errors.push(`${rel}: Empty <link rel="canonical"> href`);
+      } else if (!sitemapUrls.has(href)) {
+        errors.push(`${rel}: Canonical URL "${href}" is not in sitemap.xml`);
+      }
+    }
+
+    // 3e. Every JSON-LD block parses cleanly with JSON.parse
+    const jsonLdMatches = [...html.matchAll(/<script\b[^>]*type\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json')[^>]*>([\s\S]*?)<\/script>/gi)];
+    jsonLdMatches.forEach((m, idx) => {
+      const rawJson = m[1].trim();
+      try {
+        JSON.parse(rawJson);
+      } catch (err) {
+        errors.push(`${rel}: JSON-LD block #${idx + 1} failed JSON.parse: ${err.message}`);
+      }
+    });
+  }
+
+  console.log(`[SEO Check] Audited ${sitemapUrls.size} sitemap URL(s) and ${checkedPages} built HTML page(s).`);
+  if (errors.length > 0) {
+    console.error(`\n[SEO Check] FAILED with ${errors.length} error(s):`);
+    errors.forEach((e) => console.error(`  - ${e}`));
+    process.exit(1);
+  }
+
+  console.log("[SEO Check] PASS: All SEO checks passed.");
+}
+
+if (require.main === module) {
+  runSeoCheck();
+}
+
+module.exports = { runSeoCheck };
+

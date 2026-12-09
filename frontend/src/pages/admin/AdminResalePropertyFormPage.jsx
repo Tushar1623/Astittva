@@ -745,7 +745,7 @@ export default function AdminResalePropertyFormPage() {
                       >
                         <img
                           src={previewSrc}
-                          alt=""
+                          alt={form.title ? `${form.title} image preview` : "Resale property image preview"}
                           className="w-full h-full object-cover"
                           onError={(e) => {
                             e.currentTarget.onerror = null;

@@ -1,3 +1,9 @@
+/**
+ * Purpose: Crawl all prerendered HTML files in frontend/build/ to detect broken internal links, placeholder hrefs, and empty anchors.
+ * Inputs: Compiled HTML files under frontend/build/.
+ * Writes to source: No.
+ * Writes to DB: No.
+ */
 const fs = require('fs');
 const path = require('path');
 

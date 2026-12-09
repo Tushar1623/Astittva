@@ -36,12 +36,39 @@ const empty = {
   author: "Astittva Editorial",
 };
 
+const BLOG_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 function slugify(s) {
   return (s || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 120);
+}
+
+function validateBlogSlug(rawSlug) {
+  const trimmed = (rawSlug || "").trim();
+  if (!trimmed) {
+    return "Slug is required. Use lowercase ASCII letters, numbers, and hyphens only.";
+  }
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith("http") ||
+    trimmed.includes("://") ||
+    trimmed.includes(".") ||
+    trimmed.includes("/")
+  ) {
+    return "Invalid slug: must not be a URL, start with 'http', or contain '://', '.', or '/'.";
+  }
+  if (!BLOG_SLUG_REGEX.test(trimmed)) {
+    return "Invalid slug: use lowercase ASCII letters, numbers, and single hyphens only (e.g. 'luxury-flats-rajarhat-new-town').";
+  }
+  if (trimmed.length > 120) {
+    return "Invalid slug: must be 120 characters or fewer.";
+  }
+  return null;
 }
 
 export default function AdminBlogFormPage() {
@@ -137,11 +164,16 @@ export default function AdminBlogFormPage() {
       toast.error("Body is required");
       return;
     }
+    const effectiveSlug = form.slug.trim() ? form.slug.trim() : slugify(form.title);
+    const slugValidationErr = validateBlogSlug(effectiveSlug);
+    if (slugValidationErr) {
+      toast.error(slugValidationErr);
+      return;
+    }
     setSaving(true);
     const finalFeaturedImage = (driveImageUrlInput.trim() || form.featured_image || "").trim();
-    const payload = { ...form, featured_image: finalFeaturedImage };
+    const payload = { ...form, slug: effectiveSlug, featured_image: finalFeaturedImage };
     if (overrideStatus) payload.status = overrideStatus;
-    if (!payload.slug) payload.slug = slugify(payload.title);
     try {
       if (isEdit) {
         await api.put(`/admin/blogs/${id}`, payload);
@@ -182,8 +214,12 @@ export default function AdminBlogFormPage() {
       ? driveProxyUrl(driveId, 800)
       : driveImageUrl(driveId, 800)
     : isDirectImage
-    ? currentImageUrl
-    : "";
+      ? currentImageUrl
+      : "";
+
+  const effectiveSlug = form.slug.trim() ? form.slug.trim() : slugify(form.title);
+  const slugError =
+    form.slug.trim() || slugTouched ? validateBlogSlug(form.slug) : null;
 
   return (
     <div data-testid="admin-blog-form-page" className="space-y-8">
@@ -222,20 +258,52 @@ export default function AdminBlogFormPage() {
           </div>
 
           <div>
-            <label className="input-label">Slug (URL) *</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="input-label mb-0">Slug (URL) *</label>
+              {slugTouched && form.title.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSlugTouched(false);
+                    set("slug", slugify(form.title));
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] text-[var(--admin-accent)] hover:underline"
+                >
+                  <RefreshCw className="w-3 h-3" /> Auto-generate from title
+                </button>
+              )}
+            </div>
             <input
               data-testid="blog-slug-input"
-              className="input-filled font-mono text-sm"
+              className={`input-filled font-mono text-sm ${slugError ? "border-rose-500 focus:border-rose-500" : ""
+                }`}
               value={form.slug}
               onChange={(e) => {
                 setSlugTouched(true);
-                set("slug", slugify(e.target.value));
+                set("slug", e.target.value);
               }}
               placeholder="auto-generated-from-title"
+              aria-invalid={Boolean(slugError)}
             />
-            <p className="text-[var(--admin-text-muted)] text-xs mt-1.5">
-              Live URL: <span className="text-[var(--admin-accent)]">/blogs/{form.slug || "…"}</span>
-            </p>
+            {slugError ? (
+              <p
+                data-testid="blog-slug-error"
+                className="text-rose-500 text-xs mt-1.5 flex items-center gap-1.5"
+              >
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{slugError}</span>
+              </p>
+            ) : (
+              <p className="text-[var(--admin-text-muted)] text-xs mt-1.5 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                <span>
+                  Live URL preview:{" "}
+                  <span className="text-[var(--admin-accent)] font-mono">
+                    https://astittva.in/blogs/{effectiveSlug || "…"}
+                  </span>
+                </span>
+              </p>
+            )}
           </div>
 
           <div>
@@ -513,9 +581,9 @@ export default function AdminBlogFormPage() {
           <div className="space-y-3">
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || Boolean(slugError)}
               data-testid="save-blog-btn"
-              className="btn-admin-primary w-full justify-center"
+              className="btn-admin-primary w-full justify-center disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? (
                 <>
@@ -530,9 +598,9 @@ export default function AdminBlogFormPage() {
             <button
               type="button"
               onClick={(e) => submit(e, "published")}
-              disabled={saving}
+              disabled={saving || Boolean(slugError)}
               data-testid="publish-blog-btn"
-              className="btn-admin-secondary w-full justify-center"
+              className="btn-admin-secondary w-full justify-center disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isEdit ? "Save & Publish" : "Publish Now"}
             </button>

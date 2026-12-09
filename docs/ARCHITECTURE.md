@@ -15,7 +15,12 @@ ASTITTVA is a luxury real estate advisory brand based in Kolkata, India. The dig
 1. **Public marketing & lead capture** — a premium showcase of curated residential and commercial properties across Kolkata, India, and select global markets (UAE, Singapore, London, US), reinforced by a Market Intelligence newsroom that positions Astittva as an authority in real estate investment.
 2. **Internal operations** — a private Admin Console used by Astittva staff to manage property listings, capture and triage leads, and administer users.
 
-The platform is a full-stack web application built on **React (frontend) + FastAPI (backend) + MongoDB (database)**, developed end-to-end on the **Emergent AI development platform**. It is currently live on Emergent's managed hosting at **https://github-executor-3.emergent.host** with a parallel preview environment for iterative development.
+The platform is a full-stack web application with a single authoritative **React 19 frontend (`frontend/`)**, backed by **MongoDB Atlas**. Two backend implementations exist, with clear primary vs. alternative roles:
+
+- **Primary Production Backend (`backend/server.py` — Python FastAPI on Render):** Serves all live production API traffic for `https://astittva.in` via `https://astittva-backend.onrender.com/api` (configured in `frontend/src/lib/api.js` and `render.yaml`; verified live via `/healthz` while static Hostinger hosting serves `frontend/build`).
+- **Tested Alternative Backend (`backend/node/server.js` — Node.js Express):** Used for local development (`http://localhost:8000`) and optional Hostinger Node.js hosting. Response shapes are kept aligned with `backend/server.py` via the cross-backend contract suite in `backend/tests/test_backend_contract.py`.
+
+Duplicate legacy copies (`api/` and `web/`) were removed and documented in [CONSOLIDATION_DIFF_REPORT.md](./CONSOLIDATION_DIFF_REPORT.md); CI enforces single-source parity via `scripts/check_parity.js`.
 
 Total estimated lines of application code: ~6,800 (frontend ~5,400 / backend ~1,400). Approx. 100% of scaffolding, UI design system, API routes, and integrations were authored within Emergent AI sessions, with targeted human review at each commit.
 
@@ -460,6 +465,7 @@ Primary match → Related category → India fallback → Global fallback → La
 
 **Currently:** no automated notification on new leads — staff must check the inbox.
 
+**Recommended P1 enhancement:** Resend (email) + Twilio (SMS) instant notification to sales@astittva.in on `POST /api/leads`. Playbook ready via `integration_playbook_expert_v2`.
 **Recommended P1 enhancement:** Resend (email) + Twilio (SMS) instant notification to admin@astittva.in on `POST /api/leads`. Playbook ready via `integration_playbook_expert_v2`.
 
 ---
@@ -640,6 +646,7 @@ WDS_SOCKET_PORT=443                             # webpack-dev-server HMR
 - [ ] Add CAPTCHA + rate-limit on lead form
 
 ### P1 (first 30 days post-launch)
+- [ ] Resend email + Twilio SMS instant lead notification → sales@astittva.in
 - [ ] Resend email + Twilio SMS instant lead notification → admin@astittva.in
 - [ ] JSON-LD structured data + sitemap.xml + robots.txt
 - [ ] Investor brochure PDF email-gate per property
@@ -705,13 +712,14 @@ This entire platform was developed using the **Emergent AI development platform*
 
 | Need | Where to look |
 |---|---|
-| Add a new public route | `/app/frontend/src/App.js` → register; create page in `/app/frontend/src/pages/` |
-| Add a new API endpoint | `/app/backend/server.py` → `@api_router.<verb>("/path")` |
-| Add a new news topic | `/app/backend/news_service.py` → `TOPICS` dict + assign to `GROUPS` |
-| Add a new brand asset | Upload via `/admin/properties` form OR add to `/app/frontend/public/images/` |
-| Seed test data | `python /app/backend/seed_properties.py` |
-| Test creds | `/app/memory/test_credentials.md` |
-| Product changelog | `/app/memory/PRD.md` |
+| Add a new public route | `frontend/src/App.js` → register; create page in `frontend/src/pages/` |
+| Add a new API endpoint | `backend/node/server.js` (and `backend/server.py` for Render parity) |
+| Add a new news topic | `backend/news_service.py` → `TOPICS` dict + assign to `GROUPS` |
+| Add a new brand asset | Upload via `/admin/properties` form OR add to `frontend/public/images/` |
+| Seed test data | `python backend/seed_properties.py` |
+| Verify repo parity | `npm run check:parity` (`scripts/check_parity.js`, enforced by `.github/workflows/ci.yml`) |
+| Consolidation diff log | `docs/CONSOLIDATION_DIFF_REPORT.md` |
+| Product changelog | `memory/PRD.md` |
 
 ## Appendix B — Contact for Engineering
 

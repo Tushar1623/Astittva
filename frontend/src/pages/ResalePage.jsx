@@ -610,7 +610,7 @@ export default function ResalePage() {
                   Valuation, Taxation &amp; Registration Guidance
                 </h3>
                 <p>
-                  Fair market valuation in the secondary real estate market depends on structural age, undivided share of land (UDS), interior woodwork, and micro-market appreciation. In West Bengal, resale properties incur stamp duty (currently 5% for properties valued up to ₹1 Crore in municipal areas, and 6% above ₹1 Crore) plus 1% registration fees. Our team coordinates property valuation, bank home loan balance transfers, legal deed drafting, and physical accompaniment at the local ADSR or District Registrar office.
+                  Fair market valuation in the secondary real estate market depends on structural age, undivided share of land (UDS), interior woodwork, and micro-market demand. In West Bengal, resale conveyances attract stamp duty of 6% up to ₹1 Crore and 7% above ₹1 Crore in municipal corporation and urban areas (5% up to ₹1 Crore and 6% above ₹1 Crore in gram panchayat areas), plus a 1% registration fee (confirm current rates at wbregistration.gov.in). Our team coordinates property valuation, bank home loan balance transfers, legal deed drafting, and physical accompaniment at the local ADSR or District Registrar office.
                 </p>
               </div>
             </div>

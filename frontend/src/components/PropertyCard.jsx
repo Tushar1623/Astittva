@@ -26,6 +26,8 @@ export default function PropertyCard({
   testId,
 }) {
   const p = property;
+  const propIdentifier = p.slug || p.id;
+  const propHref = `/properties/${propIdentifier}`;
   const cardTestId =
     testId ||
     (variant === "featured" ? `project-card-${p.id}` : `property-card-${p.id}`);
@@ -57,7 +59,7 @@ export default function PropertyCard({
       className="group bg-white rounded-xl border border-[#E8DED2] overflow-hidden flex flex-col transition-all duration-500 hover:border-[#D4A359] hover:-translate-y-1 hover:shadow-[0_16px_36px_-10px_rgba(184,115,51,0.18)] shadow-[0_2px_10px_rgba(28,28,28,0.03)]"
       data-testid={cardTestId}
     >
-      <Link to={`/properties/${p.id}`} className="block relative aspect-[4/3] overflow-hidden bg-[#FAF8F5]">
+      <Link to={propHref} className="block relative aspect-[4/3] overflow-hidden bg-[#FAF8F5]">
         <SafeImage
           src={primaryCandidate}
           alt={`${p.project_name} - ${p.bedrooms || p.property_type || "Luxury Property"} in ${p.location ? `${p.location}, ${p.city}` : p.city || "Kolkata"}`}
@@ -90,7 +92,7 @@ export default function PropertyCard({
           <span>{p.location ? `${p.location}, ${p.city}` : p.city}</span>
         </div>
 
-        <Link to={`/properties/${p.id}`} className="block">
+        <Link to={propHref} className="block">
           <h3 className="font-serif-display text-2xl text-[#1C1C1C] mb-1.5 group-hover:text-[#B87333] transition-colors duration-300 leading-snug">
             {p.project_name}
           </h3>
@@ -120,7 +122,7 @@ export default function PropertyCard({
               propertyType={p.bedrooms ? `${p.bedrooms} ${p.property_type || "Apartment"}` : (p.property_type || "Luxury Property")}
               category={p.property_category}
               description={p.description}
-              url={`https://astittva.in/properties/${p.id}`}
+              url={`https://astittva.in${propHref}`}
               image={primaryCandidate}
               type="property"
               variant="iconOnly"
@@ -128,7 +130,7 @@ export default function PropertyCard({
               label=""
             />
             <Link
-              to={`/properties/${p.id}`}
+              to={propHref}
               aria-label={`Explore ${p.project_name} in ${p.location ? `${p.location}, ${p.city || "Kolkata"}` : p.city || "Kolkata"}`}
               className="inline-flex items-center gap-1.5 text-[#B87333] text-xs tracking-[0.2em] uppercase font-semibold hover:text-[#5E1F28] transition-transform duration-300 group-hover:translate-x-1 py-2 px-1 min-h-[44px]"
             >

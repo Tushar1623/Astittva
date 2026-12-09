@@ -292,6 +292,7 @@ function serializeProperty(doc) {
 
   return {
     id: String(doc._id),
+    slug: doc.slug || "",
     project_name: doc.project_name || "",
     builder: doc.builder || "",
     location: doc.location || "",
@@ -596,13 +597,64 @@ function serializeJobApplication(doc) {
   };
 }
 
+const BLOG_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 function slugify(text) {
   if (!text) return "blog";
-  const s = text
+  const s = String(text)
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return s.substring(0, 120) || "blog";
+}
+
+function validateBlogSlug(rawSlug) {
+  if (typeof rawSlug !== "string") {
+    return "Invalid blog slug: slug must be a string.";
+  }
+  const trimmed = rawSlug.trim();
+  if (!trimmed) {
+    return "Invalid blog slug: slug cannot be empty.";
+  }
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith("http") ||
+    trimmed.includes("://") ||
+    trimmed.includes(".") ||
+    trimmed.includes("/")
+  ) {
+    return "Invalid blog slug: must not be a URL, start with 'http', or contain '://', '.', or '/'.";
+  }
+  if (!BLOG_SLUG_REGEX.test(trimmed)) {
+    return "Invalid blog slug: use lowercase ASCII letters, numbers, and single hyphens only (e.g. 'luxury-flats-rajarhat-new-town').";
+  }
+  if (trimmed.length > 120) {
+    return "Invalid blog slug: must be 120 characters or fewer.";
+  }
+  return null;
+}
+
+function buildPropertyBaseSlug(projectName, location, city) {
+  const raw = [projectName, location || city].filter(Boolean).join(" ").trim();
+  return slugify(raw || "property");
+}
+
+async function ensureUniquePropertySlug(db, baseSlug, excludeObjectId = null) {
+  const cleanBase = baseSlug || "property";
+  let uniqueSlug = cleanBase;
+  let n = 2;
+  while (true) {
+    const query = { slug: uniqueSlug };
+    if (excludeObjectId) {
+      query._id = { $ne: excludeObjectId };
+    }
+    const existing = await db.collection("properties").findOne(query, { projection: { _id: 1 } });
+    if (!existing) return uniqueSlug;
+    uniqueSlug = `${cleanBase}-${n}`;
+    n++;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -650,9 +702,11 @@ const STATIC_SITEMAP_ENTRIES = [
   { path: "/calculators/area-conversion", changefreq: "weekly", priority: "0.8" },
   { path: "/calculators/price-per-sqft", changefreq: "weekly", priority: "0.8" },
   { path: "/calculators/stamp-duty-registration", changefreq: "weekly", priority: "0.8" },
+  { path: "/calculators/registration-cost", changefreq: "weekly", priority: "0.8" },
   { path: "/calculators/construction-cost", changefreq: "weekly", priority: "0.8" },
   { path: "/calculators/down-payment", changefreq: "weekly", priority: "0.8" },
   { path: "/calculators/capital-gains-tax", changefreq: "weekly", priority: "0.8" },
+  { path: "/calculators/brokerage", changefreq: "weekly", priority: "0.8" },
 ];
 
 async function generateSitemapXml() {
@@ -678,11 +732,12 @@ async function generateSitemapXml() {
       // 1. Published Primary Properties
       const props = await db
         .collection("properties")
-        .find({ status: "published" }, { projection: { _id: 1, updated_at: 1, created_at: 1 } })
+        .find({ status: "published" }, { projection: { _id: 1, slug: 1, updated_at: 1, created_at: 1 } })
         .toArray();
 
       for (const p of props) {
         const pid = String(p._id);
+        const propSlugOrId = p.slug || pid;
         let lastmod = p.updated_at || p.created_at || today;
         if (typeof lastmod === "string" && lastmod.includes("T")) {
           lastmod = lastmod.split("T")[0];
@@ -692,7 +747,7 @@ async function generateSitemapXml() {
           lastmod = today;
         }
         urls.push(`  <url>
-    <loc>${SITE_DOMAIN}/properties/${pid}</loc>
+    <loc>${SITE_DOMAIN}/properties/${propSlugOrId}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
@@ -1171,11 +1226,15 @@ app.get("/api/properties/:id", async (req, res) => {
     }
 
     const db = getDb();
-    let query = {};
-    try {
-      query = { _id: new ObjectId(req.params.id) };
-    } catch {
-      query = { id: req.params.id };
+    const param = String(req.params.id || "").trim();
+    let query = null;
+    if (/^[a-f0-9]{24}$/i.test(param)) {
+      try {
+        query = { _id: new ObjectId(param) };
+      } catch {}
+    }
+    if (!query) {
+      query = { $or: [{ slug: param }, { id: param }] };
     }
     const doc = await db.collection("properties").findOne(query);
     if (!doc || doc.status !== "published") {
@@ -1815,7 +1874,6 @@ app.post("/api/leads/property", async (req, res) => {
       id: String(insertedId),
       ok: true,
       leadType: leadDoc.leadType,
-      message: "Property enquiry submitted successfully",
     });
   } catch (err) {
     console.error("Create property lead error:", err);
@@ -2096,7 +2154,11 @@ app.get("/api/admin/properties", requireStaff, async (req, res) => {
 app.get("/api/admin/properties/:id", requireStaff, async (req, res) => {
   try {
     const db = getDb();
-    const doc = await db.collection("properties").findOne({ _id: new ObjectId(req.params.id) });
+    const param = String(req.params.id || "").trim();
+    const query = /^[a-f0-9]{24}$/i.test(param)
+      ? { _id: new ObjectId(param) }
+      : { $or: [{ slug: param }, { id: param }] };
+    const doc = await db.collection("properties").findOne(query);
     if (!doc) return res.status(404).json({ detail: "Property not found" });
     return res.json(serializeProperty(doc));
   } catch {
@@ -2108,9 +2170,15 @@ app.post("/api/admin/properties", requireStaff, async (req, res) => {
   try {
     const db = getDb();
     const doc = { ...req.body, created_at: nowUtcIso(), updated_at: nowUtcIso() };
+    const rawSlug = typeof doc.slug === "string" ? doc.slug.trim() : "";
+    const baseSlug = rawSlug
+      ? slugify(rawSlug)
+      : buildPropertyBaseSlug(doc.project_name, doc.location, doc.city);
+    doc.slug = await ensureUniquePropertySlug(db, baseSlug);
     const result = await db.collection("properties").insertOne(doc);
     doc._id = result.insertedId || result.inserted_id;
     cacheInvalidatePrefix("prop:");
+    cacheInvalidatePrefix("seo:sitemap");
     return res.status(201).json(serializeProperty(doc));
   } catch (err) {
     return res.status(500).json({ detail: "Failed to create property" });
@@ -2124,19 +2192,35 @@ app.put("/api/admin/properties/:id", requireStaff, async (req, res) => {
     delete update._id;
     delete update.id;
 
-    let query = {};
-    try {
-      query = { _id: new ObjectId(req.params.id) };
-    } catch {
-      query = { id: req.params.id };
+    const param = String(req.params.id || "").trim();
+    const query = /^[a-f0-9]{24}$/i.test(param)
+      ? { _id: new ObjectId(param) }
+      : { $or: [{ slug: param }, { id: param }] };
+
+    const existingDoc = await db.collection("properties").findOne(query);
+    if (!existingDoc) return res.status(404).json({ detail: "Property not found" });
+
+    const rawSlug = typeof update.slug === "string" ? update.slug.trim() : "";
+    if (rawSlug) {
+      update.slug = await ensureUniquePropertySlug(db, slugify(rawSlug), existingDoc._id);
+    } else if (existingDoc.slug) {
+      update.slug = existingDoc.slug;
+    } else {
+      const baseSlug = buildPropertyBaseSlug(
+        update.project_name || existingDoc.project_name,
+        update.location || existingDoc.location,
+        update.city || existingDoc.city
+      );
+      update.slug = await ensureUniquePropertySlug(db, baseSlug, existingDoc._id);
     }
 
     const rawResult = await db
       .collection("properties")
-      .findOneAndUpdate(query, { $set: update }, { returnDocument: "after" });
+      .findOneAndUpdate({ _id: existingDoc._id }, { $set: update }, { returnDocument: "after" });
     const updatedDoc = rawResult?.value || rawResult;
     if (!updatedDoc) return res.status(404).json({ detail: "Property not found" });
     cacheInvalidatePrefix("prop:");
+    cacheInvalidatePrefix("seo:sitemap");
     return res.json(serializeProperty(updatedDoc));
   } catch (err) {
     console.error("[Admin] Update property error:", err);
@@ -2483,7 +2567,16 @@ app.post("/api/admin/blogs", requireStaff, async (req, res) => {
   try {
     const db = getDb();
     const doc = { ...req.body };
-    const baseSlug = slugify(doc.slug || doc.title || "blog");
+    let baseSlug;
+    if (doc.slug !== undefined && doc.slug !== null && String(doc.slug).trim() !== "") {
+      const slugErr = validateBlogSlug(doc.slug);
+      if (slugErr) {
+        return res.status(422).json({ detail: slugErr });
+      }
+      baseSlug = String(doc.slug).trim();
+    } else {
+      baseSlug = slugify(doc.title || "blog");
+    }
     let uniqueSlug = baseSlug;
     let n = 2;
     while (await db.collection("blogs").findOne({ slug: uniqueSlug })) {
@@ -2499,6 +2592,7 @@ app.post("/api/admin/blogs", requireStaff, async (req, res) => {
     const result = await db.collection("blogs").insertOne(doc);
     doc._id = result.insertedId || result.inserted_id;
     cacheInvalidatePrefix("blog:");
+    cacheInvalidatePrefix("seo:sitemap");
     return res.status(201).json(serializeBlog(doc));
   } catch (err) {
     return res.status(500).json({ detail: "Failed to create blog" });
@@ -2519,12 +2613,41 @@ app.put("/api/admin/blogs/:id", requireStaff, async (req, res) => {
       query = { slug: req.params.id };
     }
 
+    const existingDoc = await db.collection("blogs").findOne(query);
+    if (!existingDoc) return res.status(404).json({ detail: "Blog not found" });
+
+    if (Object.prototype.hasOwnProperty.call(update, "slug")) {
+      let baseSlug;
+      if (update.slug !== null && String(update.slug).trim() !== "") {
+        const slugErr = validateBlogSlug(update.slug);
+        if (slugErr) {
+          return res.status(422).json({ detail: slugErr });
+        }
+        baseSlug = String(update.slug).trim();
+      } else {
+        baseSlug = slugify(update.title || existingDoc.title || "blog");
+      }
+      let uniqueSlug = baseSlug;
+      let n = 2;
+      while (
+        await db.collection("blogs").findOne({
+          slug: uniqueSlug,
+          _id: { $ne: existingDoc._id },
+        })
+      ) {
+        uniqueSlug = `${baseSlug}-${n}`;
+        n++;
+      }
+      update.slug = uniqueSlug;
+    }
+
     const rawResult = await db
       .collection("blogs")
-      .findOneAndUpdate(query, { $set: update }, { returnDocument: "after" });
+      .findOneAndUpdate({ _id: existingDoc._id }, { $set: update }, { returnDocument: "after" });
     const updatedDoc = rawResult?.value || rawResult;
     if (!updatedDoc) return res.status(404).json({ detail: "Blog not found" });
     cacheInvalidatePrefix("blog:");
+    cacheInvalidatePrefix("seo:sitemap");
     return res.json(serializeBlog(updatedDoc));
   } catch (err) {
     console.error("[Admin] Update blog error:", err);
@@ -3814,6 +3937,33 @@ app.get("/api/news", (req, res) => {
   res.redirect(301, "/api/news/all");
 });
 
+// 301 Permanent Redirects for legacy broken blog slugs
+app.get("/blogs/https-astittva-in-aramya-greens", (req, res) => {
+  return res.redirect(301, "/blogs/plots-in-kolkata-aramya-greens-hatisala");
+});
+app.get("/blogs/https-astittva-in-properties-6a2bae6d21559a810744d29a", (req, res) => {
+  return res.redirect(301, "/blogs/luxury-flats-rajarhat-new-town");
+});
+
+// 301 Permanent Redirect for legacy 24-hex property ID URLs -> SEO slug URL
+app.get("/properties/:idOrSlug", async (req, res, next) => {
+  const param = (req.params.idOrSlug || "").trim();
+  if (/^[a-f0-9]{24}$/i.test(param)) {
+    try {
+      const db = getDb();
+      if (db) {
+        const prop = await db
+          .collection("properties")
+          .findOne({ _id: new ObjectId(param) }, { projection: { slug: 1 } });
+        if (prop && prop.slug) {
+          return res.redirect(301, `/properties/${prop.slug}`);
+        }
+      }
+    } catch {}
+  }
+  return next();
+});
+
 // ---------------------------------------------------------------------------
 // Static Frontend Serving (React SPA)
 // ---------------------------------------------------------------------------
@@ -3849,18 +3999,18 @@ if (activeBuildPath) {
       const db = getDb();
       if (!db) return null;
 
-      // 1. Properties: /properties/:id
+      // 1. Properties: /properties/:slug
       const propMatch = reqPath.match(/^\/properties\/([a-zA-Z0-9_-]+)\/?$/i);
       if (propMatch) {
         const id = propMatch[1];
         let prop = null;
-        try {
-          if (ObjectId.isValid(id)) {
+        if (/^[a-f0-9]{24}$/i.test(id)) {
+          try {
             prop = await db.collection("properties").findOne({ _id: new ObjectId(id) });
-          }
-        } catch {}
+          } catch {}
+        }
         if (!prop) {
-          prop = await db.collection("properties").findOne({ id });
+          prop = await db.collection("properties").findOne({ $or: [{ slug: id }, { id }] });
         }
         if (prop) {
           const loc = prop.location || prop.city || "Kolkata";
@@ -3885,7 +4035,7 @@ if (activeBuildPath) {
             title,
             description,
             image: img,
-            url: `https://astittva.in/properties/${id}`,
+            url: `https://astittva.in/properties/${prop.slug || id}`,
             type: "website",
           };
         }
@@ -4060,6 +4210,7 @@ async function ensureDatabaseIndexes() {
       db.collection("properties").createIndex({ status: 1, city: 1, location: 1 }),
       db.collection("properties").createIndex({ status: 1, property_type: 1 }),
       db.collection("properties").createIndex({ status: 1, property_category: 1 }),
+      db.collection("properties").createIndex({ slug: 1 }, { sparse: true }),
       db.collection("blogs").createIndex({ slug: 1 }),
       db.collection("blogs").createIndex({ status: 1, publish_date: -1, created_at: -1 }),
       db.collection("news_cache").createIndex({ topic: 1 }),

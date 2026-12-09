@@ -321,7 +321,7 @@ export default function AdminResalePropertiesPage() {
                           {thumbUrl ? (
                             <img
                               src={thumbUrl}
-                              alt=""
+                              alt={p.title || "Resale property thumbnail"}
                               className="w-12 h-12 object-cover border border-[var(--admin-border)] rounded-md shrink-0 bg-[var(--admin-surface-2)]"
                               onError={(e) => {
                                 e.currentTarget.style.display = "none";

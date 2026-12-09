@@ -1,3 +1,9 @@
+/**
+ * Purpose: Audit prerendered HTML pages in frontend/build/ for word counts, headings, and crawlable body text.
+ * Inputs: Compiled HTML files under frontend/build/.
+ * Writes to source: No.
+ * Writes to DB: No.
+ */
 const fs = require("fs");
 const path = require("path");
 

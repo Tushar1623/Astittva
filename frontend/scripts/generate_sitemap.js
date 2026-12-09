@@ -1,7 +1,8 @@
 /**
- * Astittva Marketing — Sitemap XML Generator
- * Fetches dynamic sitemap records (properties, resale, blogs, calculators, static pages)
- * and writes static sitemap.xml to frontend/public and build directories.
+ * Purpose: Generate `sitemap.xml` from static routes plus live/seed properties and published blogs.
+ * Inputs: `http://localhost:8000/sitemap.xml`, fallback `https://astittva-backend.onrender.com/sitemap.xml`, or `seedProperties.json` / `seedBlogs.json`.
+ * Writes to source: Yes (writes `frontend/public/sitemap.xml` and `frontend/build/sitemap.xml`).
+ * Writes to DB: No.
  */
 
 const fs = require("fs");
@@ -36,9 +37,11 @@ const STATIC_URLS = [
   { path: "/calculators/area-conversion", changefreq: "weekly", priority: "0.8" },
   { path: "/calculators/price-per-sqft", changefreq: "weekly", priority: "0.8" },
   { path: "/calculators/stamp-duty-registration", changefreq: "weekly", priority: "0.8" },
+  { path: "/calculators/registration-cost", changefreq: "weekly", priority: "0.8" },
   { path: "/calculators/construction-cost", changefreq: "weekly", priority: "0.8" },
   { path: "/calculators/down-payment", changefreq: "weekly", priority: "0.8" },
   { path: "/calculators/capital-gains-tax", changefreq: "weekly", priority: "0.8" },
+  { path: "/calculators/brokerage", changefreq: "weekly", priority: "0.8" },
 ];
 
 function fetchUrl(targetUrl, timeoutMs = 2500) {
@@ -119,9 +122,10 @@ async function getSitemapXml() {
     if (fs.existsSync(seedPropsPath)) {
       const properties = JSON.parse(fs.readFileSync(seedPropsPath, "utf8"));
       for (const p of properties) {
-        if (p.id) {
+        const propSlugOrId = p.slug || p.id;
+        if (propSlugOrId) {
           urlEntries.push(`  <url>
-    <loc>${SITE_DOMAIN}/properties/${p.id}</loc>
+    <loc>${SITE_DOMAIN}/properties/${propSlugOrId}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
@@ -165,8 +169,6 @@ async function main() {
   const destinations = [
     path.resolve(__dirname, "../public/sitemap.xml"),
     path.resolve(__dirname, "../build/sitemap.xml"),
-    path.resolve(__dirname, "../../web/public/sitemap.xml"),
-    path.resolve(__dirname, "../../web/build/sitemap.xml"),
   ];
 
   for (const dest of destinations) {

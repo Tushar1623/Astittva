@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Calendar, ArrowLeft, ArrowUpRight } from "lucide-react";
 import api, { isGoogleDriveImage, driveImageUrl, driveProxyUrl, getGoogleDriveFileId } from "@/lib/api";
 import Seo from "@/components/Seo";
-import { buildBreadcrumbSchema } from "@/lib/seoConfig";
+import { buildBreadcrumbSchema, BRAND_LOGO_URL, SITE_URL } from "@/lib/seoConfig";
 import { sanitizeBlogHtml } from "@/lib/sanitize";
 import { resolveBlogImage, pickBlogFallback } from "@/lib/blogImages";
 import ShareButton from "@/components/ShareButton";
@@ -113,24 +113,35 @@ export default function BlogDetailPage() {
     blog.short_description ||
     `${blog.title} — Astittva Marketing editorial.`;
 
+  const absImage = img
+    ? img.startsWith("http")
+      ? img
+      : `${SITE_URL}${img.startsWith("/") ? img : `/${img}`}`
+    : undefined;
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
     headline: blog.title,
     description: seoDesc,
-    image: img || undefined,
+    image: absImage,
     datePublished: blog.publish_date || blog.created_at,
     dateModified: blog.updated_at || blog.publish_date || blog.created_at,
     author: {
       "@type": "Organization",
       name: blog.author || "Astittva Editorial",
+      url: `${SITE_URL}/about`,
     },
     publisher: {
       "@type": "Organization",
       name: "Astittva Marketing",
-      url: "https://astittva.in",
+      url: SITE_URL,
+      logo: {
+        "@type": "ImageObject",
+        url: BRAND_LOGO_URL,
+      },
     },
-    mainEntityOfPage: `https://astittva.in/blogs/${blog.slug}`,
+    mainEntityOfPage: `${SITE_URL}/blogs/${blog.slug}`,
   };
 
   const blogBreadcrumbs = [
@@ -304,6 +315,12 @@ export default function BlogDetailPage() {
               </Link>
             </div>
           </div>
+
+          <footer className="mt-10 pt-6 border-t border-[#E8DED2]">
+            <p className="text-xs text-[#5F5F5F] text-center">
+              Estimates for guidance only. Confirm with a registered professional.
+            </p>
+          </footer>
         </div>
       </section>
     </div>

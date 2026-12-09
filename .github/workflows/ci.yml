@@ -1,0 +1,40 @@
+name: CI — Parity, Build & Backend Verification
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
+
+      - name: Install backend/node dependencies
+        run: npm ci --prefix backend/node
+
+      - name: Run repository parity check
+        run: node scripts/check_parity.js
+
+      - name: Verify backend/node syntax & API tests
+        run: |
+          node -c backend/node/server.js
+          npm run test:backend:node:api
+
+      - name: Build & prerender frontend
+        run: npm run build:frontend
+
+      - name: Re-verify post-build parity
+        run: node scripts/check_parity.js
+

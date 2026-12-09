@@ -218,7 +218,7 @@ export default function AdminPropertiesPage() {
                           return (
                             <SafeImage
                               src={primaryCandidate}
-                              alt=""
+                              alt={p.project_name || "Property thumbnail"}
                               type="property"
                               seed={p.id}
                               fallbackSrc={fallback}

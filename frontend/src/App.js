@@ -78,7 +78,7 @@ function App() {
                   <Route element={<PublicLayout />}>
                     <Route path="/" element={<HomePage />} />
                     <Route path="/properties" element={<PropertiesPage />} />
-                    <Route path="/properties/:id" element={<PropertyDetailPage />} />
+                    <Route path="/properties/:slug" element={<PropertyDetailPage />} />
                     <Route path="/locations/em-bypass" element={<LocationDetailPage locationKey="em-bypass" />} />
                     <Route path="/locations/new-alipore" element={<LocationDetailPage locationKey="new-alipore" />} />
                     <Route path="/locations/new-town-rajarhat" element={<LocationDetailPage locationKey="new-town-rajarhat" />} />
@@ -86,6 +86,8 @@ function App() {
                     <Route path="/news" element={<MarketIntelligencePage />} />
                     <Route path="/market-intelligence" element={<Navigate to="/news" replace />} />
                     <Route path="/blogs" element={<BlogsListPage />} />
+                    <Route path="/blogs/https-astittva-in-aramya-greens" element={<Navigate to="/blogs/plots-in-kolkata-aramya-greens-hatisala" replace />} />
+                    <Route path="/blogs/https-astittva-in-properties-6a2bae6d21559a810744d29a" element={<Navigate to="/blogs/luxury-flats-rajarhat-new-town" replace />} />
                     <Route path="/blogs/:slug" element={<BlogDetailPage />} />
                     <Route path="/resale" element={<ResalePage />} />
                     <Route path="/resale/:id" element={<ResaleDetailPage />} />

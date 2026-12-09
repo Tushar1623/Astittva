@@ -1,3 +1,9 @@
+/**
+ * Purpose: Audit every URL listed in frontend/public/sitemap.xml against the local server on port 8000.
+ * Inputs: frontend/public/sitemap.xml and running server at http://localhost:8000.
+ * Writes to source: No.
+ * Writes to DB: No.
+ */
 const fs = require('fs');
 const http = require('http');
 

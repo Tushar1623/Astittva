@@ -158,6 +158,12 @@ export default function CalculatorsLandingPage() {
           </div>
         </div>
       </section>
+
+      <footer className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-[#E8DED2]">
+        <p className="text-xs text-[#5F5F5F] text-center">
+          Estimates for guidance only. Confirm with a registered professional.
+        </p>
+      </footer>
     </div>
   );
 }

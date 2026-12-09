@@ -298,7 +298,7 @@ export default function AdminPropertyFormPage() {
                             loading="lazy"
                             referrerPolicy="no-referrer"
                             src={isGoogleDriveImage(path) ? driveImageUrl(path, 400) : fileUrl(path, 400)}
-                            alt=""
+                            alt={form.project_name ? `${form.project_name} preview` : "Property gallery preview"}
                             className="w-full h-full object-cover"
                             onError={(e) => {
                               const currentSrc = e.currentTarget.src || "";
