@@ -89,6 +89,8 @@ export const LOCATIONS_DATA = {
     internalLinks: [
       { label: "New Town & Rajarhat Hub", to: "/locations/new-town-rajarhat" },
       { label: "New Alipore Luxury Hub", to: "/locations/new-alipore" },
+      { label: "Real Estate Agent in New Town", to: "/new-town-real-estate-agent" },
+      { label: "Real Estate Agent in Salt Lake", to: "/salt-lake-real-estate-agent" },
       { label: "Compare EM Bypass vs New Town", to: "/blogs/new-town-vs-rajarhat-vs-em-bypass-which-location-offers-what-2" },
       { label: "Home Loan EMI Calculator", to: "/calculators/home-loan-emi" },
       { label: "West Bengal Stamp Duty Calculator", to: "/calculators/stamp-duty-registration" },
@@ -181,6 +183,8 @@ export const LOCATIONS_DATA = {
     internalLinks: [
       { label: "EM Bypass Corridor Hub", to: "/locations/em-bypass" },
       { label: "New Town & Rajarhat Hub", to: "/locations/new-town-rajarhat" },
+      { label: "Real Estate Agent in New Town", to: "/new-town-real-estate-agent" },
+      { label: "Property Consultant in Rajarhat", to: "/rajarhat-property-consultant" },
       { label: "South Kolkata Resale Listings", to: "/resale?location=Alipore" },
       { label: "Property Title Verification Checklist", to: "/blogs/documents-to-check-before-buying-a-flat-in-kolkata-the-complete-checklist" },
       { label: "Property Affordability Calculator", to: "/calculators/property-affordability" },
@@ -278,6 +282,9 @@ export const LOCATIONS_DATA = {
       }
     ],
     internalLinks: [
+      { label: "Real Estate Agent in New Town", to: "/new-town-real-estate-agent" },
+      { label: "Property Consultant in Rajarhat", to: "/rajarhat-property-consultant" },
+      { label: "Real Estate Agent in Salt Lake", to: "/salt-lake-real-estate-agent" },
       { label: "EM Bypass Corridor Hub", to: "/locations/em-bypass" },
       { label: "New Alipore Luxury Hub", to: "/locations/new-alipore" },
       { label: "Town Square Project Details", to: "/properties/town-square-new-town" },

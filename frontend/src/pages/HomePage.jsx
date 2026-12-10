@@ -598,6 +598,17 @@ export default function HomePage() {
               <p className="mt-10 text-[#5F5F5F] leading-[1.85] font-light text-base">
                 As registered real estate agents in New Town and Rajarhat, Astittva guides buyers through Kolkata&apos;s residential corridors with site visits, WBRERA checks, EC and title scrutiny, and resale handling. Entry prices remain lower than Mumbai or Bengaluru while New Town, Rajarhat, and EM Bypass benefit from IT hiring and metro expansion. Meanwhile, South Kolkata neighbourhoods preserve long-term residential demand.
               </p>
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                <Link to="/new-town-real-estate-agent" className="btn-outline text-xs py-2 px-4">
+                  New Town Real Estate Agent
+                </Link>
+                <Link to="/rajarhat-property-consultant" className="btn-outline text-xs py-2 px-4">
+                  Rajarhat Property Consultant
+                </Link>
+                <Link to="/salt-lake-real-estate-agent" className="btn-outline text-xs py-2 px-4">
+                  Salt Lake Real Estate Agent
+                </Link>
+              </div>
             </div>
 
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 self-start">

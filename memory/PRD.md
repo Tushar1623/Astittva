@@ -117,4 +117,4 @@
 
 ## Admin
 - URL: `/admin/login`
-- Credentials: `admin@astitva.com` / `Astitva@2026` (seeded on every backend boot)
+- Credentials: `admin@astitva.com` / `$ADMIN_PASSWORD` (seeded from env on first boot when absent)

@@ -7,21 +7,24 @@ BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://github-executor-3.pr
 API = f"{BASE_URL}/api"
 
 ADMIN_EMAIL = os.environ.get("ADMIN_TEST_EMAIL", "admin@astitva.com")
-ADMIN_PASSWORD = os.environ.get("ADMIN_TEST_PASSWORD", "Astitva@2026")
+ADMIN_PASSWORD = os.environ.get("ADMIN_TEST_PASSWORD") or os.environ.get("ADMIN_PASSWORD")
+if not ADMIN_PASSWORD:
+    raise RuntimeError("ADMIN_TEST_PASSWORD or ADMIN_PASSWORD environment variable is required to run blog tests")
 
 
 @pytest.fixture(scope="module")
 def admin_token():
-    r = requests.post(f"{API}/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
+    s = requests.Session()
+    r = s.post(f"{API}/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
     assert r.status_code == 200, f"admin login failed {r.status_code} {r.text}"
-    tok = r.json().get("access_token") or r.json().get("token")
+    tok = s.cookies.get("access_token")
     assert tok
     return tok
 
 
 @pytest.fixture(scope="module")
 def admin_headers(admin_token):
-    return {"Authorization": f"Bearer {admin_token}"}
+    return {"Cookie": f"access_token={admin_token}"}
 
 
 # Track created blog ids for cleanup

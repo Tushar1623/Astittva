@@ -12,6 +12,13 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan git history for secrets (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
@@ -35,6 +42,51 @@ jobs:
       - name: Build & prerender frontend
         run: npm run build:frontend
 
+      - name: SEO regression checks
+        run: node frontend/scripts/seo_check.js
+
       - name: Re-verify post-build parity
         run: node scripts/check_parity.js
+
+  contract-test:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install backend/node dependencies
+        run: npm ci --prefix backend/node
+
+      - name: Install Python backend & test dependencies
+        run: |
+          pip install -r backend/requirements.txt pytest
+
+      - name: Run Python + Node backend contract tests
+        run: |
+          export ADMIN_PASSWORD="$(openssl rand -hex 16)"
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          pytest backend/tests/test_backend_contract.py backend/tests/test_admin_auth_security.py -v
+        env:
+          MONGO_URL: mongodb://127.0.0.1:27017
+          MONGODB_URI: mongodb://127.0.0.1:27017
+          DB_NAME: astitva_ci
+          APP_ENV: test
+          NODE_ENV: test
+          CORS_ORIGINS: http://localhost:3000
 

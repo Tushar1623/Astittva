@@ -21,6 +21,7 @@ const http = require("http");
 const https = require("https");
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");
 const { connectToDatabase, getDb } = require("./db");
 
 const app = express();
@@ -166,18 +167,18 @@ function createRefreshToken(userId) {
 }
 
 function setAuthCookies(res, accessToken, refreshToken) {
-  const isProduction = process.env.NODE_ENV === "production";
+  const isProduction = process.env.NODE_ENV === "production" || process.env.APP_ENV === "production";
   res.cookie("access_token", accessToken, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? "none" : "lax",
+    sameSite: "lax",
     maxAge: ACCESS_EXPIRES_MIN * 60 * 1000,
     path: "/",
   });
   res.cookie("refresh_token", refreshToken, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? "none" : "lax",
+    sameSite: "lax",
     maxAge: REFRESH_EXPIRES_DAYS * 24 * 60 * 60 * 1000,
     path: "/",
   });
@@ -195,9 +196,6 @@ async function authenticateUser(req, res, next) {
     if (authHeader.startsWith("Bearer ")) {
       token = authHeader.substring(7);
     }
-  }
-  if (!token && req.query?.token) {
-    token = req.query.token;
   }
 
   if (!token) {
@@ -223,6 +221,7 @@ async function authenticateUser(req, res, next) {
 
     user.id = String(user._id);
     delete user.password_hash;
+    user.must_change_password = Boolean(user.must_change_password);
     req.user = user;
     next();
   } catch (err) {
@@ -235,7 +234,16 @@ async function authenticateUser(req, res, next) {
 
 function requireRole(...allowedRoles) {
   return (req, res, next) => {
-    if (!req.user || !allowedRoles.includes(req.user.role)) {
+    if (!req.user) {
+      return res.status(401).json({ detail: "Not authenticated" });
+    }
+    if (req.user.must_change_password) {
+      return res.status(403).json({
+        detail: "Password change required on first login before accessing admin routes.",
+        code: "MUST_CHANGE_PASSWORD",
+      });
+    }
+    if (!allowedRoles.includes(req.user.role)) {
       return res.status(403).json({ detail: "Insufficient privileges" });
     }
     next();
@@ -665,7 +673,6 @@ app.get("/healthz", (req, res) => {
     status: "ok",
     service: "Astitva Real Estate API",
     time: nowUtcIso(),
-    mongodb: getDb() ? "connected" : "connecting",
   });
 });
 
@@ -692,6 +699,9 @@ const STATIC_SITEMAP_ENTRIES = [
   { path: "/locations/em-bypass", changefreq: "weekly", priority: "0.9" },
   { path: "/locations/new-alipore", changefreq: "weekly", priority: "0.9" },
   { path: "/locations/new-town-rajarhat", changefreq: "weekly", priority: "0.9" },
+  { path: "/new-town-real-estate-agent", changefreq: "weekly", priority: "0.9" },
+  { path: "/rajarhat-property-consultant", changefreq: "weekly", priority: "0.9" },
+  { path: "/salt-lake-real-estate-agent", changefreq: "weekly", priority: "0.9" },
   // 12 Calculators
   { path: "/calculators/home-loan-emi", changefreq: "weekly", priority: "0.8" },
   { path: "/calculators/property-affordability", changefreq: "weekly", priority: "0.8" },
@@ -916,12 +926,117 @@ app.post("/api/auth/login", async (req, res) => {
         email: user.email,
         name: user.name,
         role: user.role,
+        must_change_password: Boolean(user.must_change_password),
       },
-      access_token: access,
     });
   } catch (err) {
     console.error("Login error:", err);
     return res.status(500).json({ detail: "Authentication failed" });
+  }
+});
+
+app.post("/api/auth/change-password", authenticateUser, async (req, res) => {
+  try {
+    const currentPassword = req.body?.current_password || "";
+    const newPassword = req.body?.new_password || "";
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ detail: "Current password and new password are required" });
+    }
+    if (newPassword.length < 12) {
+      return res.status(400).json({ detail: "New password must be at least 12 characters" });
+    }
+    if (newPassword === currentPassword) {
+      return res.status(400).json({ detail: "New password must differ from current password" });
+    }
+    const db = getDb();
+    const dbUser = await db.collection("users").findOne({ _id: new ObjectId(req.user.id) });
+    if (!dbUser || !bcrypt.compareSync(currentPassword, dbUser.password_hash || "")) {
+      return res.status(401).json({ detail: "Current password is incorrect" });
+    }
+    await db.collection("users").updateOne(
+      { _id: dbUser._id },
+      { $set: { password_hash: bcrypt.hashSync(newPassword, 10), must_change_password: false } }
+    );
+    const access = createAccessToken(req.user.id, req.user.email, req.user.role);
+    const refresh = createRefreshToken(req.user.id);
+    setAuthCookies(res, access, refresh);
+    return res.json({
+      ok: true,
+      user: {
+        id: req.user.id,
+        email: req.user.email,
+        name: req.user.name,
+        role: req.user.role,
+        must_change_password: false,
+      },
+    });
+  } catch (err) {
+    console.error("Change password error:", err);
+    return res.status(500).json({ detail: "Failed to change password" });
+  }
+});
+
+app.post("/api/auth/bridge-code", requireStaff, async (req, res) => {
+  try {
+    const db = getDb();
+    const code = crypto.randomBytes(32).toString("hex");
+    const expiresAt = new Date(Date.now() + 60 * 1000).toISOString();
+    await db.collection("auth_bridge_codes").insertOne({
+      code,
+      user_id: req.user.id,
+      expires_at: expiresAt,
+      used: false,
+      created_at: nowUtcIso(),
+    });
+    return res.json({ code, expires_in: 60 });
+  } catch (err) {
+    console.error("Bridge code generation error:", err);
+    return res.status(500).json({ detail: "Failed to generate bridge code" });
+  }
+});
+
+app.post("/api/auth/exchange", async (req, res) => {
+  try {
+    if (req.query?.token !== undefined) {
+      return res.status(400).json({ detail: "Token parameter in URL is not accepted" });
+    }
+    const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+    if (!code) {
+      return res.status(400).json({ detail: "Exchange code is required" });
+    }
+    const db = getDb();
+    const result = await db.collection("auth_bridge_codes").findOneAndDelete({
+      code,
+      used: { $ne: true },
+    });
+    const doc = result?.value !== undefined ? result.value : result;
+    if (!doc || !doc.user_id) {
+      return res.status(401).json({ detail: "Invalid or already used exchange code" });
+    }
+    if (!doc.expires_at || new Date(doc.expires_at) <= new Date()) {
+      return res.status(401).json({ detail: "Exchange code expired" });
+    }
+    const user = await db.collection("users").findOne({ _id: new ObjectId(doc.user_id) });
+    if (!user) {
+      return res.status(401).json({ detail: "User not found" });
+    }
+    const uid = String(user._id);
+    const access = createAccessToken(uid, user.email, user.role);
+    const refresh = createRefreshToken(uid);
+    setAuthCookies(res, access, refresh);
+    return res.json({
+      ok: true,
+      user: {
+        id: uid,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        must_change_password: Boolean(user.must_change_password),
+      },
+    });
+  } catch (err) {
+    console.error("Exchange code error:", err);
+    return res.status(500).json({ detail: "Code exchange failed" });
   }
 });
 
@@ -936,6 +1051,7 @@ app.get("/api/auth/me", authenticateUser, (req, res) => {
     email: req.user.email,
     name: req.user.name,
     role: req.user.role,
+    must_change_password: Boolean(req.user.must_change_password),
   });
 });
 
@@ -962,7 +1078,7 @@ app.post("/api/auth/refresh", async (req, res) => {
     }
     const access = createAccessToken(String(user._id), user.email, user.role);
     setAuthCookies(res, access, token);
-    return res.json({ access_token: access });
+    return res.json({ ok: true });
   } catch {
     return res.status(401).json({ detail: "Invalid refresh token" });
   }
@@ -1824,8 +1940,8 @@ app.post("/api/leads/property", async (req, res) => {
     const phone = (body.phone || "").trim();
     const email = (body.email || "").toLowerCase().trim();
 
-    if (!name && !phone && !email) {
-      return res.status(400).json({ detail: "Please provide your name, phone number, or email." });
+    if (!phone) {
+      return res.status(422).json({ detail: [{ loc: ["body", "phone"], msg: "Field required", type: "missing" }] });
     }
 
     const leadDoc = {
@@ -3982,6 +4098,19 @@ for (const p of buildPaths) {
   }
 }
 
+// Reject legacy ?token= query parameter on auth bridge routes
+app.get(["/admin/bridge", "/admin_auth_bridge.html"], (req, res, next) => {
+  if (req.query?.token !== undefined) {
+    return res.status(400).json({
+      detail: "Token parameter in URL is not accepted. Use a one-time exchange code.",
+    });
+  }
+  if (req.path === "/admin/bridge") {
+    return res.status(404).json({ detail: "Use /admin_auth_bridge.html with a one-time exchange code" });
+  }
+  return next();
+});
+
 // Explicit 404 for unhandled API and health routes (never fall through to SPA HTML)
 app.all(["/api/*", "/healthz/*"], (req, res) => {
   res.status(404).json({ detail: "Endpoint not found", path: req.path });
@@ -4122,7 +4251,7 @@ if (activeBuildPath) {
   }
 
   // Route allowlist for legitimate application routes
-  const VALID_APP_ROUTE_REGEX = /^\/(properties|resale|blogs|news|market-intelligence|calculators|about|contact|careers?|admin|locations)($|\/.*)/i;
+  const VALID_APP_ROUTE_REGEX = /^\/(properties|resale|blogs|news|market-intelligence|calculators|about|contact|careers?|admin|locations|new-town-real-estate-agent|rajarhat-property-consultant|salt-lake-real-estate-agent)($|\/.*)/i;
 
   // SPA Route Handler: return index.html (200 OK) for valid routes, or 404 for unknown routes
   app.get("*", async (req, res, next) => {
@@ -4285,35 +4414,36 @@ async function ensureDatabaseIndexes() {
 }
 
 async function seedDefaultAdmin() {
+  const isProd = process.env.NODE_ENV === "production" || process.env.APP_ENV === "production";
+  const adminEmail = (process.env.ADMIN_EMAIL || "admin@astitva.com").toLowerCase().trim();
+  const adminPassword = process.env.ADMIN_PASSWORD || "";
+  const adminName = process.env.ADMIN_NAME || "Astitva Admin";
+
+  if (!adminPassword || adminPassword.length < 12) {
+    const msg = "[Auth] ADMIN_PASSWORD is missing or shorter than 12 characters. Refusing to seed admin.";
+    console.error(msg);
+    if (isProd) {
+      throw new Error(msg);
+    }
+    return;
+  }
+
   try {
     const db = getDb();
-    const primaryAdmin = {
-      email: "admin@astitva.com",
-      password: process.env.ADMIN_PASSWORD || "Astitva@2026",
-      name: "Astitva Admin",
-    };
-
     // Remove any extra admin accounts
-    await db.collection("users").deleteMany({ email: { $ne: primaryAdmin.email } });
+    await db.collection("users").deleteMany({ email: { $ne: adminEmail } });
 
-    const existing = await db.collection("users").findOne({ email: primaryAdmin.email });
+    const existing = await db.collection("users").findOne({ email: adminEmail });
     if (!existing) {
       await db.collection("users").insertOne({
-        email: primaryAdmin.email,
-        password_hash: bcrypt.hashSync(primaryAdmin.password, 10),
-        name: primaryAdmin.name,
+        email: adminEmail,
+        password_hash: bcrypt.hashSync(adminPassword, 10),
+        name: adminName,
         role: "admin",
+        must_change_password: true,
         created_at: nowUtcIso(),
       });
-      console.log(`[Auth] Seeded sole admin account: ${primaryAdmin.email}`);
-    } else {
-      if (!bcrypt.compareSync(primaryAdmin.password, existing.password_hash)) {
-        await db.collection("users").updateOne(
-          { email: primaryAdmin.email },
-          { $set: { password_hash: bcrypt.hashSync(primaryAdmin.password, 10), role: "admin" } }
-        );
-        console.log(`[Auth] Updated sole admin password: ${primaryAdmin.email}`);
-      }
+      console.log(`[Auth] Seeded sole admin account (must_change_password=true): ${adminEmail}`);
     }
   } catch (err) {
     console.error("[Auth] Admin seed check error:", err.message);
@@ -4321,10 +4451,19 @@ async function seedDefaultAdmin() {
 }
 
 async function startServer() {
+  const isProd = process.env.NODE_ENV === "production" || process.env.APP_ENV === "production";
+  if (isProd && JWT_SECRET === "astitva-secret-key-change-in-prod") {
+    console.error("[Auth] FATAL: JWT_SECRET must be set to a strong non-default secret in production.");
+    process.exit(1);
+  }
+  const startupAdminPwd = process.env.ADMIN_PASSWORD || "";
+  if (isProd && (!startupAdminPwd || startupAdminPwd.length < 12)) {
+    console.error("[Auth] FATAL: ADMIN_PASSWORD must be set and at least 12 characters in production.");
+    process.exit(1);
+  }
   try {
     await connectToDatabase();
     await seedDefaultAdmin();
-    ensureDatabaseIndexes().catch(() => {});
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`====================================================`);
@@ -4336,6 +4475,9 @@ async function startServer() {
     });
   } catch (err) {
     console.error("[Server] Fatal startup error:", err);
+    if (isProd && /ADMIN_PASSWORD|JWT_SECRET/i.test(err?.message || "")) {
+      process.exit(1);
+    }
     // Still start Express server so health check / diagnostics can respond even if DB is retrying
     app.listen(PORT, "0.0.0.0", () => {
       console.warn(`[Server] Started on port ${PORT} with DB error. Waiting for DB connection.`);

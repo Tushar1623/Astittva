@@ -9,6 +9,7 @@ load_dotenv(ROOT_DIR / '.env')
 
 import os
 import uuid
+import secrets
 import logging
 import bcrypt
 import jwt
@@ -169,10 +170,28 @@ def create_refresh_token(user_id: str) -> str:
 
 
 def set_auth_cookies(response: Response, access_token: str, refresh_token: str):
-    response.set_cookie("access_token", access_token, httponly=True, secure=True,
-                        samesite="none", max_age=ACCESS_EXPIRES_MIN * 60, path="/")
-    response.set_cookie("refresh_token", refresh_token, httponly=True, secure=True,
-                        samesite="none", max_age=REFRESH_EXPIRES_DAYS * 86400, path="/")
+    is_prod = (
+        os.environ.get("APP_ENV", "").lower() == "production"
+        or os.environ.get("NODE_ENV", "").lower() == "production"
+    )
+    response.set_cookie(
+        "access_token",
+        access_token,
+        httponly=True,
+        secure=is_prod,
+        samesite="lax",
+        max_age=ACCESS_EXPIRES_MIN * 60,
+        path="/",
+    )
+    response.set_cookie(
+        "refresh_token",
+        refresh_token,
+        httponly=True,
+        secure=is_prod,
+        samesite="lax",
+        max_age=REFRESH_EXPIRES_DAYS * 86400,
+        path="/",
+    )
 
 
 async def get_current_user(request: Request) -> dict:
@@ -181,8 +200,6 @@ async def get_current_user(request: Request) -> dict:
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
             token = auth_header[7:]
-    if not token:
-        token = request.query_params.get("token")
     if not token:
         raise HTTPException(status_code=401, detail="Not authenticated")
     try:
@@ -194,6 +211,7 @@ async def get_current_user(request: Request) -> dict:
             raise HTTPException(status_code=401, detail="User not found")
         user["id"] = str(user.pop("_id"))
         user.pop("password_hash", None)
+        user["must_change_password"] = bool(user.get("must_change_password", False))
         return user
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
@@ -203,6 +221,11 @@ async def get_current_user(request: Request) -> dict:
 
 def require_role(*roles):
     async def checker(user: dict = Depends(get_current_user)):
+        if user.get("must_change_password"):
+            raise HTTPException(
+                status_code=403,
+                detail="Password change required on first login before accessing admin routes.",
+            )
         if user.get("role") not in roles:
             raise HTTPException(status_code=403, detail="Insufficient privileges")
         return user
@@ -216,6 +239,15 @@ require_staff = require_role("admin", "sales", "marketing")
 # ---------------------------------------------------------------------------
 # Pydantic Models
 # ---------------------------------------------------------------------------
+class ChangePasswordIn(BaseModel):
+    current_password: str
+    new_password: str
+
+
+class BridgeExchangeIn(BaseModel):
+    code: str
+
+
 class LoginIn(BaseModel):
     email: EmailStr
     password: str
@@ -453,6 +485,9 @@ STATIC_SITEMAP_URLS = [
     ("/locations/em-bypass", "weekly", "0.9"),
     ("/locations/new-alipore", "weekly", "0.9"),
     ("/locations/new-town-rajarhat", "weekly", "0.9"),
+    ("/new-town-real-estate-agent", "weekly", "0.9"),
+    ("/rajarhat-property-consultant", "weekly", "0.9"),
+    ("/salt-lake-real-estate-agent", "weekly", "0.9"),
     ("/calculators/home-loan-emi", "weekly", "0.8"),
     ("/calculators/property-affordability", "weekly", "0.8"),
     ("/calculators/property-roi", "weekly", "0.8"),
@@ -592,8 +627,94 @@ async def login(payload: LoginIn, response: Response, request: Request):
             "email": user["email"],
             "name": user["name"],
             "role": user["role"],
+            "must_change_password": bool(user.get("must_change_password", False)),
         },
-        "access_token": access,
+    }
+
+
+@api_router.post("/auth/change-password")
+async def change_password(
+    payload: ChangePasswordIn,
+    response: Response,
+    user: dict = Depends(get_current_user),
+):
+    if len(payload.new_password or "") < 12:
+        raise HTTPException(status_code=400, detail="New password must be at least 12 characters")
+    if payload.new_password == payload.current_password:
+        raise HTTPException(status_code=400, detail="New password must differ from current password")
+
+    db_user = await db.users.find_one({"_id": ObjectId(user["id"])})
+    if not db_user or not verify_password(payload.current_password, db_user.get("password_hash", "")):
+        raise HTTPException(status_code=401, detail="Current password is incorrect")
+
+    await db.users.update_one(
+        {"_id": db_user["_id"]},
+        {"$set": {"password_hash": hash_password(payload.new_password), "must_change_password": False}},
+    )
+    access = create_access_token(user["id"], user["email"], user["role"])
+    refresh = create_refresh_token(user["id"])
+    set_auth_cookies(response, access, refresh)
+    return {
+        "ok": True,
+        "user": {
+            "id": user["id"],
+            "email": user["email"],
+            "name": user["name"],
+            "role": user["role"],
+            "must_change_password": False,
+        },
+    }
+
+
+@api_router.post("/auth/bridge-code")
+async def create_bridge_code(user: dict = Depends(require_staff)):
+    code = secrets.token_hex(32)
+    expires_at = (datetime.now(timezone.utc) + timedelta(seconds=60)).isoformat()
+    await db.auth_bridge_codes.insert_one({
+        "code": code,
+        "user_id": user["id"],
+        "expires_at": expires_at,
+        "used": False,
+        "created_at": now_utc_iso(),
+    })
+    return {"code": code, "expires_in": 60}
+
+
+@api_router.post("/auth/exchange")
+async def exchange_bridge_code(payload: BridgeExchangeIn, request: Request, response: Response):
+    if "token" in request.query_params:
+        raise HTTPException(status_code=400, detail="Token parameter in URL is not accepted")
+    code = (payload.code or "").strip()
+    if not code:
+        raise HTTPException(status_code=400, detail="Exchange code is required")
+
+    doc = await db.auth_bridge_codes.find_one_and_delete({"code": code, "used": {"$ne": True}})
+    if not doc:
+        raise HTTPException(status_code=401, detail="Invalid or already used exchange code")
+
+    try:
+        if datetime.fromisoformat(doc["expires_at"]) <= datetime.now(timezone.utc):
+            raise HTTPException(status_code=401, detail="Exchange code expired")
+    except ValueError:
+        raise HTTPException(status_code=401, detail="Invalid exchange code expiry")
+
+    user = await db.users.find_one({"_id": ObjectId(doc["user_id"])})
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+
+    uid = str(user["_id"])
+    access = create_access_token(uid, user["email"], user["role"])
+    refresh = create_refresh_token(uid)
+    set_auth_cookies(response, access, refresh)
+    return {
+        "ok": True,
+        "user": {
+            "id": uid,
+            "email": user["email"],
+            "name": user["name"],
+            "role": user["role"],
+            "must_change_password": bool(user.get("must_change_password", False)),
+        },
     }
 
 
@@ -611,6 +732,7 @@ async def me(user: dict = Depends(get_current_user)):
         "email": user["email"],
         "name": user["name"],
         "role": user["role"],
+        "must_change_password": bool(user.get("must_change_password", False)),
     }
 
 
@@ -627,9 +749,8 @@ async def refresh_token(request: Request, response: Response):
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
         access = create_access_token(str(user["_id"]), user["email"], user["role"])
-        response.set_cookie("access_token", access, httponly=True, secure=True,
-                            samesite="none", max_age=ACCESS_EXPIRES_MIN * 60, path="/")
-        return {"access_token": access}
+        set_auth_cookies(response, access, token)
+        return {"ok": True}
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
 
@@ -3109,10 +3230,32 @@ app.add_middleware(GZipMiddleware, minimum_size=500, compresslevel=6)
 # ---------------------------------------------------------------------------
 # Startup
 # ---------------------------------------------------------------------------
+@app.get("/admin/bridge")
+async def admin_bridge_reject_token(request: Request):
+    if "token" in request.query_params:
+        raise HTTPException(
+            status_code=400,
+            detail="Token parameter in URL is not accepted. Use a one-time exchange code.",
+        )
+    raise HTTPException(status_code=404, detail="Use /admin_auth_bridge.html with a one-time exchange code")
+
+
 async def seed_admin():
     email = os.environ.get("ADMIN_EMAIL", "admin@astitva.com").lower().strip()
-    password = os.environ.get("ADMIN_PASSWORD", "Astitva@2026")
+    password = os.environ.get("ADMIN_PASSWORD", "")
     name = os.environ.get("ADMIN_NAME", "Astitva Admin")
+    is_prod = (
+        os.environ.get("APP_ENV", "").lower() == "production"
+        or os.environ.get("NODE_ENV", "").lower() == "production"
+    )
+
+    if not password or len(password) < 12:
+        msg = "ADMIN_PASSWORD is missing or shorter than 12 characters; refusing to seed admin user."
+        logger.error(msg)
+        if is_prod:
+            raise RuntimeError(msg)
+        return
+
     # Strictly ensure only the single authorized admin account exists
     await db.users.delete_many({"email": {"$ne": email}})
     existing = await db.users.find_one({"email": email})
@@ -3122,17 +3265,24 @@ async def seed_admin():
             "password_hash": hash_password(password),
             "name": name,
             "role": "admin",
+            "must_change_password": True,
             "created_at": now_utc_iso(),
         })
-        logger.info(f"Seeded sole admin user: {email}")
-    else:
-        if not verify_password(password, existing["password_hash"]):
-            await db.users.update_one({"email": email}, {"$set": {"password_hash": hash_password(password)}})
-            logger.info(f"Updated sole admin password: {email}")
+        logger.info(f"Seeded sole admin user (must_change_password=True): {email}")
 
 
 @app.on_event("startup")
 async def on_startup():
+    is_prod = (
+        os.environ.get("APP_ENV", "").lower() == "production"
+        or os.environ.get("NODE_ENV", "").lower() == "production"
+    )
+    if is_prod and JWT_SECRET == "astitva-secret-key-change-in-prod":
+        raise RuntimeError("JWT_SECRET must be set to a non-default secret in production.")
+    admin_pwd = os.environ.get("ADMIN_PASSWORD", "")
+    if is_prod and (not admin_pwd or len(admin_pwd) < 12):
+        raise RuntimeError("ADMIN_PASSWORD must be set and at least 12 characters in production.")
+    await seed_admin()
     try:
         await db.users.create_index("email", unique=True)
         await db.properties.create_index([("status", 1), ("created_at", -1)])

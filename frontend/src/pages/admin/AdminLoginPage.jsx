@@ -121,19 +121,6 @@ export default function AdminLoginPage() {
             {loading ? "Authenticating…" : "Access Console"}
           </button>
 
-          <div className="pt-3 flex items-center justify-between border-t border-white/10 text-xs">
-            <span className="font-mono text-[11px] text-white/40">admin@astitva.com</span>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail("admin@astitva.com");
-                setPassword("Astitva@2026");
-              }}
-              className="text-[#D4A359] hover:text-white text-xs transition cursor-pointer font-medium"
-            >
-              Fill Credentials
-            </button>
-          </div>
         </form>
       </div>
     </div>

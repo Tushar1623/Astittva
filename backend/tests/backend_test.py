@@ -12,7 +12,9 @@ BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://github-executor-3.pr
 API = f"{BASE_URL}/api"
 
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@astitva.com")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "Astitva@2026")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
+if not ADMIN_PASSWORD:
+    raise RuntimeError("ADMIN_PASSWORD environment variable is required to run backend tests")
 
 
 # ---------------------------------------------------------------------------
@@ -30,21 +32,22 @@ def admin_token(session):
     r = session.post(f"{API}/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
     assert r.status_code == 200, f"Admin login failed: {r.status_code} {r.text}"
     data = r.json()
-    assert "access_token" in data
+    assert "access_token" not in data, "Auth token must not be exposed in JSON body"
     assert data["user"]["role"] == "admin"
-    return data["access_token"]
+    assert session.cookies.get("access_token"), "HttpOnly access_token cookie must be set"
+    return session.cookies.get("access_token")
 
 
 @pytest.fixture(scope="session")
-def admin_headers(admin_token):
-    return {"Authorization": f"Bearer {admin_token}", "Content-Type": "application/json"}
+def admin_headers(session, admin_token):
+    return {"Cookie": f"access_token={admin_token}", "Content-Type": "application/json"}
 
 
 @pytest.fixture(scope="session")
 def sales_user(session, admin_headers):
     """Create a sales user once for RBAC tests."""
     email = "TEST_sales_user@astitva.com"
-    pwd = "Sales@2026"
+    pwd = "TestSalesPassword#2026"
     # Try create (may already exist)
     r = requests.post(f"{API}/users", json={
         "email": email, "password": pwd, "name": "TEST Sales User", "role": "sales"
@@ -53,19 +56,20 @@ def sales_user(session, admin_headers):
         pass  # already exists from a prior run
     else:
         assert r.status_code == 201, f"sales user create failed: {r.text}"
-    # login
-    r = requests.post(f"{API}/auth/login", json={"email": email, "password": pwd})
+    # login with cookie session
+    s_sales = requests.Session()
+    r = s_sales.post(f"{API}/auth/login", json={"email": email, "password": pwd})
     assert r.status_code == 200, f"Sales login failed: {r.text}"
     return {
         "email": email,
-        "token": r.json()["access_token"],
+        "cookie": s_sales.cookies.get("access_token"),
         "id": r.json()["user"]["id"],
     }
 
 
 @pytest.fixture(scope="session")
 def sales_headers(sales_user):
-    return {"Authorization": f"Bearer {sales_user['token']}", "Content-Type": "application/json"}
+    return {"Cookie": f"access_token={sales_user['cookie']}", "Content-Type": "application/json"}
 
 
 # ---------------------------------------------------------------------------
@@ -88,7 +92,8 @@ class TestAuth:
         data = r.json()
         assert data["user"]["email"] == ADMIN_EMAIL
         assert data["user"]["role"] == "admin"
-        assert isinstance(data["access_token"], str) and len(data["access_token"]) > 20
+        assert "access_token" not in data
+        assert session.cookies.get("access_token")
 
     def test_login_invalid(self, session):
         r = session.post(f"{API}/auth/login", json={"email": ADMIN_EMAIL, "password": "wrong-password-xyz"})

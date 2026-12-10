@@ -43,6 +43,37 @@ async function runTests() {
     const meJson = await meRes.json();
     console.log(`[PASS] GET /api/auth/me unauthenticated returned expected 401:`, meJson);
 
+    // 4b. Auth /me with query ?token= must be rejected (no tokens in URLs)
+    const meQueryRes = await fetch(`${baseUrl}/api/auth/me?token=fake-url-token`);
+    if (meQueryRes.status !== 401) {
+      throw new Error(`Expected 401 for ?token= on /api/auth/me, got ${meQueryRes.status}`);
+    }
+    console.log(`[PASS] GET /api/auth/me?token=... rejected (status: ${meQueryRes.status})`);
+
+    // 4c. Legacy ?token= on /admin/bridge and /admin_auth_bridge.html must be rejected
+    const bridgeQueryRes = await fetch(`${baseUrl}/admin/bridge?token=fake-url-token`);
+    if (bridgeQueryRes.status !== 400) {
+      throw new Error(`Expected 400 for /admin/bridge?token=..., got ${bridgeQueryRes.status}`);
+    }
+    console.log(`[PASS] GET /admin/bridge?token=... rejected (status: ${bridgeQueryRes.status})`);
+
+    const bridgeHtmlQueryRes = await fetch(`${baseUrl}/admin_auth_bridge.html?token=fake-url-token`);
+    if (bridgeHtmlQueryRes.status !== 400) {
+      throw new Error(`Expected 400 for /admin_auth_bridge.html?token=..., got ${bridgeHtmlQueryRes.status}`);
+    }
+    console.log(`[PASS] GET /admin_auth_bridge.html?token=... rejected (status: ${bridgeHtmlQueryRes.status})`);
+
+    // 4d. Missing/empty exchange code rejected
+    const badExchangeRes = await fetch(`${baseUrl}/api/auth/exchange`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: "" }),
+    });
+    if (badExchangeRes.status !== 400 && badExchangeRes.status !== 401) {
+      throw new Error(`Expected 400/401 for empty /api/auth/exchange, got ${badExchangeRes.status}`);
+    }
+    console.log(`[PASS] POST /api/auth/exchange rejects empty code (status: ${badExchangeRes.status})`);
+
     // 5. Static SPA fallback (e.g. GET /)
     const homeRes = await fetch(`${baseUrl}/`);
     const homeHtml = await homeRes.text();

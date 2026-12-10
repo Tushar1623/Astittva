@@ -68,8 +68,13 @@ function runSeoCheck() {
     errors.push(`sitemap.xml (${sitemapPath}) contains zero <loc> entries`);
   }
 
+  const seenSitemapLocs = new Set();
   for (const match of locMatches) {
     const loc = match[1].trim();
+    if (seenSitemapLocs.has(loc)) {
+      errors.push(`Duplicate <loc> entry in sitemap.xml: ${loc}`);
+    }
+    seenSitemapLocs.add(loc);
     sitemapUrls.add(loc);
     try {
       const u = new URL(loc);
@@ -82,6 +87,24 @@ function runSeoCheck() {
       }
     } catch {
       errors.push(`Invalid URL in sitemap.xml: ${loc}`);
+    }
+  }
+
+  // 1b. Ensure seedBlogs.json has no duplicate slugs
+  const seedBlogsPath = path.resolve(__dirname, "../src/data/seedBlogs.json");
+  if (fs.existsSync(seedBlogsPath)) {
+    try {
+      const seedBlogs = JSON.parse(fs.readFileSync(seedBlogsPath, "utf8"));
+      const seenBlogSlugs = new Set();
+      for (const blog of seedBlogs) {
+        if (!blog || !blog.slug) continue;
+        if (seenBlogSlugs.has(blog.slug)) {
+          errors.push(`Duplicate blog slug in seedBlogs.json: "${blog.slug}"`);
+        }
+        seenBlogSlugs.add(blog.slug);
+      }
+    } catch (err) {
+      errors.push(`Failed to parse seedBlogs.json: ${err.message}`);
     }
   }
 
@@ -156,14 +179,25 @@ function runSeoCheck() {
 
     // 3e. Every JSON-LD block parses cleanly with JSON.parse
     const jsonLdMatches = [...html.matchAll(/<script\b[^>]*type\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json')[^>]*>([\s\S]*?)<\/script>/gi)];
+    const parsedSchemas = [];
     jsonLdMatches.forEach((m, idx) => {
       const rawJson = m[1].trim();
       try {
-        JSON.parse(rawJson);
+        const parsed = JSON.parse(rawJson);
+        if (Array.isArray(parsed)) parsedSchemas.push(...parsed);
+        else parsedSchemas.push(parsed);
       } catch (err) {
         errors.push(`${rel}: JSON-LD block #${idx + 1} failed JSON.parse: ${err.message}`);
       }
     });
+
+    // 3f. Homepage must include a RealEstateAgent JSON-LD block
+    if (rel === "index.html") {
+      const hasRealEstateAgent = parsedSchemas.some((s) => s && s["@type"] === "RealEstateAgent");
+      if (!hasRealEstateAgent) {
+        errors.push(`${rel}: Missing RealEstateAgent JSON-LD schema block on homepage`);
+      }
+    }
   }
 
   console.log(`[SEO Check] Audited ${sitemapUrls.size} sitemap URL(s) and ${checkedPages} built HTML page(s).`);

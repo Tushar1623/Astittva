@@ -27,6 +27,10 @@ const STATIC_URLS = [
   { path: "/locations/em-bypass", changefreq: "weekly", priority: "0.9" },
   { path: "/locations/new-alipore", changefreq: "weekly", priority: "0.9" },
   { path: "/locations/new-town-rajarhat", changefreq: "weekly", priority: "0.9" },
+  // Agent-Intent Landing Pages
+  { path: "/new-town-real-estate-agent", changefreq: "weekly", priority: "0.9" },
+  { path: "/rajarhat-property-consultant", changefreq: "weekly", priority: "0.9" },
+  { path: "/salt-lake-real-estate-agent", changefreq: "weekly", priority: "0.9" },
   // Calculators
   { path: "/calculators/home-loan-emi", changefreq: "weekly", priority: "0.8" },
   { path: "/calculators/property-affordability", changefreq: "weekly", priority: "0.8" },

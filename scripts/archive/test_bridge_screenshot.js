@@ -34,14 +34,16 @@ function postJson(hostname, port, pathUrl, payload) {
 }
 
 async function test() {
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminPassword) {
+    throw new Error('ADMIN_PASSWORD environment variable is required');
+  }
   const loginRes = await postJson('localhost', 8000, '/api/auth/login', {
-    email: 'admin@astitva.com',
-    password: 'Astitva@2026',
+    email: process.env.ADMIN_EMAIL || 'admin@astitva.com',
+    password: adminPassword,
   });
-  const token = loginRes.access_token;
-  console.log('Got token:', token ? token.substring(0, 15) + '...' : 'NONE');
-
-  const targetUrl = `http://localhost:8000/admin_auth_bridge.html?token=${token}&theme=light&target=${encodeURIComponent('/admin')}`;
+  const code = process.env.BRIDGE_CODE || '';
+  const targetUrl = `http://localhost:8000/admin_auth_bridge.html?code=${encodeURIComponent(code)}&theme=light&target=${encodeURIComponent('/admin')}`;
   const outPath = path.resolve('tmp/test_bridge_light.png');
   const tempProfile = path.join(process.env.TEMP || 'C:\\Windows\\Temp', 'ch_br_' + Date.now());
 

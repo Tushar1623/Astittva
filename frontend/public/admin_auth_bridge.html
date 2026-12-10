@@ -1,24 +1,55 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>Admin Auth Bridge</title>
+</head>
+<body style="font-family: system-ui, -apple-system, sans-serif; padding: 2rem; color: #1c1c1c; background: #faf8f5;">
+  <p id="status">Authenticating and redirecting...</p>
   <script>
-    (function() {
+    (async function () {
+      const statusEl = document.getElementById('status');
       const params = new URLSearchParams(window.location.search);
-      const theme = params.get('theme') || 'light';
-      const target = params.get('target') || '/admin';
-      const token = params.get('token') || '';
-      if (token) {
-        localStorage.setItem('astitva_token', token);
+
+      // Security: Never accept tokens in URL query parameters
+      if (params.has('token') || window.location.hash.includes('token=')) {
+        statusEl.textContent = 'Rejected: auth tokens are not accepted in URLs. Use a one-time exchange code.';
+        return;
       }
-      localStorage.setItem('astittva_admin_theme', theme);
-      window.location.replace(target);
+
+      const theme = params.get('theme');
+      if (theme === 'light' || theme === 'dark' || theme === 'system') {
+        try {
+          localStorage.setItem('astittva_admin_theme', theme);
+        } catch (e) {}
+      }
+
+      const rawTarget = params.get('target') || '/admin';
+      const safeTarget = (rawTarget.startsWith('/') && !rawTarget.startsWith('//')) ? rawTarget : '/admin';
+      const code = params.get('code');
+
+      if (!code) {
+        statusEl.textContent = 'Missing authentication code.';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/auth/exchange', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: code }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(function () { return {}; });
+          statusEl.textContent = err.detail || 'Authentication code is invalid or expired.';
+          return;
+        }
+        window.location.replace(safeTarget);
+      } catch (e) {
+        statusEl.textContent = 'Unable to reach authentication service.';
+      }
     })();
   </script>
-</head>
-<body>
-  <p>Authenticating and redirecting...</p>
 </body>
 </html>
-

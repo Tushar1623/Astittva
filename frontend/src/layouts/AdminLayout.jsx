@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import api, { formatApiErrorDetail } from "@/lib/api";
+import { toast } from "sonner";
 import { AdminThemeProvider, useAdminTheme, AdminThemeToggle } from "@/context/AdminThemeContext";
 import { LOGO_URL } from "@/lib/site";
 import {
@@ -24,8 +26,74 @@ import {
 import Seo from "@/components/Seo";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
+function ForcePasswordChangeGate({ onLogout, onSuccess }) {
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (newPassword.length < 12) {
+      setError("New password must be at least 12 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError("New password and confirmation do not match.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.post("/auth/change-password", {
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      toast.success("Admin password updated.");
+      await onSuccess();
+    } catch (err) {
+      setError(formatApiErrorDetail(err.response?.data?.detail) || err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6 bg-[var(--admin-bg)] text-[var(--admin-text-primary)]">
+      <div className="w-full max-w-md rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-8 shadow-lg">
+        <h1 className="font-serif-display text-2xl font-semibold mb-2">Password Change Required</h1>
+        <p className="text-xs text-[var(--admin-text-secondary)] mb-6 leading-relaxed">
+          Your admin account was seeded with an initial password. You must set a new unique password (at least 12 characters) before accessing the console.
+        </p>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider mb-1.5 text-[var(--admin-text-secondary)]">Current Password</label>
+            <input type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full h-10 px-3 rounded border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider mb-1.5 text-[var(--admin-text-secondary)]">New Password (min 12 chars)</label>
+            <input type="password" required minLength={12} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full h-10 px-3 rounded border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider mb-1.5 text-[var(--admin-text-secondary)]">Confirm New Password</label>
+            <input type="password" required minLength={12} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full h-10 px-3 rounded border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm" />
+          </div>
+          {error && <div className="p-2.5 rounded bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs">{error}</div>}
+          <div className="flex items-center justify-between pt-2 gap-3">
+            <button type="button" onClick={onLogout} className="px-4 py-2 text-xs rounded border border-[var(--admin-border)] hover:bg-[var(--admin-surface-2)]">Sign Out</button>
+            <button type="submit" disabled={saving} className="px-5 py-2 text-xs font-semibold uppercase tracking-wider rounded bg-[#B87333] text-white disabled:opacity-50">
+              {saving ? "Updating..." : "Update Password"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 function AdminLayoutContent() {
-  const { user, logout } = useAuth();
+  const { user, logout, refresh } = useAuth();
   const { resolvedTheme } = useAdminTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -118,6 +186,10 @@ function AdminLayoutContent() {
     if (p === "/admin/users") return [{ label: "System" }, { label: "Staff & RBAC" }];
     return [{ label: "Console" }, { label: "Admin" }];
   }, [location.pathname]);
+
+  if (user?.must_change_password) {
+    return <ForcePasswordChangeGate onLogout={onLogout} onSuccess={refresh} />;
+  }
 
   return (
     <div

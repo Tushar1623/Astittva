@@ -74,15 +74,21 @@ async function run() {
   if (blogRes.status !== 200 || blogRes.data.length !== 29) throw new Error("Test 2 failed");
 
   // Test 3: Existing admin login still works
-  const adminEmail = "admin@astitva.com";
+  const adminEmail = process.env.ADMIN_EMAIL || "admin@astitva.com";
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminPassword) {
+    throw new Error("ADMIN_PASSWORD environment variable is required to run verify_resale_module.js");
+  }
   const loginRes = await request("POST", "/api/auth/login", {
     email: adminEmail,
-    password: process.env.ADMIN_PASSWORD || "Astitva@2026",
+    password: adminPassword,
   });
   console.log(`Test 3: Existing admin login works -> HTTP ${loginRes.status}, user: ${loginRes.data.user?.email}`);
-  const token = loginRes.data.access_token || loginRes.data.tokens?.access_token;
-  if (loginRes.status !== 200 || !token) throw new Error("Test 3 failed");
-  const authHeaders = { Authorization: `Bearer ${token}` };
+  const cookies = Array.isArray(loginRes.headers["set-cookie"])
+    ? loginRes.headers["set-cookie"].map((c) => c.split(";")[0]).join("; ")
+    : "";
+  if (loginRes.status !== 200 || !cookies) throw new Error("Test 3 failed");
+  const authHeaders = { Cookie: cookies };
 
   // Test 4: Existing property CRUD still works
   const createPropRes = await request("POST", "/api/admin/properties", {

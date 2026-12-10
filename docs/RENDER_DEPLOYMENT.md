@@ -69,7 +69,7 @@ Choose either **Option A (Render Blueprint - Recommended)** or **Option B (Manua
    - **Start Command**: `gunicorn -k uvicorn.workers.UvicornWorker server:app --bind 0.0.0.0:$PORT --workers 2`
 5. Render will prompt you to enter the environment variables with `sync: false`:
    - `MONGO_URL`: Paste your MongoDB Atlas URI.
-   - `ADMIN_PASSWORD`: Enter your chosen admin password (e.g. `Astitva@2026`).
+   - `ADMIN_PASSWORD`: Enter your chosen admin password (`$ADMIN_PASSWORD`, minimum 12 characters).
 6. Click **Apply**.
 7. Render will build and deploy the backend.
 
@@ -102,7 +102,7 @@ If you prefer to configure manually via the Render UI:
 | `DB_NAME` | `astitva_db` | Name of the database |
 | `JWT_SECRET` | *(Generate a 32+ char random string)* | Secret key for auth tokens |
 | `ADMIN_EMAIL` | `admin@astitva.com` | Seed admin email |
-| `ADMIN_PASSWORD` | `Astitva@2026` | Seed admin password |
+| `ADMIN_PASSWORD` | `$ADMIN_PASSWORD` | Seed admin password (min 12 chars) |
 | `ADMIN_NAME` | `Astitva Admin` | Seed admin display name |
 | `CORS_ORIGINS` | `*` | Or your frontend URL (comma-separated) |
 | `FRONTEND_URL` | `http://localhost:3000` | Frontend web address |

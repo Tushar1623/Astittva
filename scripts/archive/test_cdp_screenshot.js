@@ -51,13 +51,17 @@ function postJson(hostname, port, pathUrl, payload) {
 }
 
 async function main() {
-  console.log('1. Logging in to get auth token...');
+  console.log('1. Checking ADMIN_PASSWORD env for screenshot run...');
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminPassword) {
+    throw new Error('ADMIN_PASSWORD environment variable is required');
+  }
   const loginRes = await postJson('localhost', 8000, '/api/auth/login', {
-    email: 'admin@astitva.com',
-    password: 'Astitva@2026',
+    email: process.env.ADMIN_EMAIL || 'admin@astitva.com',
+    password: adminPassword,
   });
-  const token = loginRes.access_token;
-  console.log('Token received:', token ? 'YES' : 'NO');
+  const ok = Boolean(loginRes && loginRes.user);
+  console.log('Login ok:', ok ? 'YES' : 'NO');
 
   console.log('2. Launching headless Chrome with remote debugging...');
   const chromeProc = cp.spawn(
@@ -124,10 +128,9 @@ async function main() {
   await send('Page.navigate', { url: 'http://localhost:8000/admin/login' });
   await new Promise((r) => setTimeout(r, 2000));
 
-  // Set localStorage
+  // Set theme in localStorage (auth uses HttpOnly cookie)
   await send('Runtime.evaluate', {
     expression: `
-      localStorage.setItem('astitva_token', '${token}');
       localStorage.setItem('astittva_admin_theme', 'light');
       document.documentElement.dataset.adminTheme = 'light';
       document.documentElement.className = 'admin-theme-light';

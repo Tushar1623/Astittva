@@ -58,10 +58,14 @@ function capture(url, outPath, width = 1440, height = 900) {
 }
 
 async function main() {
-  console.log('1. Authenticating to obtain admin token...');
+  console.log('1. Authenticating via env ADMIN_PASSWORD...');
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminPassword) {
+    throw new Error('ADMIN_PASSWORD environment variable is required');
+  }
   const loginRes = await postJson('localhost', 8000, '/api/auth/login', {
-    email: 'admin@astitva.com',
-    password: 'Astitva@2026',
+    email: process.env.ADMIN_EMAIL || 'admin@astitva.com',
+    password: adminPassword,
   });
 
   const token = loginRes.access_token;

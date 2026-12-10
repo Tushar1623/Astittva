@@ -390,7 +390,7 @@ The Admin Console is a separate `/admin/*` route tree wrapped in `AdminLayout`. 
 | Logout | Clears cookie + sets local user to `false` |
 | Refresh | `POST /auth/refresh` rotates access token (used silently by `AuthContext`) |
 
-**Seeded admin credentials (preview):** `admin@astitva.com` / `Astitva@2026` (see `/app/memory/test_credentials.md`).
+**Seeded admin credentials:** `admin@astitva.com` / `$ADMIN_PASSWORD` (read from environment; `must_change_password` enforced on first seed).
 
 ---
 
@@ -580,7 +580,7 @@ EMERGENT_LLM_KEY=sk-emergent-...                # Universal LLM key (Emergent-pr
 CORS_ORIGINS=*                                  # Allow-all (echoed-back via regex)
 FRONTEND_URL=                                   # Optional override
 ADMIN_EMAIL=admin@astitva.com                   # Seed admin email
-ADMIN_PASSWORD=Astitva@2026                     # Seed admin password — CHANGE in production
+ADMIN_PASSWORD=$ADMIN_PASSWORD                  # Seed admin password (>= 12 chars) — required in production
 ADMIN_NAME=Astitva Admin
 ```
 
@@ -625,7 +625,7 @@ WDS_SOCKET_PORT=443                             # webpack-dev-server HMR
 
 ### Outstanding (recommended before public launch)
 - ⚠️ **Rotate `JWT_SECRET`** — current value is the dev secret committed in `.env`.
-- ⚠️ **Rotate `ADMIN_PASSWORD`** — change `Astitva@2026` before going live.
+- ⚠️ **Rotate `ADMIN_PASSWORD`** — set a unique strong `$ADMIN_PASSWORD` (12+ chars) before going live.
 - ⚠️ **Add HTTPS-only cookie flag** in production (preview is fine).
 - ⚠️ **Rate-limit `/api/leads`** to prevent form spam (currently unthrottled).
 - ⚠️ **CAPTCHA** on the public lead form (hCaptcha or Cloudflare Turnstile).

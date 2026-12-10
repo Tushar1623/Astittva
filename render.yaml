@@ -23,7 +23,7 @@ services:
       - key: ADMIN_EMAIL
         value: admin@astitva.com
       - key: ADMIN_PASSWORD
-        sync: false # Set your admin password, e.g., Astitva@2026
+        sync: false # <set a strong password> (minimum 12 characters)
       - key: ADMIN_NAME
         value: Astitva Admin
       - key: CORS_ORIGINS

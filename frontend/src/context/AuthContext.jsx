@@ -23,7 +23,6 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     try {
       const { data } = await api.post("/auth/login", { email, password });
-      if (data.access_token) localStorage.setItem("astitva_token", data.access_token);
       setUser(data.user);
       return { ok: true };
     } catch (e) {
@@ -33,7 +32,6 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     try { await api.post("/auth/logout"); } catch (err) { console.warn("Auth logout error:", err); }
-    localStorage.removeItem("astitva_token");
     setUser(false);
   };
 

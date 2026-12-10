@@ -9,11 +9,303 @@ const fs = require("fs");
 const path = require("path");
 const http = require("http");
 const https = require("https");
+const vm = require("vm");
 const { cleanupStaleHtml } = require("./cleanup_build_html");
 
 const SITE_DOMAIN = "https://astittva.in";
 const BRAND_SUFFIX = " | Astittva Marketing";
 const OG_IMAGE = "https://astittva.in/og-image.png";
+const BRAND_LOGO_URL = "https://astittva.in/images/brand-logo.png";
+
+function loadExportedData(relPath, exportName) {
+  try {
+    const abs = path.resolve(__dirname, relPath);
+    if (!fs.existsSync(abs)) return null;
+    const raw = fs
+      .readFileSync(abs, "utf8")
+      .replace(/^\s*export\s+const\s+/gm, "var ")
+      .replace(/^\s*export\s+default\s+/gm, "var __default__ = ");
+    const sandbox = {};
+    vm.runInNewContext(raw, sandbox);
+    return sandbox[exportName] || null;
+  } catch (err) {
+    console.warn(`[Pre-renderer] Could not load ${exportName} from ${relPath}:`, err.message);
+    return null;
+  }
+}
+
+const HOMEPAGE_FAQS = [
+  {
+    q: "What services do Astittva Marketing real estate agents provide in Kolkata?",
+    a: "Astittva Marketing (WBRERA Reg. No. WBRERA/A/NOR/2026/001132) acts as a buyer and seller real estate agent across New Town, Rajarhat, EM Bypass, Salt Lake, and South Kolkata. We schedule accompanied site visits, verify project approvals on the WBRERA portal, run 30-year title deed and encumbrance certificate (EC) checks, and handle resale price negotiation, agreement drafting, and registration.",
+  },
+  {
+    q: "How does Astittva verify property legal title and WBRERA compliance?",
+    a: "Every development represented by Astittva undergoes comprehensive regulatory diligence before being shortlisted. We independently verify project registration numbers on the official West Bengal RERA (WBRERA) portal. Our legal team inspects sanctioned architectural blueprints and confirms municipal mutation status with KMC or NKDA. We also review 30-year mother deeds at local registry offices to verify unencumbered freehold title.",
+  },
+  {
+    q: "What are the prevailing stamp duty and property registration rates in West Bengal?",
+    a: "In West Bengal, standard stamp duty on a conveyance is 6% for properties valued up to ₹1 Crore and 7% above ₹1 Crore in municipal corporation, municipality, and notified areas. In gram panchayat areas, stamp duty is 5% up to ₹1 Crore and 6% above ₹1 Crore. A mandatory 1% statutory registration fee applies across the state. Stamp duty is calculated on whichever is higher between the agreement value and the official e-Nathikaran market value (confirm current slabs at wbregistration.gov.in).",
+  },
+  {
+    q: "Which Kolkata micro-markets offer strong capital appreciation and rental yield?",
+    a: "Rental yields and capital appreciation in New Town Action Areas and Rajarhat vary by project; ask us for current data. Tenant demand is supported by corporate workforce hiring across Salt Lake Sector V and the Silicon Valley IT corridor. Along EM Bypass, connectivity from the Orange Line metro and multi-specialty hospitals draw buyer interest, while New Alipore remains a South Kolkata residential enclave for long-term ownership.",
+  },
+  {
+    q: "Does Astittva Marketing handle secondary market resale properties in Kolkata?",
+    a: "Yes, Astittva maintains a specialized secondary market resale desk for buyers and sellers across Kolkata. Our advisors conduct exhaustive 30-year title searches, non-encumbrance certificate reviews, and comparative market valuations. We also handle price negotiations, sale agreement drafting, and municipal mutation updates for a smooth handover.",
+  },
+];
+
+const LOCATIONS_DATA_PARSED = loadExportedData("../src/data/locationsData.js", "LOCATIONS_DATA") || {};
+const AGENT_PAGES_PARSED = loadExportedData("../src/data/agentPages.js", "AGENT_PAGE_LIST") || [];
+
+function getOrganizationSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "RealEstateAgent",
+    "@id": `${SITE_DOMAIN}/#organization`,
+    name: "Astittva Marketing",
+    legalName: "Astittva Marketing Private Limited",
+    url: SITE_DOMAIN,
+    logo: BRAND_LOGO_URL,
+    image: OG_IMAGE,
+    identifier: "WBRERA/A/NOR/2026/001132",
+    hasCredential: {
+      "@type": "EducationalOccupationalCredential",
+      credentialCategory: "Real Estate Agent Registration",
+      name: "WBRERA Real Estate Agent Registration Certificate",
+      recognizedBy: {
+        "@type": "GovernmentOrganization",
+        name: "West Bengal Real Estate Regulatory Authority",
+        url: "https://rera.wb.gov.in",
+      },
+      validIn: {
+        "@type": "AdministrativeArea",
+        name: "West Bengal",
+      },
+    },
+    description:
+      "Astittva Marketing is a registered real estate consultancy and property advisory firm in Kolkata (WBRERA/A/NOR/2026/001132), specializing in residential and commercial investments in New Town, Rajarhat, and Salt Lake.",
+    telephone: "+91 92303 74700",
+    email: "admin@astittva.in",
+    priceRange: "₹₹₹₹",
+    currenciesAccepted: "INR",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "PS IXL Building, 5th Floor, Room 511, Biswa Bangla Sarani, Atghara",
+      addressLocality: "New Town, Kolkata",
+      addressRegion: "West Bengal",
+      postalCode: "700136",
+      addressCountry: "IN",
+    },
+    geo: {
+      "@type": "GeoCoordinates",
+      latitude: 22.6214,
+      longitude: 88.4552,
+    },
+    areaServed: [
+      "Kolkata",
+      "New Town",
+      "Rajarhat",
+      "Salt Lake",
+      "EM Bypass",
+      "New Alipore",
+      "Action Area I",
+      "Action Area II",
+      "Action Area III",
+    ].map((area) => ({ "@type": "AdministrativeArea", name: area })),
+    openingHoursSpecification: [
+      {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+        opens: "10:00",
+        closes: "19:00",
+      },
+    ],
+    sameAs: [
+      "https://www.instagram.com/astittvamarketing/",
+      "https://www.facebook.com/astittvamarketing",
+      "https://www.linkedin.com/company/astittvamarketing/",
+    ],
+  };
+}
+
+function getWebSiteSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${SITE_DOMAIN}/#website`,
+    url: SITE_DOMAIN,
+    name: "Astittva Marketing",
+    description: "Luxury Real Estate Advisory & Property Consultants in Kolkata",
+    publisher: { "@id": `${SITE_DOMAIN}/#organization` },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${SITE_DOMAIN}/properties?location={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
+    inLanguage: "en-IN",
+  };
+}
+
+function buildBreadcrumbSchema(items = []) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: item.path.startsWith("http") ? item.path : `${SITE_DOMAIN}${item.path}`,
+    })),
+  };
+}
+
+function buildFaqSchema(faqs = []) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((faq) => ({
+      "@type": "Question",
+      name: faq.q,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: faq.a,
+      },
+    })),
+  };
+}
+
+function resolvePrerenderAssetUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return OG_IMAGE;
+  if (rawUrl.startsWith("http")) return rawUrl;
+  return `${SITE_DOMAIN}${rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`}`;
+}
+
+function buildSchemasForPage(page, canonicalUrl, finalDesc) {
+  const cleanRel = (page.path || "/").replace(/^\/+|\/+$/g, "");
+  const normPath = cleanRel ? `/${cleanRel}` : "/";
+
+  if (normPath === "/") {
+    return [
+      getOrganizationSchema(),
+      getWebSiteSchema(),
+      buildFaqSchema(HOMEPAGE_FAQS),
+    ];
+  }
+
+  if (page.type === "agent") {
+    return [
+      getOrganizationSchema(),
+      buildBreadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: page.areaName || page.h1, path: normPath },
+      ]),
+      ...(page.faqs && page.faqs.length > 0 ? [buildFaqSchema(page.faqs)] : []),
+    ];
+  }
+
+  if (page.type === "blog") {
+    const b = page.blog || {};
+    const blogSchema = {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: b.title || page.h1,
+      description: finalDesc,
+      image: resolvePrerenderAssetUrl(b.featured_image),
+      datePublished: b.publish_date || b.created_at || "2026-01-01T00:00:00Z",
+      dateModified: b.updated_at || b.publish_date || b.created_at || "2026-01-01T00:00:00Z",
+      author: {
+        "@type": "Organization",
+        name: b.author || "Astittva Editorial",
+        url: `${SITE_DOMAIN}/about`,
+      },
+      publisher: {
+        "@type": "Organization",
+        name: "Astittva Marketing",
+        url: SITE_DOMAIN,
+        logo: { "@type": "ImageObject", url: BRAND_LOGO_URL },
+      },
+      mainEntityOfPage: canonicalUrl,
+    };
+    return [
+      blogSchema,
+      buildBreadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: "Blog", path: "/blogs" },
+        { name: b.title || page.h1, path: normPath },
+      ]),
+    ];
+  }
+
+  if (normPath.startsWith("/locations/")) {
+    const locSlug = normPath.replace("/locations/", "");
+    const locObj = LOCATIONS_DATA_PARSED[locSlug];
+    const locName = locObj ? locObj.name : locSlug;
+    const placeSchema = {
+      "@context": "https://schema.org",
+      "@type": "Place",
+      name: (locObj && locObj.fullName) || page.h1,
+      description: finalDesc,
+      url: canonicalUrl,
+      containedInPlace: {
+        "@type": "AdministrativeArea",
+        name: "Kolkata, West Bengal, India",
+      },
+    };
+    const schemas = [
+      buildBreadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: "Locations", path: "/properties" },
+        { name: locName, path: normPath },
+      ]),
+    ];
+    if (locObj && Array.isArray(locObj.faqs) && locObj.faqs.length > 0) {
+      schemas.push(buildFaqSchema(locObj.faqs));
+    }
+    schemas.push(placeSchema);
+    return schemas;
+  }
+
+  if (normPath.startsWith("/calculators/")) {
+    const calcName = page.rawTitle || page.h1;
+    const calcSchema = {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: calcName,
+      description: finalDesc,
+      url: canonicalUrl,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "All",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+      provider: {
+        "@type": "RealEstateAgent",
+        "@id": `${SITE_DOMAIN}/#organization`,
+        name: "Astittva Marketing",
+      },
+    };
+    return [
+      calcSchema,
+      buildBreadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: "Calculators", path: "/calculators" },
+        { name: calcName, path: normPath },
+      ]),
+    ];
+  }
+
+  return [
+    getOrganizationSchema(),
+    buildBreadcrumbSchema([
+      { name: "Home", path: "/" },
+      { name: page.rawTitle || page.h1, path: normPath },
+    ]),
+  ];
+}
 
 function clampTitle(title, brandSuffix = BRAND_SUFFIX) {
   let clean = (title || "").replace(/\s+/g, " ").trim();
@@ -81,11 +373,11 @@ function fetchJson(url, timeoutMs = 2500) {
 const STATIC_PAGES = [
   {
     path: "/",
-    title: "Astittva Marketing | Real Estate Company in Kolkata",
-    rawTitle: "Real Estate Company in Kolkata",
-    description: "Premier real estate company in Kolkata. Astittva Marketing provides trusted advisory for luxury properties, flats & investments across EM Bypass & New Town.",
-    h1: "Real Estate Company in Kolkata | Astittva",
-    lead: "Astittva Marketing is Kolkata's premier luxury real estate company and property advisory firm. When you invest with confidence in Kolkata's finest properties, you build an enduring family legacy for future generations. Headquartered in New Town, our senior property advisors guide homebuyers, investors, and families to thoroughly vetted developments. We curate premier residential, commercial, and secondary market properties across EM Bypass, Rajarhat, New Alipore, and Salt Lake. Our dedicated consultants manage every transaction with absolute transparency, verified documentation, and disciplined institutional rigor.",
+    title: "Astittva | Real Estate Agents in New Town, Kolkata",
+    rawTitle: "Real Estate Agents in New Town, Kolkata",
+    description: "WBRERA-registered real estate agents in New Town & Rajarhat, Kolkata (WBRERA/A/NOR/2026/001132). Site visits, EC & title checks, and resale handling.",
+    h1: "Real Estate Agents in New Town & Rajarhat, Kolkata",
+    lead: "WBRERA-registered real estate agents in New Town and Rajarhat, Kolkata (Reg. No. WBRERA/A/NOR/2026/001132). We arrange site visits, check 30-year encumbrance certificates (EC) and property titles, verify WBRERA approvals, and handle resale negotiations and registration.",
     sections: [
       {
         h2: "Premier Real Estate Corridors in Kolkata: New Town, EM Bypass & New Alipore",
@@ -124,8 +416,8 @@ const STATIC_PAGES = [
         content: "Property stamp duty in West Bengal is assessed under the Directorate of Registration and Stamp Revenue (e-Nathikaran). For residential properties valued above ₹40 Lakhs in municipal corporation areas like KMC, standard stamp duty is 6%. In non-corporation and gram panchayat jurisdictions across West Bengal, the applicable statutory stamp duty rate is 5%. A mandatory 1% statutory registration fee applies to all residential property conveyances throughout the state. Stamp duty is calculated on whichever is higher between the registered transaction value and the official government circle rate.",
       },
       {
-        h2: "High-Growth Corridors and Investment Yields Across Kolkata",
-        content: "New Town and Rajarhat deliver attractive residential rental yields averaging 4.5% to 6.2% per annum. This sustained rental demand is driven by corporate hiring across Salt Lake Sector V and New Town IT parks. Eastern Metropolitan (EM) Bypass offers consistent 8% to 12% annual capital appreciation for luxury high-rise developments. This corridor growth is strongly supported by the operational Orange Line Metro and leading multi-specialty healthcare hospitals. Meanwhile, New Alipore remains South Kolkata's distinguished address for long-term capital preservation and exclusive heritage residences.",
+        h2: "High-Growth Corridors and Investment Considerations Across Kolkata",
+        content: "Rental yields and capital appreciation in New Town, Rajarhat, EM Bypass, and New Alipore vary by project; ask us for current data backed by registered transaction benchmarks. Sustained tenant and end-user demand is supported by corporate hiring across Salt Lake Sector V, New Town IT hubs, and expanding metro corridors.",
       },
     ],
   },
@@ -288,7 +580,6 @@ const STATIC_PAGES = [
     sections: [
       {
         h2: "Direct Advisory Channels & Rapid Response",
-        content: "Our advisory desk is accessible by telephone at +91 92303 74700, via WhatsApp, and by email at sales@astittva.in. Most inquiries receive a dedicated consultant response within 30 minutes during business hours. We coordinate private property walkthroughs, floor plan reviews, and personalized portfolio discussions at your convenience.",
         content: "Our advisory desk is accessible by telephone at +91 92303 74700, via WhatsApp, and by email at admin@astittva.in. Most inquiries receive a dedicated consultant response within 30 minutes during business hours. We coordinate private property walkthroughs, floor plan reviews, and personalized portfolio discussions at your convenience.",
       },
       {
@@ -1006,6 +1297,12 @@ function buildCrawlableBody(page, context = {}) {
             Kolkata Real Estate Micro-Markets &amp; Advisory Portals
           </div>
           <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:600;">
+            <a href="/new-town-real-estate-agent" style="color:#B4773F;text-decoration:none;">New Town Agent.</a>
+            <span style="color:#CCC;">•</span>
+            <a href="/rajarhat-property-consultant" style="color:#B4773F;text-decoration:none;">Rajarhat Consultant.</a>
+            <span style="color:#CCC;">•</span>
+            <a href="/salt-lake-real-estate-agent" style="color:#B4773F;text-decoration:none;">Salt Lake Agent.</a>
+            <span style="color:#CCC;">•</span>
             <a href="/locations/new-town-rajarhat" style="color:#B4773F;text-decoration:none;">New Town &amp; Rajarhat.</a>
             <span style="color:#CCC;">•</span>
             <a href="/locations/em-bypass" style="color:#B4773F;text-decoration:none;">EM Bypass Kolkata.</a>
@@ -1023,7 +1320,6 @@ function buildCrawlableBody(page, context = {}) {
         </div>
         <p><strong>Astittva Marketing Private Limited</strong> — Real Estate Consultants &amp; Advisory.</p>
         <p>Office: PS IXL Building, 5th Floor, Room 511, Biswa Bangla Sarani, Atghara, New Town, Kolkata 700136.</p>
-        <p>Direct Advisory: +91 92303 74700. Email: sales@astittva.in.</p>
         <p>Direct Advisory: +91 92303 74700. Email: admin@astittva.in.</p>
         <p style="color:#B4773F;font-weight:600;margin-top:6px;">WBRERA Reg. No: WBRERA/A/NOR/2026/001132</p>
       </footer>
@@ -1094,6 +1390,16 @@ function renderHtml(templateHtml, page, context = {}) {
     /<meta\s+name="twitter:image"\s+content=".*?"\s*\/?>/i,
     `<meta name="twitter:image" content="${OG_IMAGE}" />`
   );
+
+  // Inject JSON-LD structured data blocks matching Seo component / seoConfig.js
+  const schemas = buildSchemasForPage(page, canonicalUrl, finalDesc);
+  const schemaTags = schemas
+    .map((s) => `<script type="application/ld+json">${JSON.stringify(s)}</script>`)
+    .join("\n    ");
+  html = html.replace(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>\s*/gi, "");
+  if (schemaTags) {
+    html = html.replace(/<\/head>/i, `    ${schemaTags}\n  </head>`);
+  }
 
   // Inject crawlable content inside <div id="root">
   if (html.includes('<div id="root"></div>')) {
@@ -1191,6 +1497,7 @@ async function fetchDynamicPages() {
 
       pages.push({
         type: "blog",
+        blog: b,
         path: `/blogs/${b.slug}`,
         rawTitle,
         description: b.short_description || `Read ${b.title} from the real estate editorial team at Astittva Marketing Kolkata.`,
@@ -1250,7 +1557,29 @@ async function main() {
   const { pages: dynamicPages, rawProperties, rawBlogs } = await fetchDynamicPages();
   console.log(`✓ Loaded ${dynamicPages.length} dynamic property & blog pages`);
 
-  const allPages = [...STATIC_PAGES, ...CALCULATOR_PAGES, ...dynamicPages];
+  const agentStaticPages = AGENT_PAGES_PARSED.map((ap) => ({
+    type: "agent",
+    path: ap.path,
+    areaName: ap.areaName,
+    title: ap.title,
+    rawTitle: ap.title,
+    description: ap.description,
+    h1: ap.h1,
+    lead: ap.heroLead,
+    faqs: ap.faqs || [],
+    sections: [
+      ...(ap.sections || []).map((s) => ({
+        h2: s.heading,
+        content: (s.paragraphs || []).join(" "),
+      })),
+      {
+        h2: "How we work — from enquiry to registration",
+        content: (ap.howWeWork || []).map((st) => `Step ${st.step}: ${st.title} — ${st.detail}`).join(" "),
+      },
+    ],
+  }));
+
+  const allPages = [...STATIC_PAGES, ...agentStaticPages, ...CALCULATOR_PAGES, ...dynamicPages];
   console.log(`✓ Pre-rendering total of ${allPages.length} public routes`);
 
   const sharedContext = {

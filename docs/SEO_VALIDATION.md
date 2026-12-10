@@ -1,7 +1,7 @@
 # SEO & Structured Data Validation Report
 
-**Date:** 09 December 2026  
-**Single Source of Truth:** `frontend/src/lib/seoConfig.js` rendered via `frontend/src/components/Seo.jsx`
+**Date:** 10 December 2026  
+**Single Source of Truth:** `frontend/src/lib/seoConfig.js` rendered via `frontend/src/components/Seo.jsx` and statically injected at build time by `frontend/scripts/prerender_routes.js`
 
 ---
 
@@ -176,6 +176,19 @@ Inspected live rendered DOM in headless Chrome (`http://localhost:3000`) and val
 
 ### 2.3 Location Page (`/locations/em-bypass`)
 - **Schemas Detected (3):** `BreadcrumbList` (3 items: `Home` &rarr; `Locations` &rarr; `EM Bypass`), `FAQPage` (5 items), `Place`.
+
+### 2.4 Static Built HTML JSON-LD Verification (`frontend/build/`)
+After updating `frontend/scripts/prerender_routes.js` to inject `<script type="application/ld+json">` into compiled HTML snapshots and adding the homepage `RealEstateAgent` enforcement check in `frontend/scripts/seo_check.js`, all `137` built HTML files and `141` sitemap URLs passed:
+
+| Built HTML File | Parsed JSON-LD `@type` Blocks | Status |
+| :--- | :--- | :--- |
+| `frontend/build/index.html` | `RealEstateAgent` (includes `identifier: "WBRERA/A/NOR/2026/001132"`), `WebSite`, `FAQPage` | Pass |
+| `frontend/build/blogs/plots-in-kolkata-aramya-greens-hatisala/index.html` | `BlogPosting`, `BreadcrumbList` | Pass |
+| `frontend/build/locations/em-bypass/index.html` | `BreadcrumbList`, `FAQPage`, `Place` | Pass |
+| `frontend/build/calculators/stamp-duty-registration/index.html` | `WebApplication`, `BreadcrumbList` | Pass |
+| `frontend/build/new-town-real-estate-agent/index.html` | `RealEstateAgent`, `BreadcrumbList`, `FAQPage` | Pass |
+| `frontend/build/rajarhat-property-consultant/index.html` | `RealEstateAgent`, `BreadcrumbList`, `FAQPage` | Pass |
+| `frontend/build/salt-lake-real-estate-agent/index.html` | `RealEstateAgent`, `BreadcrumbList`, `FAQPage` | Pass |
 
 ---
 

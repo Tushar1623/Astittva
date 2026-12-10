@@ -1,19 +1,24 @@
 async function testApi() {
   try {
-    // 1. Login to get token
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (!adminPassword) {
+      throw new Error('ADMIN_PASSWORD environment variable is required');
+    }
+    // 1. Login and use HttpOnly cookie
     const loginRes = await fetch('http://localhost:8000/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'admin@astitva.com', password: 'Astitva@2026' })
+      body: JSON.stringify({ email: process.env.ADMIN_EMAIL || 'admin@astitva.com', password: adminPassword })
     });
     const loginData = await loginRes.json();
-    const token = loginData.access_token || loginData.token;
-    if (!token) {
-      throw new Error('Login failed: ' + JSON.stringify(loginData));
+    const setCookie = loginRes.headers.get('set-cookie') || '';
+    const cookieHeader = setCookie.split(/,\s*(?=[A-Za-z0-9_]+=)/).map((c) => c.split(';')[0]).filter(Boolean).join('; ');
+    if (loginRes.status !== 200 || !cookieHeader) {
+      throw new Error('Login failed or missing session cookie: ' + JSON.stringify(loginData));
     }
-    console.log('Admin login successful, token obtained');
+    console.log('Admin login successful, session cookie obtained');
 
-    const headers = { Authorization: 'Bearer ' + token };
+    const headers = { Cookie: cookieHeader };
 
     // 2. Fetch jobs
     const jobsRes = await fetch('http://localhost:8000/api/admin/recruitment/jobs', { headers });

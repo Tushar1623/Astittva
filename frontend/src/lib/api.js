@@ -27,13 +27,6 @@ const api = axios.create({
   timeout: 30000, // 30s timeout handles Render free-tier cold starts
 });
 
-// Inject Bearer fallback from localStorage if present
-api.interceptors.request.use((config) => {
-  const token = typeof window !== "undefined" ? localStorage.getItem("astitva_token") : null;
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
-
 // Reject HTML fallback responses (e.g. from static hostings returning index.html with 200 OK for API routes)
 api.interceptors.response.use(
   (response) => {

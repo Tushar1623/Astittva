@@ -29,6 +29,7 @@ const ApplicationSuccessPage = lazy(() => import("@/pages/careers/ApplicationSuc
 const CalculatorsLandingPage = lazy(() => import("@/pages/calculators/CalculatorsLandingPage"));
 const CalculatorDetailPage = lazy(() => import("@/pages/calculators/CalculatorDetailPage"));
 const LocationDetailPage = lazy(() => import("@/pages/LocationDetailPage"));
+const AgentLandingPage = lazy(() => import("@/pages/AgentLandingPage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 
 const AdminLoginPage = lazy(() => import("@/pages/admin/AdminLoginPage"));
@@ -83,6 +84,9 @@ function App() {
                     <Route path="/locations/new-alipore" element={<LocationDetailPage locationKey="new-alipore" />} />
                     <Route path="/locations/new-town-rajarhat" element={<LocationDetailPage locationKey="new-town-rajarhat" />} />
                     <Route path="/locations/:slug" element={<LocationDetailPage />} />
+                    <Route path="/new-town-real-estate-agent" element={<AgentLandingPage pageKey="new-town-real-estate-agent" />} />
+                    <Route path="/rajarhat-property-consultant" element={<AgentLandingPage pageKey="rajarhat-property-consultant" />} />
+                    <Route path="/salt-lake-real-estate-agent" element={<AgentLandingPage pageKey="salt-lake-real-estate-agent" />} />
                     <Route path="/news" element={<MarketIntelligencePage />} />
                     <Route path="/market-intelligence" element={<Navigate to="/news" replace />} />
                     <Route path="/blogs" element={<BlogsListPage />} />
@@ -105,6 +109,14 @@ function App() {
 
                   {/* Admin authentication */}
                   <Route path="/admin/login" element={<AdminLoginPage />} />
+                  <Route
+                    path="/admin/bridge"
+                    element={
+                      <div className="min-h-screen flex items-center justify-center p-6 bg-[#faf8f5] text-[#1c1c1c]">
+                        <p className="text-sm">Token-based bridge links are disabled. Use a one-time exchange code at /admin_auth_bridge.html.</p>
+                      </div>
+                    }
+                  />
 
                   {/* Admin protected console */}
                   <Route

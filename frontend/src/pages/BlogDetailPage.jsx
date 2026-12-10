@@ -278,6 +278,9 @@ export default function BlogDetailPage() {
               Planning to buy or invest? Explore our comprehensive locality intelligence guides, price benchmarks, and verified developments across Kolkata:
             </p>
             <div className="flex flex-wrap gap-3">
+              <Link to="/new-town-real-estate-agent" className="btn-outline text-xs py-2 px-4">Real Estate Agent in New Town</Link>
+              <Link to="/rajarhat-property-consultant" className="btn-outline text-xs py-2 px-4">Property Consultant in Rajarhat</Link>
+              <Link to="/salt-lake-real-estate-agent" className="btn-outline text-xs py-2 px-4">Real Estate Agent in Salt Lake</Link>
               <Link to="/locations/em-bypass" className="btn-outline text-xs py-2 px-4">EM Bypass Hub</Link>
               <Link to="/locations/new-town-rajarhat" className="btn-outline text-xs py-2 px-4">New Town &amp; Rajarhat Hub</Link>
               <Link to="/locations/new-alipore" className="btn-outline text-xs py-2 px-4">New Alipore Hub</Link>

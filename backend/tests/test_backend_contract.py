@@ -11,7 +11,9 @@ Endpoints covered:
 """
 from __future__ import annotations
 
+import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -34,7 +36,9 @@ load_dotenv(BACKEND_DIR / ".env")
 load_dotenv(NODE_DIR / ".env")
 
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@astitva.com")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "Astitva@2026")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
+if not ADMIN_PASSWORD:
+    raise RuntimeError("ADMIN_PASSWORD environment variable is required to run backend contract tests")
 
 EXPECTED_PROPERTY_KEYS: Set[str] = {
     "id",
@@ -76,6 +80,13 @@ EXPECTED_BLOG_SUMMARY_KEYS: Set[str] = {
     "updated_at",
 }
 
+EXPECTED_BLOG_DETAIL_KEYS: Set[str] = EXPECTED_BLOG_SUMMARY_KEYS | {
+    "body",
+    "seo_title",
+    "seo_description",
+    "seo_keywords",
+}
+
 
 def _find_free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -115,6 +126,46 @@ def _cleanup_test_leads(lead_ids: list[str]) -> None:
         pass
 
 
+def _ensure_seed_data() -> None:
+    """Seed minimal properties and blogs when running against a fresh/empty CI database."""
+    mongo_uri = os.environ.get("MONGODB_URI") or os.environ.get("MONGO_URL")
+    if not mongo_uri:
+        return
+    db_name = os.environ.get("DB_NAME", "astitva_realestate")
+    try:
+        client = MongoClient(mongo_uri, serverSelectionTimeoutMS=5000)
+        db = client[db_name]
+        if db.properties.count_documents({"status": "published"}) == 0:
+            seed_props_file = ROOT_DIR / "frontend" / "src" / "data" / "seedProperties.json"
+            if seed_props_file.exists():
+                props = json.loads(seed_props_file.read_text(encoding="utf-8"))
+                docs = []
+                for p in props:
+                    d = dict(p)
+                    pid = d.get("id")
+                    if pid and ObjectId.is_valid(pid):
+                        d["_id"] = ObjectId(pid)
+                    docs.append(d)
+                if docs:
+                    db.properties.insert_many(docs)
+        if db.blogs.count_documents({"status": "published"}) == 0:
+            seed_blogs_file = ROOT_DIR / "frontend" / "src" / "data" / "seedBlogs.json"
+            if seed_blogs_file.exists():
+                blogs = json.loads(seed_blogs_file.read_text(encoding="utf-8"))
+                docs = []
+                for b in blogs:
+                    d = dict(b)
+                    bid = d.get("id")
+                    if bid and ObjectId.is_valid(bid):
+                        d["_id"] = ObjectId(bid)
+                    docs.append(d)
+                if docs:
+                    db.blogs.insert_many(docs)
+        client.close()
+    except Exception:
+        pass
+
+
 @pytest.fixture(scope="module")
 def backends() -> Dict[str, str]:
     """Provide base URLs for both Python FastAPI (primary) and Node Express backends.
@@ -122,6 +173,7 @@ def backends() -> Dict[str, str]:
     Uses CONTRACT_PYTHON_URL / CONTRACT_NODE_URL if supplied and healthy; otherwise
     spawns ephemeral local processes for each backend and terminates them on teardown.
     """
+    _ensure_seed_data()
     procs: list[subprocess.Popen] = []
     urls: Dict[str, str] = {}
 
@@ -171,8 +223,23 @@ def backends() -> Dict[str, str]:
                 proc.kill()
 
 
+def test_healthz_contract(backends: Dict[str, str]) -> None:
+    shapes = {}
+    for name, base in backends.items():
+        r = requests.get(f"{base}/healthz", timeout=10)
+        assert r.status_code == 200, f"[{name}] /healthz status={r.status_code}"
+        body = r.json()
+        keys = set(body.keys())
+        assert keys == {"status", "service", "time"}, f"[{name}] /healthz keys={keys}"
+        assert body["status"] == "ok"
+        shapes[name] = keys
+    assert shapes["python"] == shapes["node"]
+
+
 def test_properties_contract(backends: Dict[str, str]) -> None:
     shapes = {}
+    detail_shapes = {}
+    sample_slug = None
     for name, base in backends.items():
         r = requests.get(f"{base}/api/properties", timeout=15)
         assert r.status_code == 200, f"[{name}] /api/properties status={r.status_code}"
@@ -191,11 +258,25 @@ def test_properties_contract(backends: Dict[str, str]) -> None:
         assert first["starting_price"] is None or isinstance(first["starting_price"], (int, float))
         shapes[name] = keys
 
+        sample_slug = sample_slug or first.get("slug") or first["id"]
+        detail_res = requests.get(f"{base}/api/properties/{sample_slug}", timeout=15)
+        assert detail_res.status_code == 200, f"[{name}] /api/properties/{sample_slug} status={detail_res.status_code}"
+        detail_keys = set(detail_res.json().keys())
+        assert detail_keys == EXPECTED_PROPERTY_KEYS
+        detail_shapes[name] = detail_keys
+
+        missing_res = requests.get(f"{base}/api/properties/nonexistent-contract-slug-xyz", timeout=15)
+        assert missing_res.status_code == 404
+        assert set(missing_res.json().keys()) == {"detail"}
+
     assert shapes["python"] == shapes["node"]
+    assert detail_shapes["python"] == detail_shapes["node"]
 
 
 def test_blogs_contract(backends: Dict[str, str]) -> None:
     shapes = {}
+    detail_shapes = {}
+    sample_slug = None
     for name, base in backends.items():
         r = requests.get(f"{base}/api/blogs", timeout=15)
         assert r.status_code == 200, f"[{name}] /api/blogs status={r.status_code}"
@@ -211,12 +292,25 @@ def test_blogs_contract(backends: Dict[str, str]) -> None:
         assert "body" not in first, f"[{name}] summary endpoint should omit full body"
         shapes[name] = keys
 
+        sample_slug = sample_slug or first["slug"]
+        detail_res = requests.get(f"{base}/api/blogs/{sample_slug}", timeout=15)
+        assert detail_res.status_code == 200, f"[{name}] /api/blogs/{sample_slug} status={detail_res.status_code}"
+        detail_keys = set(detail_res.json().keys())
+        assert detail_keys == EXPECTED_BLOG_DETAIL_KEYS, f"[{name}] blog detail keys mismatch: {detail_keys ^ EXPECTED_BLOG_DETAIL_KEYS}"
+        detail_shapes[name] = detail_keys
+
+        missing_res = requests.get(f"{base}/api/blogs/nonexistent-contract-slug-xyz", timeout=15)
+        assert missing_res.status_code == 404
+        assert set(missing_res.json().keys()) == {"detail"}
+
     assert shapes["python"] == shapes["node"]
+    assert detail_shapes["python"] == detail_shapes["node"]
 
 
 def test_property_lead_contract(backends: Dict[str, str]) -> None:
     created_ids: list[str] = []
     shapes = {}
+    err_shapes = {}
     payload = {
         "name": "Contract Test User",
         "phone": "+919999999999",
@@ -231,6 +325,15 @@ def test_property_lead_contract(backends: Dict[str, str]) -> None:
 
     try:
         for name, base in backends.items():
+            # Validation error check: missing phone
+            bad = requests.post(f"{base}/api/leads/property", json={"name": "No Phone"}, timeout=15)
+            assert bad.status_code in (400, 422), f"[{name}] invalid lead status={bad.status_code}"
+            assert bad.status_code == 422, f"[{name}] expected 422 on missing phone, got {bad.status_code}"
+            bad_body = bad.json()
+            assert set(bad_body.keys()) == {"detail"}
+            err_shapes[name] = set(bad_body.keys())
+
+            # Valid submission
             r = requests.post(f"{base}/api/leads/property", json=payload, timeout=15)
             assert r.status_code == 201, f"[{name}] /api/leads/property status={r.status_code} body={r.text}"
             body = r.json()
@@ -242,6 +345,7 @@ def test_property_lead_contract(backends: Dict[str, str]) -> None:
             created_ids.append(body["id"])
             shapes[name] = keys
 
+        assert err_shapes["python"] == err_shapes["node"]
         assert shapes["python"] == shapes["node"]
     finally:
         _cleanup_test_leads(created_ids)
@@ -253,7 +357,7 @@ def test_auth_login_contract(backends: Dict[str, str]) -> None:
     err_shapes = {}
 
     for name, base in backends.items():
-        # Valid login
+        # Valid login (HttpOnly cookie session, no token in JSON body)
         r = requests.post(
             f"{base}/api/auth/login",
             json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
@@ -261,11 +365,12 @@ def test_auth_login_contract(backends: Dict[str, str]) -> None:
         )
         assert r.status_code == 200, f"[{name}] valid login status={r.status_code} body={r.text}"
         body = r.json()
-        assert set(body.keys()) == {"user", "access_token"}, f"[{name}] login keys={set(body.keys())}"
-        assert isinstance(body["access_token"], str) and len(body["access_token"]) > 10
+        assert set(body.keys()) == {"user"}, f"[{name}] login keys={set(body.keys())}"
+        assert "access_token" not in body, f"[{name}] login must not expose access_token in JSON body"
         assert isinstance(body["user"], dict)
-        assert set(body["user"].keys()) == {"id", "email", "name", "role"}
+        assert set(body["user"].keys()) == {"id", "email", "name", "role", "must_change_password"}
         assert body["user"]["role"] == "admin"
+        assert r.cookies.get("access_token"), f"[{name}] missing HttpOnly access_token cookie"
         top_shapes[name] = set(body.keys())
         user_shapes[name] = set(body["user"].keys())
 
@@ -305,7 +410,9 @@ def test_sitemap_xml_contract(backends: Dict[str, str]) -> None:
         locs = [el.text or "" for el in root.iter() if el.tag.endswith("loc")]
         assert "https://astittva.in/" in locs
         assert not any("https-astittva-in-" in loc for loc in locs), f"[{name}] stale broken blog slug in sitemap"
-        assert any("/properties/mirania-evara-em-bypass" in loc for loc in locs), f"[{name}] missing slugged property URL"
+        assert any(
+            re.search(r"/properties/(?![0-9a-fA-F]{24}$)[a-z0-9-]+$", loc) for loc in locs
+        ), f"[{name}] missing slugged property URL"
 
     assert child_tag_shapes["python"] == child_tag_shapes["node"]
 

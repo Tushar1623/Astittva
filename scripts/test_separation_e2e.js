@@ -87,13 +87,16 @@ async function runTests() {
   console.log('4. Career Application submission:', caRes.status, caRes.body?.ok);
 
   // 5. Authenticate Admin
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminPassword) {
+    throw new Error('ADMIN_PASSWORD environment variable is required to run test_separation_e2e.js');
+  }
   const authRes = await req({ hostname: 'localhost', port: 8000, path: '/api/auth/login', method: 'POST', headers: { 'Content-Type': 'application/json' } }, {
-    email: 'admin@astitva.com',
-    password: 'Astitva@2026'
+    email: process.env.ADMIN_EMAIL || 'admin@astitva.com',
+    password: adminPassword
   });
-  const token = authRes.body.access_token;
-  const cookie = authRes.headers['set-cookie'] ? authRes.headers['set-cookie'].join('; ') : '';
-  const adminHeaders = { Authorization: 'Bearer ' + token, Cookie: cookie, 'Content-Type': 'application/json' };
+  const cookie = authRes.headers['set-cookie'] ? authRes.headers['set-cookie'].map(c => c.split(';')[0]).join('; ') : '';
+  const adminHeaders = { Cookie: cookie, 'Content-Type': 'application/json' };
   console.log('5. Admin Login status:', authRes.status);
 
   // 6. Fetch Property Leads List
