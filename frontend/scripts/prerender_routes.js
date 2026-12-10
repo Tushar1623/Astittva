@@ -1414,13 +1414,62 @@ function renderHtml(templateHtml, page, context = {}) {
   return html;
 }
 
+async function fetchRenderJsonWithRetry(url) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const data = await fetchJson(url, 15000);
+    if (Array.isArray(data) && data.length > 0) return data;
+    if (attempt === 1) await new Promise((r) => setTimeout(r, 1500));
+  }
+  return null;
+}
+
+function syncSitemapWithPrerenderedRoutes(baseBuildDir, allPages) {
+  const buildSitemap = path.join(baseBuildDir, "sitemap.xml");
+  const publicSitemap = path.resolve(__dirname, "../public/sitemap.xml");
+  const sourcePath = fs.existsSync(buildSitemap) ? buildSitemap : publicSitemap;
+  if (!fs.existsSync(sourcePath)) return;
+
+  let xml = fs.readFileSync(sourcePath, "utf8");
+  const existing = new Set(
+    [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].trim())
+  );
+  const today = new Date().toISOString().split("T")[0];
+  const additions = [];
+
+  for (const page of allPages) {
+    const cleanRel = (page.path || "/").replace(/^\/+|\/+$/g, "");
+    const normPath = cleanRel ? `/${cleanRel}` : "/";
+    const fullUrl = `${SITE_DOMAIN}${normPath}`;
+    if (!existing.has(fullUrl)) {
+      existing.add(fullUrl);
+      const priority = page.type === "property" ? "0.85" : page.type === "blog" ? "0.75" : "0.8";
+      additions.push(`  <url>
+    <loc>${fullUrl}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>${priority}</priority>
+  </url>`);
+    }
+  }
+
+  if (additions.length > 0) {
+    xml = xml.replace(/<\/urlset>\s*$/i, `${additions.join("\n")}\n</urlset>`);
+    for (const dest of [buildSitemap, publicSitemap]) {
+      if (fs.existsSync(path.dirname(dest))) {
+        fs.writeFileSync(dest, xml, "utf8");
+      }
+    }
+    console.log(`✓ Added ${additions.length} prerendered route(s) to sitemap.xml`);
+  }
+}
+
 async function fetchDynamicPages() {
   const pages = [];
 
-  // 1. Fetch properties (local first with 1.5s timeout, then Render with 2.5s timeout)
+  // 1. Fetch properties (local first with 1.5s timeout, then Render with cold-start tolerance)
   let properties = await fetchJson("http://localhost:8000/api/properties?limit=100", 1500);
   if (!properties || !Array.isArray(properties) || properties.length === 0) {
-    properties = await fetchJson("https://astittva-backend.onrender.com/api/properties?limit=100", 2500);
+    properties = await fetchRenderJsonWithRetry("https://astittva-backend.onrender.com/api/properties?limit=100");
   }
 
   // Graceful fallback to bundled seed properties for instant offline/isolated builds
@@ -1466,10 +1515,10 @@ async function fetchDynamicPages() {
     }
   }
 
-  // 2. Fetch blogs (local first with 1.5s timeout, then Render with 2.5s timeout)
+  // 2. Fetch blogs (local first with 1.5s timeout, then Render with cold-start tolerance)
   let blogs = await fetchJson("http://localhost:8000/api/blogs?limit=100", 1500);
   if (!blogs || !Array.isArray(blogs) || blogs.length === 0) {
-    blogs = await fetchJson("https://astittva-backend.onrender.com/api/blogs?limit=100", 2500);
+    blogs = await fetchRenderJsonWithRetry("https://astittva-backend.onrender.com/api/blogs?limit=100");
   }
 
   // Graceful fallback to bundled seed blogs for instant offline/isolated builds
@@ -1633,6 +1682,8 @@ async function main() {
 
     generatedCount++;
   }
+
+  syncSitemapWithPrerenderedRoutes(baseBuildDir, allPages);
 
   console.log(`✅ Successfully generated ${generatedCount} static pre-rendered routes.`);
   console.log("==========================================================");

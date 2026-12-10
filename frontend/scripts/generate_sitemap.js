@@ -120,15 +120,20 @@ async function getSitemapXml() {
     // Continue to next strategy
   }
 
-  // Strategy 2: Attempt from live Render backend (2.5s max)
-  try {
-    const remoteXml = await fetchUrl("https://astittva-backend.onrender.com/sitemap.xml", 2500);
-    if (remoteXml && remoteXml.includes("<urlset")) {
-      console.log("[Sitemap Generator] Successfully fetched dynamic XML from Render backend");
-      return ensureStaticUrlsInSitemap(remoteXml);
+  // Strategy 2: Attempt from live Render backend (allow cold-start wakeup, up to 15s + retry)
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const remoteXml = await fetchUrl("https://astittva-backend.onrender.com/sitemap.xml", 15000);
+      if (remoteXml && remoteXml.includes("<urlset")) {
+        console.log(`[Sitemap Generator] Successfully fetched dynamic XML from Render backend (attempt ${attempt})`);
+        return ensureStaticUrlsInSitemap(remoteXml);
+      }
+    } catch (err) {
+      // Retry once if Render was waking up
     }
-  } catch (err) {
-    // Continue to next strategy
+    if (attempt === 1) {
+      await new Promise((r) => setTimeout(r, 1500));
+    }
   }
 
   // Strategy 3: Built-in catalog fallback (Static + Local Seed Properties & Blogs)
