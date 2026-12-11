@@ -39,7 +39,7 @@ function BlogCard({ blog, idx }) {
         data-testid={`blog-link-${blog.slug}`}
         className="block"
       >
-        <div className="relative aspect-[16/10] overflow-hidden bg-[#F1E9DF]">
+        <div className="featured-image-container blog-featured-image-container relative bg-[#F1E9DF]">
           <SafeImage
             src={blog.featured_image || img}
             alt={blog.title}
@@ -48,9 +48,8 @@ function BlogCard({ blog, idx }) {
             fallbackSrc={pickBlogFallback(blog)}
             width={900}
             priority={idx < 3}
-            className="w-full h-full object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
+            className="w-full h-auto block"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1C]/40 via-transparent to-transparent pointer-events-none" />
         </div>
       </Link>
 

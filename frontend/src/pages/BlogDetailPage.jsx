@@ -241,7 +241,7 @@ export default function BlogDetailPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.15 }}
-              className="relative overflow-hidden aspect-[16/9] bg-[#F1E9DF]"
+              className="featured-image-container blog-featured-image-container relative bg-[#F1E9DF] rounded-xl border border-[#E8DED2]"
               data-testid="blog-hero-image"
             >
               <SafeImage
@@ -252,7 +252,7 @@ export default function BlogDetailPage() {
                 seed={blog}
                 fallbackSrc={pickBlogFallback(blog)}
                 width={1200}
-                className="w-full h-full object-cover"
+                className="w-full h-auto block rounded-xl"
               />
             </motion.div>
           </div>

@@ -870,3 +870,24 @@ body.menu-open { overflow: hidden; }
   font-size: 0.9em;
   border-radius: 2px;
 }
+
+/* ==========================================================================
+ * BLOG FEATURED IMAGE — uncropped proportional display across all viewports
+ * ========================================================================== */
+.featured-image-container,
+.blog-featured-image-container {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.featured-image-container img,
+.blog-featured-image-container img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: center;
+}
