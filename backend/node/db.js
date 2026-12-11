@@ -80,8 +80,8 @@ async function connectToDatabase() {
     const client = new MongoClient(rawUri, {
       maxPoolSize: 20,
       minPoolSize: 2,
-      serverSelectionTimeoutMS: 15000,
-      connectTimeoutMS: 15000,
+      serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 10000,
       retryWrites: true,
       writeConcern: { w: "majority" },
     });
@@ -89,28 +89,8 @@ async function connectToDatabase() {
     connectPromise = (async () => {
       await client.connect();
 
-      // Resolve database name
-      let resolvedDbName = parseDbNameFromUri(rawUri);
-
-      if (!resolvedDbName) {
-        try {
-          // Check available databases on cluster to attach to existing collections
-          const adminDb = client.db().admin();
-          const dbList = await adminDb.listDatabases();
-          const existingNames = dbList.databases.map((d) => d.name);
-
-          if (existingNames.includes("astitva_realestate")) {
-            resolvedDbName = "astitva_realestate";
-          } else if (existingNames.includes("astitva_db")) {
-            resolvedDbName = "astitva_db";
-          } else {
-            resolvedDbName = "astitva_db";
-          }
-        } catch (err) {
-          console.warn("[MongoDB] Could not list databases; falling back to default astitva_db:", err.message);
-          resolvedDbName = "astitva_db";
-        }
-      }
+      // Resolve database name: DB_NAME env -> URI path -> default astitva_realestate
+      const resolvedDbName = parseDbNameFromUri(rawUri) || "astitva_realestate";
 
       const database = client.db(resolvedDbName);
       console.log(`[MongoDB] Connected successfully. Active database: "${resolvedDbName}"`);

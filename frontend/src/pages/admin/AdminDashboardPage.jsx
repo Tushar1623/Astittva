@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api from "@/lib/api";
+import api, { formatApiErrorDetail } from "@/lib/api";
 import {
   Building2,
   Inbox,
@@ -12,19 +12,28 @@ import {
   Plus,
   RefreshCw,
   ShoppingBag,
+  AlertTriangle,
 } from "lucide-react";
 import AdminHeader from "@/components/admin/AdminHeader";
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const fetchStats = () => {
     setLoading(true);
+    setError("");
     api
       .get("/admin/stats")
       .then(({ data }) => setStats(data))
-      .catch(() => {})
+      .catch((err) => {
+        setError(
+          formatApiErrorDetail(err.response?.data?.detail) ||
+            err.message ||
+            "Failed to load dashboard metrics."
+        );
+      })
       .finally(() => setLoading(false));
   };
 
@@ -71,6 +80,30 @@ export default function AdminDashboardPage() {
           },
         ]}
       />
+
+      {error && (
+        <div
+          role="alert"
+          data-testid="admin-dashboard-error"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm"
+        >
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-rose-500">Unable to load dashboard metrics</p>
+              <p className="text-[var(--admin-text-secondary)] text-xs mt-0.5">{error}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={fetchStats}
+            className="btn-admin-primary shrink-0 inline-flex items-center gap-2"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
 
       {/* Primary KPI Metrics Tiles */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -44,11 +44,31 @@ from crm_service import forward_lead
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger("astitva")
 
+from urllib.parse import urlparse
+
 mongo_url = os.environ.get("MONGODB_URI") or os.environ.get("MONGO_URL", "mongodb://localhost:27017")
 if not os.environ.get("MONGODB_URI") and not os.environ.get("MONGO_URL"):
     logger.warning("Neither MONGODB_URI nor MONGO_URL environment variable is set; using fallback mongodb://localhost:27017")
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ.get("DB_NAME", "astitva_db")]
+
+
+def resolve_db_name(uri: str) -> str:
+    env_db = os.environ.get("DB_NAME", "").strip()
+    if env_db:
+        return env_db
+    try:
+        parsed = urlparse(uri.replace("mongodb+srv://", "http://").replace("mongodb://", "http://"))
+        db_path = (parsed.path or "").lstrip("/").split("?")[0].strip()
+        if db_path:
+            return db_path
+    except Exception:
+        pass
+    return "astitva_realestate"
+
+
+client = AsyncIOMotorClient(mongo_url, serverSelectionTimeoutMS=5000)
+ACTIVE_DB_NAME = resolve_db_name(mongo_url)
+db = client[ACTIVE_DB_NAME]
+logger.info(f'[MongoDB] Active database: "{ACTIVE_DB_NAME}"')
 
 JWT_ALGORITHM = "HS256"
 JWT_SECRET = os.environ.get("JWT_SECRET", "astitva-secret-key-change-in-prod")
@@ -174,12 +194,13 @@ def set_auth_cookies(response: Response, access_token: str, refresh_token: str):
         os.environ.get("APP_ENV", "").lower() == "production"
         or os.environ.get("NODE_ENV", "").lower() == "production"
     )
+    cookie_samesite = "none" if is_prod else "lax"
     response.set_cookie(
         "access_token",
         access_token,
         httponly=True,
         secure=is_prod,
-        samesite="lax",
+        samesite=cookie_samesite,
         max_age=ACCESS_EXPIRES_MIN * 60,
         path="/",
     )
@@ -188,7 +209,7 @@ def set_auth_cookies(response: Response, access_token: str, refresh_token: str):
         refresh_token,
         httponly=True,
         secure=is_prod,
-        samesite="lax",
+        samesite=cookie_samesite,
         max_age=REFRESH_EXPIRES_DAYS * 86400,
         path="/",
     )
@@ -466,7 +487,23 @@ api_router = APIRouter(prefix="/api")
 @app.get("/healthz")
 async def healthz():
     """Service health check probe for Render, uptime monitors, and load balancers."""
-    return {"status": "ok", "service": "Astitva Real Estate API", "time": now_utc_iso()}
+    db_status = "ok"
+    db_error = None
+    try:
+        await db.command("ping")
+    except Exception as exc:  # noqa: BLE001
+        db_status = "error"
+        db_error = str(exc)
+    payload = {
+        "status": "ok",
+        "service": "Astitva Real Estate API",
+        "database": db_status,
+        "db_name": ACTIVE_DB_NAME,
+        "time": now_utc_iso(),
+    }
+    if db_error:
+        payload["database_error"] = db_error
+    return payload
 
 
 # ---------------------- SEO ----------------------
@@ -622,6 +659,7 @@ async def login(payload: LoginIn, response: Response, request: Request):
     refresh = create_refresh_token(uid)
     set_auth_cookies(response, access, refresh)
     return {
+        "access_token": access,
         "user": {
             "id": uid,
             "email": user["email"],
@@ -656,6 +694,7 @@ async def change_password(
     set_auth_cookies(response, access, refresh)
     return {
         "ok": True,
+        "access_token": access,
         "user": {
             "id": user["id"],
             "email": user["email"],
@@ -708,6 +747,7 @@ async def exchange_bridge_code(payload: BridgeExchangeIn, request: Request, resp
     set_auth_cookies(response, access, refresh)
     return {
         "ok": True,
+        "access_token": access,
         "user": {
             "id": uid,
             "email": user["email"],
@@ -720,8 +760,13 @@ async def exchange_bridge_code(payload: BridgeExchangeIn, request: Request, resp
 
 @api_router.post("/auth/logout")
 async def logout(response: Response, _user: dict = Depends(get_current_user)):
-    response.delete_cookie("access_token", path="/")
-    response.delete_cookie("refresh_token", path="/")
+    is_prod = (
+        os.environ.get("APP_ENV", "").lower() == "production"
+        or os.environ.get("NODE_ENV", "").lower() == "production"
+    )
+    cookie_samesite = "none" if is_prod else "lax"
+    response.delete_cookie("access_token", path="/", secure=is_prod, samesite=cookie_samesite)
+    response.delete_cookie("refresh_token", path="/", secure=is_prod, samesite=cookie_samesite)
     return {"ok": True}
 
 
@@ -750,7 +795,7 @@ async def refresh_token(request: Request, response: Response):
             raise HTTPException(status_code=401, detail="User not found")
         access = create_access_token(str(user["_id"]), user["email"], user["role"])
         set_auth_cookies(response, access, token)
-        return {"ok": True}
+        return {"ok": True, "access_token": access}
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
 
@@ -3282,7 +3327,6 @@ async def on_startup():
     admin_pwd = os.environ.get("ADMIN_PASSWORD", "")
     if is_prod and (not admin_pwd or len(admin_pwd) < 12):
         raise RuntimeError("ADMIN_PASSWORD must be set and at least 12 characters in production.")
-    await seed_admin()
     try:
         await db.users.create_index("email", unique=True)
         await db.properties.create_index([("status", 1), ("created_at", -1)])

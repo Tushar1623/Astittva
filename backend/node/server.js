@@ -671,12 +671,31 @@ async function ensureUniquePropertySlug(db, baseSlug, excludeObjectId = null) {
 // ---------------------------------------------------------------------------
 // Health & API Root
 // ---------------------------------------------------------------------------
-app.get("/healthz", (req, res) => {
-  res.json({
+app.get("/healthz", async (req, res) => {
+  let dbStatus = "ok";
+  let dbError = null;
+  let dbName = null;
+  try {
+    const database = getDb();
+    if (!database) {
+      dbStatus = "disconnected";
+    } else {
+      dbName = database.databaseName;
+      await database.command({ ping: 1 });
+    }
+  } catch (err) {
+    dbStatus = "error";
+    dbError = err.message;
+  }
+  const payload = {
     status: "ok",
     service: "Astitva Real Estate API",
+    database: dbStatus,
+    db_name: dbName,
     time: nowUtcIso(),
-  });
+  };
+  if (dbError) payload.database_error = dbError;
+  return res.json(payload);
 });
 
 app.get(["/api", "/api/"], (req, res) => {

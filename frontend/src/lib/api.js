@@ -27,6 +27,21 @@ const api = axios.create({
   timeout: 30000, // 30s timeout handles Render free-tier cold starts
 });
 
+// Attach Bearer token from localStorage when present (for cross-origin production APIs)
+api.interceptors.request.use((config) => {
+  try {
+    const token =
+      typeof window !== "undefined" ? window.localStorage.getItem("astitva_token") : null;
+    if (token) {
+      config.headers = config.headers || {};
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  } catch {
+    // Ignore storage access errors in restricted/incognito contexts
+  }
+  return config;
+});
+
 // Reject HTML fallback responses (e.g. from static hostings returning index.html with 200 OK for API routes)
 api.interceptors.response.use(
   (response) => {
