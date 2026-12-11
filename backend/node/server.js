@@ -168,25 +168,28 @@ function createRefreshToken(userId) {
 
 function setAuthCookies(res, accessToken, refreshToken) {
   const isProduction = process.env.NODE_ENV === "production" || process.env.APP_ENV === "production";
+  const cookieSameSite = isProduction ? "none" : "lax";
   res.cookie("access_token", accessToken, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: "lax",
+    sameSite: cookieSameSite,
     maxAge: ACCESS_EXPIRES_MIN * 60 * 1000,
     path: "/",
   });
   res.cookie("refresh_token", refreshToken, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: "lax",
+    sameSite: cookieSameSite,
     maxAge: REFRESH_EXPIRES_DAYS * 24 * 60 * 60 * 1000,
     path: "/",
   });
 }
 
 function clearAuthCookies(res) {
-  res.clearCookie("access_token", { path: "/" });
-  res.clearCookie("refresh_token", { path: "/" });
+  const isProduction = process.env.NODE_ENV === "production" || process.env.APP_ENV === "production";
+  const cookieSameSite = isProduction ? "none" : "lax";
+  res.clearCookie("access_token", { path: "/", secure: isProduction, sameSite: cookieSameSite });
+  res.clearCookie("refresh_token", { path: "/", secure: isProduction, sameSite: cookieSameSite });
 }
 
 async function authenticateUser(req, res, next) {
@@ -921,6 +924,7 @@ app.post("/api/auth/login", async (req, res) => {
     setAuthCookies(res, access, refresh);
 
     return res.json({
+      access_token: access,
       user: {
         id: uid,
         email: user.email,
@@ -962,6 +966,7 @@ app.post("/api/auth/change-password", authenticateUser, async (req, res) => {
     setAuthCookies(res, access, refresh);
     return res.json({
       ok: true,
+      access_token: access,
       user: {
         id: req.user.id,
         email: req.user.email,
@@ -1026,6 +1031,7 @@ app.post("/api/auth/exchange", async (req, res) => {
     setAuthCookies(res, access, refresh);
     return res.json({
       ok: true,
+      access_token: access,
       user: {
         id: uid,
         email: user.email,
@@ -1078,7 +1084,7 @@ app.post("/api/auth/refresh", async (req, res) => {
     }
     const access = createAccessToken(String(user._id), user.email, user.role);
     setAuthCookies(res, access, token);
-    return res.json({ ok: true });
+    return res.json({ ok: true, access_token: access });
   } catch {
     return res.status(401).json({ detail: "Invalid refresh token" });
   }
