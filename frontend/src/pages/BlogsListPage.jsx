@@ -31,7 +31,7 @@ function BlogCard({ blog, idx }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.55, delay: Math.min(idx, 8) * 0.05 }}
-      className="group bg-white rounded-2xl border border-[#E8DED2] overflow-hidden flex flex-col shadow-xs hover:border-[#D4A359] hover:-translate-y-1 hover:shadow-[0_16px_36px_-10px_rgba(184,115,51,0.18)] transition-all duration-400"
+      className="group bg-white rounded-xl border border-[#DAC1BF] overflow-hidden flex flex-col hover:border-[#8A501C] transition-colors duration-200"
       data-testid={`blog-card-${idx}`}
     >
       <Link
@@ -39,7 +39,7 @@ function BlogCard({ blog, idx }) {
         data-testid={`blog-link-${blog.slug}`}
         className="block"
       >
-        <div className="featured-image-container blog-featured-image-container relative bg-[#F1E9DF]">
+        <div className="featured-image-container blog-featured-image-container relative bg-[#FDF2E7]">
           <SafeImage
             src={blog.featured_image || img}
             alt={blog.title}
@@ -53,10 +53,10 @@ function BlogCard({ blog, idx }) {
         </div>
       </Link>
 
-      <div className="p-7 sm:p-8 flex flex-col flex-1">
-        <div className="flex items-center gap-3 text-[10px] tracking-[0.3em] uppercase text-[#737373] mb-5">
-          <span className="flex items-center gap-1.5 text-copper">
-            <Calendar className="w-3 h-3" strokeWidth={1.4} />
+      <div className="p-6 sm:p-7 flex flex-col flex-1">
+        <div className="flex items-center gap-3 text-[11px] tracking-[0.15em] uppercase text-[#544341] mb-4 font-semibold">
+          <span className="flex items-center gap-1.5 text-[#8A501C]">
+            <Calendar className="w-3.5 h-3.5" strokeWidth={1.6} />
             {formatDate(blog.publish_date || blog.created_at)}
           </span>
           {blog.author && (
@@ -68,21 +68,21 @@ function BlogCard({ blog, idx }) {
         </div>
 
         <Link to={`/blogs/${blog.slug}`} className="block">
-          <h3 className="font-serif-display text-xl sm:text-2xl text-[#1C1C1C] leading-[1.25] group-hover:text-copper transition-colors line-clamp-3 mb-4">
+          <h3 className="font-serif-display text-xl sm:text-2xl text-[#201B15] leading-[1.25] group-hover:text-[#8A501C] transition-colors line-clamp-3 mb-3">
             {blog.title}
           </h3>
         </Link>
 
         {blog.short_description && (
-          <p className="text-[#5F5F5F] text-[15px] font-light leading-[1.7] line-clamp-3 mb-6 flex-1">
+          <p className="text-[#544341] text-sm leading-relaxed line-clamp-3 mb-5 flex-1">
             {blog.short_description}
           </p>
         )}
 
-        <div className="mt-auto flex items-center justify-between pt-4 border-t border-[#E8DED2]">
+        <div className="mt-auto flex items-center justify-between pt-4 border-t border-[#DAC1BF]">
           <Link
           to={`/blogs/${blog.slug}`}
-          className="mt-auto inline-flex items-center gap-2 text-[10px] tracking-[0.3em] uppercase text-copper hover:text-copper-hover transition w-fit"
+          className="mt-auto inline-flex items-center gap-1.5 text-xs tracking-[0.15em] uppercase font-semibold text-[#2C0002] hover:text-[#8A501C] transition w-fit"
         >
           Read Story
           <ArrowUpRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -170,7 +170,7 @@ export default function BlogsListPage() {
   };
 
   return (
-    <div data-testid="blogs-list-page" className="relative text-[#1C1C1C]">
+    <div data-testid="blogs-list-page" className="relative bg-[#FFF8F4] text-[#201B15]">
       <Seo
         title="Real Estate Blog | Property Insights Kolkata | Astittva"
         description="Read expert analysis on Kolkata real estate, property investment trends, New Town infrastructure updates, and homebuyer advisory guides by Astittva Marketing."
@@ -178,35 +178,10 @@ export default function BlogsListPage() {
         schema={[jsonLd, buildBreadcrumbSchema([{ name: "Home", path: "/" }, { name: "Blog", path: "/blogs" }])]}
       />
 
-      {/* ============== HERO ============== */}
-      <section className="relative pt-32 sm:pt-40 pb-12 sm:pb-20 overflow-hidden">
-        <div className="relative max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-16">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9 }}
-            className="max-w-4xl"
-          >
-            <div className="eyebrow-line mb-6 sm:mb-8">
-              <span className="text-[10px] tracking-[0.5em] uppercase text-[#5F5F5F]">
-                The Astittva Journal · Kolkata Property Insights
-              </span>
-            </div>
-            <h1 className="section-title text-[2rem] sm:text-5xl lg:text-7xl leading-[1.05]">
-              Real Estate Blog &amp; Insights
-            </h1>
-            <p className="mt-6 sm:mt-8 text-muted-fg text-base sm:text-lg max-w-3xl leading-[1.75] font-light">
-              Slow-read essays on Kolkata luxury real estate, investor strategy, and the
-              micro-market shifts shaping tomorrow&apos;s premium addresses.
-            </p>
-          </motion.div>
-        </div>
-      </section>
-
       {/* ============== BLOG GRID ============== */}
       <section
         data-testid="blog-grid-section"
-        className="relative py-12 sm:py-20 border-t border-copper/10"
+        className="relative pt-28 sm:pt-32 pb-16 sm:pb-24"
       >
         <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-16">
           {loading ? (

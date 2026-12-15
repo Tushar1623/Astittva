@@ -73,12 +73,12 @@ export default function Header() {
           className="relative max-w-[1440px] mx-auto rounded-[10px] lg:rounded-[12px] transition-all duration-300 backdrop-blur-xl"
           style={{
             background: scrolled
-              ? "rgba(28, 7, 12, 0.94)"
-              : "rgba(35, 8, 15, 0.88)",
-            border: "1px solid rgba(212, 163, 89, 0.24)",
+              ? "rgba(75, 15, 15, 0.96)"
+              : "rgba(75, 15, 15, 0.94)",
+            border: "1px solid rgba(201, 133, 76, 0.32)",
             boxShadow: scrolled
-              ? "0 16px 44px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15)"
-              : "0 10px 32px -8px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
+              ? "0 16px 40px -10px rgba(44, 0, 2, 0.45)"
+              : "0 10px 28px -8px rgba(44, 0, 2, 0.30)",
           }}
         >
           {/* Main Navigation Bar Content */}
@@ -233,10 +233,7 @@ export default function Header() {
               <Link
                 to="/contact"
                 data-testid="header-cta"
-                className="group relative inline-flex items-center justify-center gap-2 h-[40px] xl:h-[42px] px-5 xl:px-6 font-sans text-[11.5px] xl:text-[12px] font-semibold tracking-[0.08em] uppercase text-white rounded-[7px] border border-white/20 transition-all duration-300 hover:brightness-110 hover:scale-[1.02] active:scale-[0.99] whitespace-nowrap overflow-hidden shadow-[0_4px_20px_rgba(184,115,51,0.35)]"
-                style={{
-                  background: "linear-gradient(135deg, #B87333 0%, #D4A359 50%, #B87333 100%)",
-                }}
+                className="group relative inline-flex items-center justify-center gap-2 h-[40px] xl:h-[42px] px-5 xl:px-6 font-sans text-[11.5px] xl:text-[12px] font-semibold tracking-[0.08em] uppercase text-white rounded-[6px] bg-[#8A501C] hover:bg-[#C9854C] transition-colors duration-200 whitespace-nowrap"
               >
                 <span>Book Consultation</span>
                 <ArrowRight

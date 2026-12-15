@@ -8,7 +8,7 @@ import CalculatorIcon from "@/components/calculators/CalculatorIcon";
 
 export default function CalculatorsLandingPage() {
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#1C1C1C] pt-24 sm:pt-28 pb-20">
+    <div className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-24 sm:pt-28 pb-20">
       <Seo
         title="Property Calculators | EMI & ROI Tools | Astittva Marketing"
         description="Free property calculators for Kolkata buyers: Home Loan EMI, Affordability, Rental Yield, ROI, West Bengal Stamp Duty and Area Converter by Astittva."
@@ -18,16 +18,16 @@ export default function CalculatorsLandingPage() {
 
       {/* Hero Section */}
       <section className="relative px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pt-6 sm:pt-10 pb-12 sm:pb-16 text-center">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#520C16]/[0.06] border border-[#520C16]/15 text-[#520C16] text-[11px] font-semibold tracking-wider uppercase mb-5">
-          <Sparkles className="w-3.5 h-3.5 text-[#B87333]" />
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FDF2E7] border border-[#DAC1BF] text-[#2C0002] text-[11px] font-semibold tracking-wider uppercase mb-5">
+          <Sparkles className="w-3.5 h-3.5 text-[#8A501C]" />
           <span>Financial Planning &amp; Advisory Tools</span>
         </div>
 
-        <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-[#1C1C1C] max-w-3xl mx-auto leading-tight">
+        <h1 className="font-serif-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-semibold tracking-tight text-[#201B15] max-w-3xl mx-auto leading-tight">
           Real Estate &amp; Property Calculators
         </h1>
 
-        <p className="mt-4 sm:mt-5 text-base sm:text-lg md:text-xl text-[#5F5F5F] max-w-3xl mx-auto font-sans leading-relaxed">
+        <p className="mt-4 sm:mt-5 text-base sm:text-lg md:text-xl text-[#544341] max-w-3xl mx-auto leading-relaxed">
           Make smarter investment decisions with Astittva Marketing&apos;s financial property calculators. Estimate home loan EMIs, West Bengal stamp duty, rental yields, affordability, and capital gains tax tailored for Kolkata real estate buyers.
         </p>
 

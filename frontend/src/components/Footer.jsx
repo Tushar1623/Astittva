@@ -1,15 +1,19 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Mail, Phone, MapPin, Instagram, Linkedin, Facebook, ArrowRight, MessageCircle, ShieldCheck, Users, MessageSquareQuote } from "lucide-react";
 import { whatsappLink, PHONE_DISPLAY, EMAIL, LOGO_URL, BRAND_NAME, SOCIAL_LINKS, openSocialLink, RERA_REGISTRATION } from "@/lib/site";
 
 export default function Footer() {
+  const { pathname } = useLocation();
+  const isCareerPage = pathname.startsWith("/career");
+
   return (
     <footer data-testid="site-footer" className="relative">
       {/* ──────────────────────────────────────────────────────────────
        *  LUXURY CONCIERGE CTA — ivory/champagne, Four Seasons-grade
        *  Anchored by a serif headline, supporting trust pillars, dual CTA.
        * ────────────────────────────────────────────────────────────── */}
-      <section data-testid="footer-cta" className="relative overflow-hidden bg-[#F8F6F2]">
+      {!isCareerPage && (
+      <section data-testid="footer-cta" className="relative overflow-hidden bg-[#FDF2E7] border-t border-[#DAC1BF]">
         {/* Champagne radial halo */}
         <div
           aria-hidden="true"
@@ -53,17 +57,17 @@ export default function Footer() {
             <Link
               to="/contact"
               data-testid="cta-primary"
-              className="group relative inline-flex items-center justify-center gap-2.5 px-10 py-4 bg-[#B87333] hover:bg-[#6A1E2D] border border-[#B87333] hover:border-[#6A1E2D] text-white text-[11px] tracking-[0.32em] uppercase font-semibold transition-all duration-500 min-w-[230px] shadow-[0_6px_24px_-8px_rgba(184,115,51,0.45)] hover:shadow-[0_12px_30px_-8px_rgba(106,30,45,0.55)]"
+              className="group relative inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-xs tracking-[0.12em] uppercase font-semibold transition-colors min-w-[220px]"
             >
               Book Consultation
-              <ArrowRight className="w-3.5 h-3.5 transition-transform duration-500 group-hover:translate-x-1" />
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <a
               href={whatsappLink("Hi Astittva Marketing, I'd like to speak with an advisor.")}
               target="_blank"
               rel="noopener noreferrer"
               data-testid="cta-whatsapp"
-              className="group inline-flex items-center justify-center gap-2.5 px-10 py-4 bg-white hover:bg-[#1C1C1C] border border-[#1C1C1C] text-[#1C1C1C] hover:text-white text-[11px] tracking-[0.32em] uppercase font-semibold transition-all duration-500 min-w-[230px]"
+              className="group inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded bg-white hover:bg-[#FFF8F4] border border-[#2C0002] text-[#2C0002] text-xs tracking-[0.12em] uppercase font-semibold transition-colors min-w-[220px]"
             >
               <MessageCircle className="w-4 h-4" strokeWidth={1.8} />
               WhatsApp Us
@@ -71,11 +75,12 @@ export default function Footer() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ──────────────────────────────────────────────────────────────
        *  FOOTER PROPER — luxury merlot, Sotheby's/Knight Frank-grade contrast
        * ────────────────────────────────────────────────────────────── */}
-      <div className="relative text-[#F5EFE7] border-t border-[#C78B47]/30" style={{ backgroundColor: "#2A080C" }}>
+      <div className="relative text-[#FAEFE5] border-t border-[#877270]/40" style={{ backgroundColor: "#2B0B0A" }}>
         {/* Top champagne sheen */}
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-40 pointer-events-none" style={{ background: "linear-gradient(180deg, rgba(199,139,71,0.10) 0%, transparent 100%)" }} />
 

@@ -7,7 +7,7 @@ export default function NotFoundPage() {
   return (
     <div
       data-testid="not-found-page"
-      className="min-h-screen bg-[#FAF8F5] text-[#1C1C1C] pt-28 sm:pt-36 pb-20 flex flex-col justify-center"
+      className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-28 sm:pt-36 pb-20 flex flex-col justify-center"
     >
       <Seo
         title="Page Not Found | Astittva Marketing"
@@ -18,16 +18,16 @@ export default function NotFoundPage() {
 
       <div className="max-w-3xl mx-auto px-6 text-center">
         {/* Subtle Brand Eyebrow */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#520C16]/[0.06] border border-[#520C16]/15 text-[#520C16] text-[11px] font-semibold tracking-wider uppercase mb-6">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#4B0F0F]/[0.08] border border-[#DAC1BF] text-[#2C0002] text-[11px] font-semibold tracking-wider uppercase mb-6">
           <span>Error 404</span>
         </div>
 
         {/* Heading */}
-        <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#1C1C1C] leading-tight mb-4">
+        <h1 className="font-serif-display text-3xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-[#201B15] leading-tight mb-4">
           Page Not Found
         </h1>
 
-        <p className="text-[#5F5F5F] font-sans text-base sm:text-lg max-w-xl mx-auto leading-relaxed mb-10">
+        <p className="text-[#544341] text-base sm:text-lg max-w-xl mx-auto leading-relaxed mb-10">
           The property, analysis, or page you are looking for has either been relocated or is no longer available in our active registry.
         </p>
 

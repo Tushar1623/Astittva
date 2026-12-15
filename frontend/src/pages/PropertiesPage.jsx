@@ -46,12 +46,12 @@ const CATEGORIES = [
 function FilterSelect({ label, value, onChange, options, allLabel, testId }) {
   return (
     <div className="flex-1 min-w-[150px]">
-      <label className="block text-[9px] tracking-[0.35em] uppercase text-copper/70 mb-2">{label}</label>
+      <label className="block text-[10px] tracking-[0.18em] uppercase text-[#8A501C] font-semibold mb-1.5">{label}</label>
       <select
         data-testid={testId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-white border border-[#E8DED2] rounded-lg hover:border-[#B87333]/50 focus:border-[#B87333] focus:outline-none text-[#1C1C1C] text-sm px-3.5 py-2.5 tracking-wide font-normal transition-colors cursor-pointer appearance-none bg-[url('data:image/svg+xml;utf8,<svg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2210%22%20height=%226%22%20viewBox=%220%200%2010%206%22><path%20d=%22M1%201l4%204%204-4%22%20stroke=%22%23C68642%22%20fill=%22none%22%20stroke-width=%221.5%22/></svg>')] bg-no-repeat bg-[right_0.85rem_center] pr-9"
+        className="w-full bg-white border border-[#877270] rounded-sm hover:border-[#2C0002] focus:border-[#2C0002] focus:outline-none text-[#201B15] text-sm px-3.5 py-2.5 font-normal transition-colors cursor-pointer appearance-none bg-[url('data:image/svg+xml;utf8,<svg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2210%22%20height=%226%22%20viewBox=%220%200%2010%206%22><path%20d=%22M1%201l4%204%204-4%22%20stroke=%22%238A501C%22%20fill=%22none%22%20stroke-width=%221.5%22/></svg>')] bg-no-repeat bg-[right_0.85rem_center] pr-9"
       >
         <option value="">{allLabel}</option>
         {options.map((o) => {
@@ -173,10 +173,6 @@ export default function PropertiesPage() {
     ? `Explore verified residential and commercial properties in ${location}, Kolkata with Astittva Marketing. Filter by builder, budget, and possession stage.`
     : "Browse curated residential properties, luxury flats, and apartments in Kolkata, New Town, and Rajarhat. Filter by budget, builder, and possession stage.";
 
-  const pageH1 = location
-    ? `Properties in ${location}, Kolkata`
-    : "Properties in Kolkata";
-
   const breadcrumbs = [
     { name: "Home", path: "/" },
     { name: "Properties", path: "/properties" },
@@ -186,7 +182,7 @@ export default function PropertiesPage() {
   }
 
   return (
-    <div data-testid="properties-page" className="relative pt-28 pb-16 sm:pt-32 sm:pb-24 text-[#1C1C1C]">
+    <div data-testid="properties-page" className="relative pt-28 pb-16 sm:pt-32 sm:pb-24 bg-[#FFF8F4] text-[#201B15]">
       <Seo
         title={pageTitle}
         description={pageDescription}
@@ -194,33 +190,18 @@ export default function PropertiesPage() {
         schema={buildBreadcrumbSchema(breadcrumbs)}
       />
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}
-          className="mb-12 sm:mb-14"
-        >
-          <div className="overline mb-4">Curated Portfolio</div>
-          <h1 className="font-serif-display font-medium text-3xl sm:text-5xl lg:text-6xl text-[#1C1C1C] tracking-tight">
-            {pageH1}
-          </h1>
-          <p className="text-[#5F5F5F] font-light mt-4 max-w-2xl text-sm sm:text-base">
-            Every listing is verified, RERA-compliant where applicable, and curated by our advisory desk.
-            Refine by micro-market, budget or builder to surface the right opportunity.
-          </p>
-          <div className="copper-divider mt-8" />
-        </motion.div>
-
         {/* Filters — desktop */}
         <div className="hidden md:block mb-8">
-          <div className="bg-white rounded-2xl border border-[#E8DED2] p-6 shadow-xs">
+          <div className="bg-white rounded-xl border border-[#DAC1BF] p-6">
             <div className="flex items-center gap-3 mb-5">
-              <SlidersHorizontal className="w-4 h-4 text-[#B87333]" />
-              <span className="text-[10.5px] tracking-[0.3em] uppercase text-[#1C1C1C] font-semibold">Refine Collection</span>
-              <span className="h-px flex-1 bg-[#E8DED2]" />
+              <SlidersHorizontal className="w-4 h-4 text-[#8A501C]" />
+              <span className="text-xs tracking-[0.15em] uppercase text-[#201B15] font-semibold">Refine Collection</span>
+              <span className="h-px flex-1 bg-[#DAC1BF]" />
               {activeFilters.length > 0 && (
                 <button
                   data-testid="clear-filters-btn"
                   onClick={clearAll}
-                  className="text-[10px] tracking-[0.25em] uppercase text-[#B87333] hover:text-[#5E1F28] transition-colors flex items-center gap-1.5 font-semibold"
+                  className="text-xs tracking-[0.12em] uppercase text-[#8A501C] hover:text-[#2C0002] transition-colors flex items-center gap-1.5 font-semibold"
                 >
                   <X className="w-3.5 h-3.5" /> Clear All
                 </button>
@@ -235,9 +216,9 @@ export default function PropertiesPage() {
           <button
             data-testid="mobile-filters-toggle"
             onClick={() => setMobileOpen((o) => !o)}
-            className="w-full flex items-center justify-between bg-white border border-[#E8DED2] rounded-xl px-5 py-3.5 text-[11px] tracking-[0.25em] uppercase text-[#1C1C1C] font-semibold shadow-xs"
+            className="w-full flex items-center justify-between bg-white border border-[#DAC1BF] rounded-xl px-5 py-3.5 text-xs tracking-[0.15em] uppercase text-[#201B15] font-semibold"
           >
-            <span className="flex items-center gap-2"><SlidersHorizontal className="w-4 h-4 text-[#B87333]" /> Filters {activeFilters.length > 0 && <span className="text-[#B87333] ml-1">({activeFilters.length})</span>}</span>
+            <span className="flex items-center gap-2"><SlidersHorizontal className="w-4 h-4 text-[#8A501C]" /> Filters {activeFilters.length > 0 && <span className="text-[#8A501C] ml-1">({activeFilters.length})</span>}</span>
             <span className="text-[#B87333] text-sm">{mobileOpen ? "−" : "+"}</span>
           </button>
           <AnimatePresence>

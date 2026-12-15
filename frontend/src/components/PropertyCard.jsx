@@ -56,10 +56,10 @@ export default function PropertyCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.7, delay: Math.min(index, 8) * 0.08 }}
-      className="group bg-white rounded-xl border border-[#E8DED2] overflow-hidden flex flex-col transition-all duration-500 hover:border-[#D4A359] hover:-translate-y-1 hover:shadow-[0_16px_36px_-10px_rgba(184,115,51,0.18)] shadow-[0_2px_10px_rgba(28,28,28,0.03)]"
+      className="group bg-white rounded-xl border border-[#DAC1BF] overflow-hidden flex flex-col transition-colors duration-200 hover:border-[#8A501C]"
       data-testid={cardTestId}
     >
-      <Link to={propHref} className="block relative aspect-[4/3] overflow-hidden bg-[#FAF8F5]">
+      <Link to={propHref} className="block relative aspect-[4/3] overflow-hidden bg-[#FDF2E7]">
         <SafeImage
           src={primaryCandidate}
           alt={`${p.project_name} - ${p.bedrooms || p.property_type || "Luxury Property"} in ${p.location ? `${p.location}, ${p.city}` : p.city || "Kolkata"}`}
@@ -86,34 +86,34 @@ export default function PropertyCard({
         )}
       </Link>
 
-      <div className="p-6 sm:p-7 flex flex-col flex-1">
-        <div className="text-[#737373] text-[10px] tracking-[0.35em] uppercase mb-2 flex items-center gap-1.5">
-          <MapPin className="w-3.5 h-3.5 text-[#B87333]" />
+      <div className="p-5 sm:p-6 flex flex-col flex-1">
+        <div className="text-[#544341] text-[11px] tracking-[0.14em] uppercase mb-1.5 flex items-center gap-1.5 font-semibold">
+          <MapPin className="w-3.5 h-3.5 text-[#8A501C]" />
           <span>{p.location ? `${p.location}, ${p.city}` : p.city}</span>
         </div>
 
         <Link to={propHref} className="block">
-          <h3 className="font-serif-display text-2xl text-[#1C1C1C] mb-1.5 group-hover:text-[#B87333] transition-colors duration-300 leading-snug">
+          <h3 className="font-serif-display text-2xl text-[#201B15] mb-1 group-hover:text-[#8A501C] transition-colors duration-200 leading-snug">
             {p.project_name}
           </h3>
         </Link>
 
         {p.builder && (
-          <div className="text-[11px] text-[#B87333] tracking-widest uppercase mb-3 font-medium">
+          <div className="text-xs text-[#8A501C] tracking-wider uppercase mb-2.5 font-semibold">
             {p.builder}
           </div>
         )}
 
-        <p className="text-[#5F5F5F] text-sm font-light line-clamp-2 leading-[1.7] mb-6 flex-1">
+        <p className="text-[#544341] text-sm line-clamp-2 leading-relaxed mb-5 flex-1">
           {p.description}
         </p>
 
-        <div className="mt-auto flex items-center justify-between pt-5 border-t border-[#E8DED2]">
+        <div className="mt-auto flex items-center justify-between pt-4 border-t border-[#DAC1BF]">
           <div>
-            <div className="text-[9px] tracking-[0.3em] uppercase text-[#737373] mb-0.5 font-medium">Starting</div>
-            <span className="text-[#1C1C1C] font-serif-display text-xl font-semibold">{price}</span>
+            <div className="text-[10px] tracking-[0.15em] uppercase text-[#544341] mb-0.5 font-semibold">Starting</div>
+            <span className="text-[#2C0002] font-semibold text-lg tabular-nums">{price}</span>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <ShareButton
               item={p}
               title={p.project_name}
@@ -132,7 +132,7 @@ export default function PropertyCard({
             <Link
               to={propHref}
               aria-label={`Explore ${p.project_name} in ${p.location ? `${p.location}, ${p.city || "Kolkata"}` : p.city || "Kolkata"}`}
-              className="inline-flex items-center gap-1.5 text-[#B87333] text-xs tracking-[0.2em] uppercase font-semibold hover:text-[#5E1F28] transition-transform duration-300 group-hover:translate-x-1 py-2 px-1 min-h-[44px]"
+              className="inline-flex items-center gap-1.5 text-[#2C0002] text-xs tracking-[0.12em] uppercase font-semibold hover:text-[#8A501C] transition-colors py-2 px-1 min-h-[44px]"
             >
               Explore <ArrowRight className="w-3.5 h-3.5" />
             </Link>

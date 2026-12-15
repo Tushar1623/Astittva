@@ -1,31 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Building2,
   ShieldCheck,
   TrendingUp,
-  Sparkles,
   ArrowRight,
   CheckCircle2,
   Phone,
   Mail,
   MapPin,
-  Filter,
   X,
-  SlidersHorizontal,
   Star,
-  Search,
   RotateCcw,
 } from "lucide-react";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema } from "@/lib/seoConfig";
-import api, { formatApiErrorDetail, isGoogleDriveImage, driveImageUrl } from "@/lib/api";
+import api, { formatApiErrorDetail } from "@/lib/api";
 import SafeImage from "@/components/SafeImage";
 import { toast } from "sonner";
 import { PHONE_DISPLAY, EMAIL } from "@/lib/site";
 
-// ---------- Filter catalogues ----------
 const LOCATIONS = [
   "New Town",
   "Rajarhat",
@@ -62,7 +56,23 @@ const BUDGETS = [
   { id: "3cr-plus", label: "₹3 Cr+", min: 30000000, max: null },
 ];
 
-const FURNISHING_OPTIONS = ["Any Furnishing", "Unfurnished", "Semi-Furnished", "Fully Furnished"];
+const TRUST_PILLARS = [
+  {
+    icon: ShieldCheck,
+    title: "Title-Cleared Due Diligence",
+    desc: "Every secondary home undergoes exhaustive legal deed audits, land tenure validation, and encumbrance verification before listing.",
+  },
+  {
+    icon: TrendingUp,
+    title: "True Market Valuations",
+    desc: "We benchmark against actual registry records and micro-market square-foot trends to deliver realistic, fair valuation discovery.",
+  },
+  {
+    icon: Building2,
+    title: "Discreet Private Matchmaking",
+    desc: "Direct buyer-seller matchmaking without circular broker syndicates, protecting seller privacy and buyer purchase dignity.",
+  },
+];
 
 function formatPriceINR(val) {
   if (!val || isNaN(val)) return "Price on Request";
@@ -76,23 +86,105 @@ function formatPriceINR(val) {
   return `₹${num.toLocaleString("en-IN")}`;
 }
 
-export default function ResalePage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+function ResaleListingCard({ property: p, isFeatured = false }) {
+  const img = p.featuredImage || (Array.isArray(p.images) && p.images[0]) || "";
+  const locationLabel = [p.locality, p.city].filter(Boolean).join(", ") || "Kolkata";
 
-  // Filter States
+  return (
+    <Link
+      to={`/resale/${p.id}`}
+      className="group bg-white rounded-xl border border-[#DAC1BF] hover:border-[#8A501C] overflow-hidden transition-colors flex flex-col"
+    >
+      <div className="relative aspect-[16/10] bg-[#FDF2E7] overflow-hidden">
+        <SafeImage
+          src={img}
+          alt={`${p.title} - ${p.bedrooms ? p.bedrooms + " BHK " : ""}${p.propertyType || "Resale Property"} in ${p.locality || p.location || "Kolkata"}`}
+          type="resale"
+          seed={p.id}
+          width={600}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+        />
+        <div className="absolute top-3 left-3 flex gap-2">
+          {isFeatured ? (
+            <span className="px-2.5 py-1 rounded bg-[#8A501C] text-white text-[10px] font-semibold tracking-wider uppercase flex items-center gap-1">
+              <Star className="w-3 h-3 fill-current" /> Featured
+            </span>
+          ) : (
+            <span className="px-2.5 py-1 rounded bg-[#2C0002]/90 text-white text-[10px] font-semibold tracking-wider uppercase">
+              Resale
+            </span>
+          )}
+          <span className="px-2.5 py-1 rounded bg-white/95 text-[#201B15] text-[10px] font-semibold tracking-wider uppercase border border-[#DAC1BF]">
+            {p.propertyType || "Apartment"}
+          </span>
+        </div>
+      </div>
+
+      <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-1.5 text-xs text-[#8A501C] font-semibold uppercase tracking-wider mb-1.5">
+            <MapPin className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{locationLabel}</span>
+          </div>
+          <h3 className="font-serif-display text-xl font-semibold text-[#201B15] group-hover:text-[#8A501C] transition-colors line-clamp-1 mb-3">
+            {p.title}
+          </h3>
+          <div className="grid grid-cols-3 gap-2 py-3 border-y border-[#DAC1BF] text-xs text-[#544341]">
+            <div>
+              <span className="block text-[10px] uppercase tracking-wider text-[#544341]/80">BHK</span>
+              <span className="font-semibold text-[#201B15]">
+                {p.bedrooms ? `${p.bedrooms} BHK` : "—"}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[10px] uppercase tracking-wider text-[#544341]/80">Area</span>
+              <span className="font-semibold text-[#201B15]">
+                {p.area ? `${p.area} ${p.areaUnit || "sq.ft."}` : "—"}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[10px] uppercase tracking-wider text-[#544341]/80">
+                {isFeatured ? "Status" : "Furnishing"}
+              </span>
+              <span className="font-semibold text-[#201B15] truncate block">
+                {isFeatured ? p.possessionStatus || "Ready" : p.furnishingStatus || "Unfurnished"}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between pt-1">
+          <div>
+            <span className="block text-[10px] uppercase tracking-wider text-[#544341] font-semibold">
+              Asking Price
+            </span>
+            <span className="text-base sm:text-lg font-semibold text-[#2C0002] tabular-nums">
+              {formatPriceINR(p.price)}
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[#2C0002] group-hover:text-[#8A501C]">
+            <span>Explore</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+export default function ResalePage() {
+  const [searchParams] = useSearchParams();
+
   const [location, setLocation] = useState(searchParams.get("location") || "");
   const [propertyType, setPropertyType] = useState(searchParams.get("propertyType") || "");
   const [bedroom, setBedroom] = useState(searchParams.get("bedrooms") || "");
   const [budgetIdx, setBudgetIdx] = useState(searchParams.get("budget") || "all");
   const [furnishing, setFurnishing] = useState(searchParams.get("furnishing") || "Any Furnishing");
   const [sort, setSort] = useState("newest");
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
-  // Data States (strictly from resale_properties)
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Seller Consultation Form State
   const [sellerForm, setSellerForm] = useState({
     name: "",
     phone: "",
@@ -105,7 +197,7 @@ export default function ResalePage() {
   const [submittingSeller, setSubmittingSeller] = useState(false);
   const [submittedSeller, setSubmittedSeller] = useState(false);
 
-  const fetchResaleListings = () => {
+  const fetchResaleListings = useCallback(() => {
     setLoading(true);
 
     const selectedBudget = BUDGETS.find((b) => b.id === budgetIdx);
@@ -118,7 +210,8 @@ export default function ResalePage() {
     if (selectedBudget?.max != null) params.maxPrice = selectedBudget.max;
     if (sort) params.sort = sort;
 
-    api.get("/resale", { params })
+    api
+      .get("/resale", { params })
       .then(({ data }) => {
         setProperties(Array.isArray(data) ? data : []);
       })
@@ -127,11 +220,11 @@ export default function ResalePage() {
         toast.error("Failed to load resale properties");
       })
       .finally(() => setLoading(false));
-  };
+  }, [location, propertyType, bedroom, budgetIdx, furnishing, sort]);
 
   useEffect(() => {
     fetchResaleListings();
-  }, [location, propertyType, bedroom, budgetIdx, furnishing, sort]);
+  }, [fetchResaleListings]);
 
   const handleResetFilters = () => {
     setLocation("");
@@ -169,180 +262,157 @@ export default function ResalePage() {
     }
   };
 
-  // Dedicated featured properties section
   const featuredProperties = properties.filter((p) => p.featured);
+  const hasActiveFilters =
+    Boolean(location || propertyType || bedroom || budgetIdx !== "all" || furnishing !== "Any Furnishing");
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#1C1C1C] pt-[90px] sm:pt-[105px] lg:pt-[115px]">
+    <div className="min-h-screen bg-[#FFF8F4] text-[#201B15]">
       <Seo
         title="Resale Properties in Kolkata | Astittva Marketing"
         description="Discover verified resale flats in Kolkata, New Town and Rajarhat with Astittva Marketing. Transparent pricing, clear titles, and ready-to-move homes."
         path="/resale"
-        schema={buildBreadcrumbSchema([{ name: "Home", path: "/" }, { name: "Resale", path: "/resale" }])}
+        schema={buildBreadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Resale", path: "/resale" },
+        ])}
       />
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#220508] via-[#2F080D] to-[#1C0306] text-white py-16 sm:py-20 lg:py-24">
-        {/* Ambient lighting & subtle grid */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 pointer-events-none opacity-25"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 50% 20%, rgba(200, 154, 85, 0.35), transparent 70%), radial-gradient(circle at 85% 80%, rgba(183, 123, 62, 0.2), transparent 50%)",
-          }}
-        />
+      {/* ===================== HEADER & SEARCH FILTERS ===================== */}
+      <section className="pt-28 sm:pt-32 pb-10 bg-[#FDF2E7] border-b border-[#DAC1BF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="max-w-3xl flex flex-col gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="w-6 h-0.5 bg-[#C9854C]" aria-hidden="true" />
+                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8A501C]">
+                  Verified Secondary Market
+                </span>
+              </div>
+              <h1 className="font-serif-display text-3xl sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-semibold text-[#201B15]">
+                Resale Homes in Kolkata
+              </h1>
+              <p className="text-sm sm:text-base text-[#544341] leading-relaxed">
+                Ready-to-move apartments and resale residences with 30-year title verification, EC checks, and transparent price negotiation.
+              </p>
+            </div>
+            <a
+              href="#sell-resale"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-xs font-semibold uppercase tracking-wider transition-colors shrink-0 self-start lg:self-auto"
+            >
+              <span>List Your Property</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
 
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          {/* Breadcrumb */}
-          <nav className="flex items-center justify-center gap-2 text-[11px] sm:text-[12px] font-sans tracking-[0.2em] uppercase text-[#E8DCD5]/70 mb-5">
-            <Link to="/" className="hover:text-white transition-colors">Home</Link>
-            <span>/</span>
-            <span className="text-[#C89A55]">Resale Marketplace</span>
-          </nav>
-
-          {/* Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#C89A55]/30 bg-[#C89A55]/10 backdrop-blur-md mb-6"
-          >
-            <span className="w-2 h-2 rounded-full bg-[#C89A55] animate-pulse" />
-            <span className="font-sans text-[11px] sm:text-[12px] font-semibold tracking-[0.22em] uppercase text-[#F1E7E0]">
-              Verified Secondary Market
-            </span>
-          </motion.div>
-
-          {/* Main Title */}
-          <motion.h1
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="font-serif-display text-3xl sm:text-5xl lg:text-6xl font-normal tracking-tight text-white leading-[1.15] mb-5"
-          >
-            Curated Resale Residences &amp; <br className="hidden sm:inline" />
-            <span className="italic font-light text-[#E8DCD5]">Secondary Market Advisory</span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="max-w-3xl mx-auto text-[14px] sm:text-[16px] font-sans text-[#E8DCD5]/90 leading-relaxed font-light mb-10"
-          >
-            Explore verified resale residences and ready-to-move flats in Kolkata with Astittva Marketing. Our specialized secondary market advisory desk provides complete legal title verification, physical property inspections, and transparent seller negotiations across New Town, Rajarhat, EM Bypass, and South Kolkata.
-          </motion.p>
-
-          {/* Hero Quick Search Box */}
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="bg-white/95 backdrop-blur-md rounded-2xl p-6 text-left border border-[#E8DED2] shadow-[0_16px_40px_rgba(30,10,12,0.12)] max-w-5xl mx-auto"
-          >
+          {/* Search Filter Card */}
+          <div className="bg-white rounded-xl p-5 border border-[#DAC1BF]">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {/* Location Select */}
-              <div>
-                <label className="block text-[10.5px] uppercase tracking-wider font-semibold text-[#666] mb-1.5">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[11px] uppercase tracking-wider font-semibold text-[#8A501C]">
                   Location
-                </label>
+                </span>
                 <select
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  className="w-full h-11 px-3 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                  className="w-full h-11 px-3 bg-white border border-[#877270] rounded-sm text-sm text-[#201B15] focus:outline-none focus:border-[#2C0002]"
                 >
                   <option value="">All Locations</option>
                   {LOCATIONS.map((loc) => (
-                    <option key={loc} value={loc}>{loc}</option>
+                    <option key={loc} value={loc}>
+                      {loc}
+                    </option>
                   ))}
                 </select>
-              </div>
+              </label>
 
-              {/* Property Type Select */}
-              <div>
-                <label className="block text-[10.5px] uppercase tracking-wider font-semibold text-[#666] mb-1.5">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[11px] uppercase tracking-wider font-semibold text-[#8A501C]">
                   Property Type
-                </label>
+                </span>
                 <select
                   value={propertyType}
                   onChange={(e) => setPropertyType(e.target.value)}
-                  className="w-full h-11 px-3 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                  className="w-full h-11 px-3 bg-white border border-[#877270] rounded-sm text-sm text-[#201B15] focus:outline-none focus:border-[#2C0002]"
                 >
                   <option value="">All Property Types</option>
                   {PROPERTY_TYPES.map((pt) => (
-                    <option key={pt} value={pt}>{pt}</option>
+                    <option key={pt} value={pt}>
+                      {pt}
+                    </option>
                   ))}
                 </select>
-              </div>
+              </label>
 
-              {/* Bedrooms Select */}
-              <div>
-                <label className="block text-[10.5px] uppercase tracking-wider font-semibold text-[#666] mb-1.5">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[11px] uppercase tracking-wider font-semibold text-[#8A501C]">
                   Bedrooms
-                </label>
+                </span>
                 <select
                   value={bedroom}
                   onChange={(e) => setBedroom(e.target.value)}
-                  className="w-full h-11 px-3 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                  className="w-full h-11 px-3 bg-white border border-[#877270] rounded-sm text-sm text-[#201B15] focus:outline-none focus:border-[#2C0002]"
                 >
                   <option value="">Any Bedrooms</option>
                   {BEDROOMS.map((b) => (
-                    <option key={b} value={b}>{b}</option>
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
                   ))}
                 </select>
-              </div>
+              </label>
 
-              {/* Budget Select */}
-              <div>
-                <label className="block text-[10.5px] uppercase tracking-wider font-semibold text-[#666] mb-1.5">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[11px] uppercase tracking-wider font-semibold text-[#8A501C]">
                   Price Range
-                </label>
+                </span>
                 <select
                   value={budgetIdx}
                   onChange={(e) => setBudgetIdx(e.target.value)}
-                  className="w-full h-11 px-3 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                  className="w-full h-11 px-3 bg-white border border-[#877270] rounded-sm text-sm text-[#201B15] focus:outline-none focus:border-[#2C0002]"
                 >
                   {BUDGETS.map((b) => (
-                    <option key={b.id} value={b.id}>{b.label}</option>
+                    <option key={b.id} value={b.id}>
+                      {b.label}
+                    </option>
                   ))}
                 </select>
-              </div>
+              </label>
             </div>
 
-            {/* Active Filters Row */}
-            {(location || propertyType || bedroom || budgetIdx !== "all" || furnishing !== "Any Furnishing") && (
-              <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-[#E8DED2]/60 text-xs">
-                <span className="text-[#888] text-[11px] uppercase tracking-wider font-semibold">
+            {hasActiveFilters && (
+              <div className="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-[#DAC1BF] text-xs">
+                <span className="text-[#544341] text-[11px] uppercase tracking-wider font-semibold">
                   Active Filters:
                 </span>
                 {location && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#B87333]/10 text-[#B87333] border border-[#B87333]/30">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#FDF2E7] text-[#2C0002] border border-[#DAC1BF] font-medium">
                     Location: {location}
-                    <button type="button" onClick={() => setLocation("")} className="hover:text-black">
+                    <button type="button" onClick={() => setLocation("")} aria-label="Remove location filter">
                       <X className="w-3 h-3" />
                     </button>
                   </span>
                 )}
                 {propertyType && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#B87333]/10 text-[#B87333] border border-[#B87333]/30">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#FDF2E7] text-[#2C0002] border border-[#DAC1BF] font-medium">
                     Type: {propertyType}
-                    <button type="button" onClick={() => setPropertyType("")} className="hover:text-black">
+                    <button type="button" onClick={() => setPropertyType("")} aria-label="Remove type filter">
                       <X className="w-3 h-3" />
                     </button>
                   </span>
                 )}
                 {bedroom && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#B87333]/10 text-[#B87333] border border-[#B87333]/30">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#FDF2E7] text-[#2C0002] border border-[#DAC1BF] font-medium">
                     Bedrooms: {bedroom}
-                    <button type="button" onClick={() => setBedroom("")} className="hover:text-black">
+                    <button type="button" onClick={() => setBedroom("")} aria-label="Remove bedrooms filter">
                       <X className="w-3 h-3" />
                     </button>
                   </span>
                 )}
                 {budgetIdx !== "all" && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#B87333]/10 text-[#B87333] border border-[#B87333]/30">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#FDF2E7] text-[#2C0002] border border-[#DAC1BF] font-medium">
                     Budget: {BUDGETS.find((b) => b.id === budgetIdx)?.label}
-                    <button type="button" onClick={() => setBudgetIdx("all")} className="hover:text-black">
+                    <button type="button" onClick={() => setBudgetIdx("all")} aria-label="Remove budget filter">
                       <X className="w-3 h-3" />
                     </button>
                   </span>
@@ -350,127 +420,56 @@ export default function ResalePage() {
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="text-xs text-[#888] hover:text-[#B87333] ml-auto font-medium transition-colors"
+                  className="text-xs text-[#8A501C] hover:text-[#2C0002] ml-auto font-semibold transition-colors cursor-pointer"
                 >
                   Clear All
                 </button>
               </div>
             )}
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      {/* Main Marketplace Content Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        {/* SECTION 1: FEATURED RESALE PROPERTIES (Requirement 6 & 12) */}
+      {/* ===================== LISTINGS MARKETPLACE ===================== */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
         {featuredProperties.length > 0 && (
-          <section className="mb-16">
-            <div className="flex items-center justify-between mb-8">
-              <div>
-                <span className="font-sans text-[11px] font-semibold tracking-[0.25em] uppercase text-[#B87333] block mb-1">
-                  Spotlight Portfolio
-                </span>
-                <h2 className="font-serif-display text-2xl sm:text-3xl text-[#1C1C1C]">
-                  Featured Resale Properties
-                </h2>
-              </div>
+          <section>
+            <div className="mb-8">
+              <span className="text-xs font-semibold tracking-wider uppercase text-[#8A501C] block mb-1">
+                Spotlight Portfolio
+              </span>
+              <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#201B15]">
+                Featured Resale Properties
+              </h2>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-              {featuredProperties.map((p) => {
-                const img = p.featuredImage || (Array.isArray(p.images) && p.images[0]) || "";
-                const isDrive = isGoogleDriveImage(img);
-
-                return (
-                  <Link
-                    key={p.id}
-                    to={`/resale/${p.id}`}
-                    className="group bg-white rounded-2xl border border-[#E8DED2] overflow-hidden shadow-xs hover:shadow-[0_16px_36px_-10px_rgba(184,115,51,0.18)] hover:border-[#D4A359] hover:-translate-y-1 transition-all duration-400 flex flex-col"
-                  >
-                    {/* Image Box */}
-                    <div className="relative aspect-[16/10] bg-[#1a1a1a] overflow-hidden">
-                      <SafeImage
-                        src={img}
-                        alt={p.title}
-                        type="resale"
-                        seed={p.id}
-                        width={600}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute top-3 left-3 flex gap-2">
-                        <span className="px-2.5 py-1 rounded bg-[#B87333] text-white text-[10px] font-semibold tracking-wider uppercase shadow-md flex items-center gap-1">
-                          <Star className="w-3 h-3 fill-current" /> Featured
-                        </span>
-                        <span className="px-2.5 py-1 rounded bg-black/70 backdrop-blur-sm text-white text-[10px] font-medium tracking-wider uppercase">
-                          {p.propertyType || "Apartment"}
-                        </span>
-                      </div>
-                      <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded bg-white/95 backdrop-blur-sm text-[#1C1C1C] text-xs font-semibold shadow">
-                        {formatPriceINR(p.price)}
-                      </div>
-                    </div>
-
-                    {/* Details Box */}
-                    <div className="p-5 flex-1 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center gap-1.5 text-xs text-[#777] mb-2 font-sans">
-                          <MapPin className="w-3.5 h-3.5 text-[#B87333] shrink-0" />
-                          <span className="truncate">
-                            {[p.locality, p.city].filter(Boolean).join(", ") || "Kolkata"}
-                          </span>
-                        </div>
-                        <h3 className="font-serif-display text-lg text-[#1C1C1C] group-hover:text-[#B87333] transition-colors line-clamp-1 mb-3">
-                          {p.title}
-                        </h3>
-                        <div className="grid grid-cols-3 gap-2 py-3 border-y border-[#E8DED2] text-xs text-[#555] font-sans">
-                          <div>
-                            <span className="block text-[10px] text-[#888] uppercase">BHK</span>
-                            <span className="font-semibold text-[#1C1C1C]">{p.bedrooms ? `${p.bedrooms} BHK` : "—"}</span>
-                          </div>
-                          <div>
-                            <span className="block text-[10px] text-[#888] uppercase">Area</span>
-                            <span className="font-semibold text-[#1C1C1C]">{p.area ? `${p.area} ${p.areaUnit || "sq.ft."}` : "—"}</span>
-                          </div>
-                          <div>
-                            <span className="block text-[10px] text-[#888] uppercase">Status</span>
-                            <span className="font-semibold text-[#1C1C1C] truncate">{p.possessionStatus || "Ready"}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="pt-4 flex items-center justify-between text-xs font-semibold text-[#B87333] group-hover:translate-x-1 transition-transform">
-                        <span>View Details &amp; Enquire</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {featuredProperties.map((p) => (
+                <ResaleListingCard key={p.id} property={p} isFeatured={true} />
+              ))}
             </div>
           </section>
         )}
 
-        {/* SECTION 2: ALL RESALE PROPERTIES GRID & FILTER HEADER */}
         <section>
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-4 border-b border-[#E8DED2]">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-4 border-b border-[#DAC1BF]">
             <div>
-              <h2 className="font-serif-display text-2xl sm:text-3xl text-[#1C1C1C]">
+              <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#201B15]">
                 All Resale Listings
               </h2>
-              <p className="text-xs text-[#777] mt-0.5 font-sans">
-                Showing {properties.length} verified secondary market property {properties.length === 1 ? "listing" : "listings"}
+              <p className="text-xs sm:text-sm text-[#544341] mt-0.5">
+                Showing {properties.length} verified secondary market{" "}
+                {properties.length === 1 ? "listing" : "listings"}
               </p>
             </div>
 
-            {/* Sort Dropdown */}
             <div className="flex items-center gap-3">
-              <span className="text-xs text-[#777] uppercase tracking-wider font-semibold">
+              <span className="text-xs text-[#544341] uppercase tracking-wider font-semibold">
                 Sort By:
               </span>
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
-                className="px-3 py-1.5 bg-white border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                className="px-3 py-2 bg-white border border-[#877270] rounded-sm text-xs text-[#201B15] focus:outline-none focus:border-[#2C0002]"
               >
                 <option value="newest">Newest First</option>
                 <option value="price_asc">Price: Low to High</option>
@@ -480,366 +479,309 @@ export default function ResalePage() {
             </div>
           </div>
 
-          {/* Properties Grid */}
           {loading ? (
-            <div className="text-center py-24">
-              <div className="w-8 h-8 border-2 border-[#B87333] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-              <span className="text-xs uppercase tracking-[0.25em] text-[#888]">
+            <div className="text-center py-20">
+              <div className="w-8 h-8 border-2 border-[#8A501C] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+              <span className="text-xs uppercase tracking-[0.2em] text-[#544341]">
                 Loading Properties…
               </span>
             </div>
           ) : properties.length === 0 ? (
-            <div className="bg-white rounded-xl border border-[#E8DED2] p-12 text-center max-w-xl mx-auto my-8">
-              <Building2 className="w-12 h-12 text-[#B87333]/50 mx-auto mb-3" />
-              <h3 className="font-serif-display text-2xl text-[#1C1C1C] mb-2">
+            <div className="bg-white rounded-xl border border-[#DAC1BF] p-10 text-center max-w-xl mx-auto my-6">
+              <Building2 className="w-10 h-10 text-[#8A501C] mx-auto mb-3" />
+              <h3 className="font-serif-display text-2xl font-semibold text-[#201B15] mb-2">
                 No Properties Found
               </h3>
-              <p className="text-xs text-[#666] leading-relaxed mb-6 font-sans">
-                We couldn’t find any published resale properties matching your selected filters. Try broadening your location, budget, or configuration criteria.
+              <p className="text-sm text-[#544341] leading-relaxed mb-6">
+                We couldn&apos;t find any published resale properties matching your selected filters. Try broadening your location, budget, or configuration criteria.
               </p>
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-[#2A080C] text-white hover:bg-[#3D0C13] text-xs uppercase tracking-wider font-semibold"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-xs uppercase tracking-wider font-semibold cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Reset Filters
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-              {properties.map((p) => {
-                const img = p.featuredImage || (Array.isArray(p.images) && p.images[0]) || "";
-                const isDrive = isGoogleDriveImage(img);
-
-                return (
-                  <Link
-                    key={p.id}
-                    to={`/resale/${p.id}`}
-                    className="group bg-white rounded-2xl border border-[#E8DED2] overflow-hidden shadow-xs hover:shadow-[0_16px_36px_-10px_rgba(184,115,51,0.18)] hover:border-[#D4A359] hover:-translate-y-1 transition-all duration-400 flex flex-col"
-                  >
-                    {/* Image box */}
-                    <div className="relative aspect-[16/10] bg-[#1a1a1a] overflow-hidden">
-                      <SafeImage
-                        src={img}
-                        alt={`${p.title} - ${p.bedrooms ? p.bedrooms + " BHK " : ""}${p.propertyType || "Resale Property"} in ${p.locality || p.location || "Kolkata"}`}
-                        type="resale"
-                        seed={p.id}
-                        width={600}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute top-3 left-3 flex gap-2">
-                        <span className="px-2.5 py-1 rounded bg-[#35050A]/90 backdrop-blur-sm text-[#F1E7E0] text-[10px] font-semibold tracking-wider uppercase">
-                          Resale
-                        </span>
-                        <span className="px-2.5 py-1 rounded bg-black/60 backdrop-blur-sm text-white text-[10px] font-medium tracking-wider uppercase">
-                          {p.propertyType || "Apartment"}
-                        </span>
-                      </div>
-                      <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded bg-white/95 backdrop-blur-sm text-[#1C1C1C] text-xs font-semibold shadow">
-                        {formatPriceINR(p.price)}
-                      </div>
-                    </div>
-
-                    {/* Details Box */}
-                    <div className="p-5 flex-1 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center gap-1.5 text-xs text-[#777] mb-2 font-sans">
-                          <MapPin className="w-3.5 h-3.5 text-[#B87333] shrink-0" />
-                          <span className="truncate">
-                            {[p.locality, p.city].filter(Boolean).join(", ") || "Kolkata"}
-                          </span>
-                        </div>
-                        <h3 className="font-serif-display text-lg text-[#1C1C1C] group-hover:text-[#B87333] transition-colors line-clamp-1 mb-3">
-                          {p.title}
-                        </h3>
-                        <div className="grid grid-cols-3 gap-2 py-3 border-y border-[#E8DED2] text-xs text-[#555] font-sans">
-                          <div>
-                            <span className="block text-[10px] text-[#888] uppercase">BHK</span>
-                            <span className="font-semibold text-[#1C1C1C]">{p.bedrooms ? `${p.bedrooms} BHK` : "—"}</span>
-                          </div>
-                          <div>
-                            <span className="block text-[10px] text-[#888] uppercase">Area</span>
-                            <span className="font-semibold text-[#1C1C1C]">{p.area ? `${p.area} ${p.areaUnit || "sq.ft."}` : "—"}</span>
-                          </div>
-                          <div>
-                            <span className="block text-[10px] text-[#888] uppercase">Furnishing</span>
-                            <span className="font-semibold text-[#1C1C1C] truncate">{p.furnishingStatus || "Unfurnished"}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="pt-4 flex items-center justify-between text-xs font-semibold text-[#B87333] group-hover:translate-x-1 transition-transform">
-                        <span>Explore Property</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {properties.map((p) => (
+                <ResaleListingCard key={p.id} property={p} isFeatured={false} />
+              ))}
             </div>
           )}
         </section>
+      </div>
 
-        
-        {/* ===================== RESALE BUYER GUIDE & DUE DILIGENCE ===================== */}
-        <section className="mt-20 pt-16 border-t border-[#E8DED2]">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-[10px] tracking-[0.35em] uppercase text-[#B87333] font-semibold mb-3">
+      {/* ===================== BUYER DUE DILIGENCE GUIDE ===================== */}
+      <section className="py-12 sm:py-16 bg-[#FDF2E7] border-y border-[#DAC1BF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8">
+          <div className="max-w-3xl flex flex-col gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
               Secondary Market Due Diligence
-            </div>
-            <h2 className="font-serif-display text-2xl sm:text-3xl text-[#1C1C1C] mb-6 font-normal">
+            </span>
+            <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#201B15]">
               Navigating Resale Residences &amp; Secondary Properties in Kolkata
             </h2>
+            <p className="text-sm sm:text-base text-[#544341] leading-relaxed">
+              Ready-to-move secondary market flats provide immediate occupancy, tangible construction verification, zero GST liability, and established residential communities.
+            </p>
+          </div>
 
-            <div className="space-y-6 text-[#5F5F5F] text-sm sm:text-base leading-relaxed font-light">
-              <p>
-                Purchasing a resale residence in Kolkata offers compelling advantages for discerning families and real estate investors. Unlike under-construction developments, ready-to-move secondary market flats provide immediate occupancy, tangible verification of construction quality, zero GST liability, and an established residential community with functional amenities.
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <article className="bg-white rounded-xl border border-[#DAC1BF] p-6 sm:p-7 flex flex-col gap-2.5">
+              <h3 className="font-serif-display text-xl font-semibold text-[#201B15]">
+                Essential Due Diligence for Resale Flats
+              </h3>
+              <p className="text-sm text-[#544341] leading-relaxed">
+                At Astittva Marketing, our advisory desk conducts end-to-end title diligence before onboarding any resale property: verifying the uninterrupted 30-year chain of title deeds, examining non-encumbrance certificates (Form 15 &amp; Form 16), confirming KMC or NKDA municipal mutation, and securing society No-Objection Certificates (NOC).
               </p>
+            </article>
 
-              <div>
-                <h3 className="font-serif-display text-lg text-[#1C1C1C] mb-2 font-normal text-[#B87333]">
-                  Essential Due Diligence for Resale Flats
-                </h3>
-                <p>
-                  Acquiring property in the secondary market requires meticulous legal scrutiny. At Astittva Marketing, our in-house advisory desk conducts end-to-end title diligence before onboarding any resale property. This includes verifying the uninterrupted chain of title deeds spanning 30 years, examining non-encumbrance certificates (Form 15 &amp; Form 16 from the Directorate of Registration), confirming municipal mutation with the Kolkata Municipal Corporation (KMC) or New Town Kolkata Development Authority (NKDA), and obtaining official No-Objection Certificates (NOC) from the cooperative housing society or apartment association.
-                </p>
+            <article className="bg-white rounded-xl border border-[#DAC1BF] p-6 sm:p-7 flex flex-col gap-2.5">
+              <h3 className="font-serif-display text-xl font-semibold text-[#201B15]">
+                Valuation, Taxation &amp; Registration Guidance
+              </h3>
+              <p className="text-sm text-[#544341] leading-relaxed">
+                In West Bengal, resale conveyances attract stamp duty of 6% up to ₹1 Crore and 7% above ₹1 Crore in municipal corporation and urban areas (5% up to ₹1 Crore and 6% above ₹1 Crore in gram panchayat areas), plus a 1% registration fee (confirm current rates at wbregistration.gov.in). Our team coordinates deed drafting and ADSR accompaniment.
+              </p>
+            </article>
+          </div>
+
+          <div className="p-6 bg-white rounded-xl border border-[#DAC1BF] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="text-[#201B15] font-semibold text-base">
+                Need Title Scrutiny for a Resale Home?
               </div>
-
-              <div>
-                <h3 className="font-serif-display text-lg text-[#1C1C1C] mb-2 font-normal text-[#B87333]">
-                  Valuation, Taxation &amp; Registration Guidance
-                </h3>
-                <p>
-                  Fair market valuation in the secondary real estate market depends on structural age, undivided share of land (UDS), interior woodwork, and micro-market demand. In West Bengal, resale conveyances attract stamp duty of 6% up to ₹1 Crore and 7% above ₹1 Crore in municipal corporation and urban areas (5% up to ₹1 Crore and 6% above ₹1 Crore in gram panchayat areas), plus a 1% registration fee (confirm current rates at wbregistration.gov.in). Our team coordinates property valuation, bank home loan balance transfers, legal deed drafting, and physical accompaniment at the local ADSR or District Registrar office.
-                </p>
+              <div className="text-[#544341] text-sm mt-0.5">
+                Our legal and resale advisory team provides independent document verification.
               </div>
             </div>
-
-            <div className="mt-10 p-6 bg-[#F5F1EC] rounded-xl border border-[#E8DED2] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <div className="text-[#1C1C1C] font-medium text-sm">Need Title Scrutiny for a Resale Home?</div>
-                <div className="text-[#5F5F5F] text-xs mt-0.5">Our legal and resale advisory team provides independent document verification.</div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Link to="/contact" className="btn-primary text-xs py-2 px-5">Consult Resale Desk</Link>
-                <Link to="/calculators/stamp-duty-registration" className="btn-outline text-xs py-2 px-4">Stamp Duty Tool</Link>
-              </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/contact"
+                className="px-5 py-2.5 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+              >
+                Consult Resale Desk
+              </Link>
+              <Link
+                to="/calculators/stamp-duty-registration"
+                className="px-5 py-2.5 rounded border border-[#DAC1BF] hover:border-[#8A501C] text-[#2C0002] text-xs font-semibold uppercase tracking-wider transition-colors"
+              >
+                Stamp Duty Tool
+              </Link>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* SECTION 3: SELLER REGISTRATION & LISTING DESK */}
-        <section className="mt-20 sm:mt-24 bg-gradient-to-br from-[#F5F1EC] to-[#EAE3D9] rounded-2xl p-8 sm:p-12 border border-[#E8DED2] shadow-sm">
-          <div className="max-w-3xl mx-auto">
-            <div className="text-center mb-8">
-              <span className="font-sans text-[11px] font-semibold tracking-[0.28em] uppercase text-[#B87333]">
+      {/* ===================== SELLER REGISTRATION SPLIT ===================== */}
+      <section id="sell-resale" className="py-12 sm:py-16 lg:py-20 bg-[#FFF8F4]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* Left Column: Seller Advisory & Trust Pillars */}
+          <div className="lg:col-span-5 flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
                 Seller Private Advisory
               </span>
-              <h2 className="font-serif-display text-2xl sm:text-4xl text-[#1C1C1C] mt-2 mb-3">
+              <h2 className="font-serif-display text-3xl sm:text-4xl font-semibold text-[#201B15]">
                 Want to Sell Your Property via Astittva?
               </h2>
-              <p className="text-xs sm:text-sm text-[#5F5F5F] font-sans leading-relaxed max-w-xl mx-auto">
-                Benefit from pre-qualified HNI buyers, institutional title evaluation, and discreet off-market matching without unsolicited broker spam.
+              <p className="text-sm sm:text-base text-[#544341] leading-relaxed">
+                Benefit from pre-qualified buyers, institutional title evaluation, and discreet off-market matching without unsolicited broker spam.
               </p>
             </div>
 
+            <div className="flex flex-col gap-3">
+              {TRUST_PILLARS.map((pillar) => (
+                <div
+                  key={pillar.title}
+                  className="p-4 rounded-xl bg-[#FDF2E7] border border-[#DAC1BF] flex items-start gap-3"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-white border border-[#DAC1BF] flex items-center justify-center text-[#8A501C] shrink-0">
+                    <pillar.icon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="font-serif-display text-lg font-semibold text-[#201B15]">
+                      {pillar.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#544341] leading-relaxed mt-0.5">
+                      {pillar.desc}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 pt-2 text-xs font-semibold text-[#201B15]">
+              <a
+                href={`tel:${PHONE_DISPLAY.replace(/\s/g, "")}`}
+                className="inline-flex items-center gap-1.5 text-[#2C0002] hover:underline"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#8A501C]" />
+                <span>{PHONE_DISPLAY}</span>
+              </a>
+              <span className="text-[#DAC1BF]">·</span>
+              <a
+                href={`mailto:${EMAIL}`}
+                className="inline-flex items-center gap-1.5 text-[#2C0002] hover:underline"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#8A501C]" />
+                <span>{EMAIL}</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Right Column: Seller Form Card */}
+          <div className="lg:col-span-7 p-5 sm:p-6 lg:p-8 rounded-2xl bg-white border border-[#DAC1BF]">
             {submittedSeller ? (
-              <div className="bg-white rounded-xl p-8 text-center border border-[#E8DED2]">
-                <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto mb-3" />
-                <h3 className="font-serif-display text-2xl text-[#1C1C1C] mb-2">
+              <div className="py-8 text-center flex flex-col items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-[#1B6B46]/10 border border-[#1B6B46]/25 text-[#1B6B46] flex items-center justify-center">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <h3 className="font-serif-display text-2xl font-semibold text-[#201B15]">
                   Seller Request Registered
                 </h3>
-                <p className="text-xs sm:text-sm text-[#555] max-w-md mx-auto mb-6">
+                <p className="text-sm text-[#544341] max-w-md leading-relaxed">
                   Thank you! Our private client secondary desk has received your property details. An advisor will contact you shortly to schedule an appraisal.
                 </p>
                 <button
                   type="button"
                   onClick={() => {
                     setSubmittedSeller(false);
-                    setSellerForm({ name: "", phone: "", email: "", propertyTitle: "", locality: "New Town", expectedPrice: "", message: "" });
+                    setSellerForm({
+                      name: "",
+                      phone: "",
+                      email: "",
+                      propertyTitle: "",
+                      locality: "New Town",
+                      expectedPrice: "",
+                      message: "",
+                    });
                   }}
-                  className="text-xs uppercase tracking-wider font-semibold text-[#B87333] hover:underline"
+                  className="mt-2 px-5 py-2.5 rounded border border-[#DAC1BF] hover:border-[#8A501C] text-xs uppercase tracking-wider font-semibold text-[#2C0002] cursor-pointer"
                 >
                   Submit Another Property
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSellerSubmit} className="bg-white rounded-xl p-6 sm:p-8 border border-[#E8DED2] shadow-md space-y-4">
+              <form onSubmit={handleSellerSubmit} className="flex flex-col gap-4">
+                <div className="mb-1">
+                  <h3 className="font-serif-display text-[22px] font-semibold text-[#201B15]">
+                    Register Your Resale Property
+                  </h3>
+                  <p className="text-sm text-[#544341]">
+                    Share basic details for a confidential valuation and buyer match.
+                  </p>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#555] mb-1">
-                      Your Name *
-                    </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#201B15]">Your Name *</span>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Suman Sengupta"
                       value={sellerForm.name}
                       onChange={(e) => setSellerForm({ ...sellerForm, name: e.target.value })}
-                      className="w-full h-11 px-3 bg-[#FAF8F5] border border-[#E8DED2] rounded text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                      className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-sm text-[#201B15] placeholder:text-[#544341]/70 focus:outline-none focus:border-[#2C0002]"
                     />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#555] mb-1">
-                      Phone Number *
-                    </label>
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#201B15]">Phone Number *</span>
                     <input
                       type="tel"
                       required
-                      placeholder="e.g. +91 98300 00000"
+                      placeholder="+91 98300 00000"
                       value={sellerForm.phone}
                       onChange={(e) => setSellerForm({ ...sellerForm, phone: e.target.value })}
-                      className="w-full h-11 px-3 bg-[#FAF8F5] border border-[#E8DED2] rounded text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                      className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-sm text-[#201B15] placeholder:text-[#544341]/70 focus:outline-none focus:border-[#2C0002]"
                     />
-                  </div>
+                  </label>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#555] mb-1">
-                      Email Address
-                    </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#201B15]">Email Address</span>
                     <input
                       type="email"
-                      placeholder="e.g. suman@example.com"
+                      placeholder="suman@example.com"
                       value={sellerForm.email}
                       onChange={(e) => setSellerForm({ ...sellerForm, email: e.target.value })}
-                      className="w-full h-11 px-3 bg-[#FAF8F5] border border-[#E8DED2] rounded text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                      className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-sm text-[#201B15] placeholder:text-[#544341]/70 focus:outline-none focus:border-[#2C0002]"
                     />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#555] mb-1">
-                      Property Locality
-                    </label>
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#201B15]">Property Locality</span>
                     <input
                       type="text"
-                      placeholder="e.g. Action Area I, New Town"
+                      placeholder="Action Area I, New Town"
                       value={sellerForm.locality}
                       onChange={(e) => setSellerForm({ ...sellerForm, locality: e.target.value })}
-                      className="w-full h-11 px-3 bg-[#FAF8F5] border border-[#E8DED2] rounded text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                      className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-sm text-[#201B15] placeholder:text-[#544341]/70 focus:outline-none focus:border-[#2C0002]"
                     />
-                  </div>
+                  </label>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#555] mb-1">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#201B15]">
                       Property / Society Name
-                    </label>
+                    </span>
                     <input
                       type="text"
-                      placeholder="e.g. 3 BHK in Uniworld City"
+                      placeholder="3 BHK in Uniworld City"
                       value={sellerForm.propertyTitle}
-                      onChange={(e) => setSellerForm({ ...sellerForm, propertyTitle: e.target.value })}
-                      className="w-full h-11 px-3 bg-[#FAF8F5] border border-[#E8DED2] rounded text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                      onChange={(e) =>
+                        setSellerForm({ ...sellerForm, propertyTitle: e.target.value })
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-sm text-[#201B15] placeholder:text-[#544341]/70 focus:outline-none focus:border-[#2C0002]"
                     />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#555] mb-1">
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#201B15]">
                       Expected Asking Price
-                    </label>
+                    </span>
                     <input
                       type="text"
                       placeholder="e.g. ₹85 Lakh"
                       value={sellerForm.expectedPrice}
-                      onChange={(e) => setSellerForm({ ...sellerForm, expectedPrice: e.target.value })}
-                      className="w-full h-11 px-3 bg-[#FAF8F5] border border-[#E8DED2] rounded text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                      onChange={(e) =>
+                        setSellerForm({ ...sellerForm, expectedPrice: e.target.value })
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-sm text-[#201B15] placeholder:text-[#544341]/70 focus:outline-none focus:border-[#2C0002]"
                     />
-                  </div>
+                  </label>
                 </div>
 
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#555] mb-1">
-                    Additional Details
-                  </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-semibold text-[#201B15]">Additional Details</span>
                   <textarea
                     rows={3}
                     placeholder="Area, floor, furnishing status, parking, or any specific remarks..."
                     value={sellerForm.message}
                     onChange={(e) => setSellerForm({ ...sellerForm, message: e.target.value })}
-                    className="w-full p-3 bg-[#FAF8F5] border border-[#E8DED2] rounded text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                    className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-sm text-[#201B15] placeholder:text-[#544341]/70 focus:outline-none focus:border-[#2C0002]"
                   />
-                </div>
+                </label>
 
                 <button
                   type="submit"
                   disabled={submittingSeller}
-                  className="w-full h-12 font-sans text-xs font-semibold uppercase tracking-widest text-white rounded shadow-md transition-all flex items-center justify-center gap-2"
-                  style={{
-                    background: "linear-gradient(135deg, #B77B3E 0%, #D2A15D 100%)",
-                  }}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-sm font-semibold transition-colors disabled:opacity-60 cursor-pointer"
                 >
-                  {submittingSeller ? "Registering Property Request…" : "Submit Resale Listing Request"}
+                  <span>
+                    {submittingSeller
+                      ? "Registering Property Request…"
+                      : "Submit Resale Listing Request"}
+                  </span>
                   {!submittingSeller && <ArrowRight className="w-4 h-4" />}
                 </button>
               </form>
             )}
           </div>
-        </section>
-
-        {/* SECTION 4: THREE TRUST PILLARS */}
-        <section className="mt-16 sm:mt-20">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-            <div className="bg-white p-7 rounded-xl border border-[#E8DED2] shadow-sm">
-              <div className="w-12 h-12 rounded-lg bg-[#FAF8F5] border border-[#E8DED2] flex items-center justify-center text-[#B87333] mb-4">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <h3 className="font-serif-display text-lg text-[#1C1C1C] mb-2">
-                Title-Cleared Due Diligence
-              </h3>
-              <p className="text-xs text-[#555] leading-relaxed font-sans">
-                Every secondary home undergoes exhaustive legal deed audits, land tenure validation, and encumbrance verification before listing.
-              </p>
-            </div>
-
-            <div className="bg-white p-7 rounded-xl border border-[#E8DED2] shadow-sm">
-              <div className="w-12 h-12 rounded-lg bg-[#FAF8F5] border border-[#E8DED2] flex items-center justify-center text-[#B87333] mb-4">
-                <TrendingUp className="w-6 h-6" />
-              </div>
-              <h3 className="font-serif-display text-lg text-[#1C1C1C] mb-2">
-                True Market Valuations
-              </h3>
-              <p className="text-xs text-[#555] leading-relaxed font-sans">
-                We benchmark against actual registry records and micro-market square-foot trends to deliver realistic, fair valuation discovery.
-              </p>
-            </div>
-
-            <div className="bg-white p-7 rounded-xl border border-[#E8DED2] shadow-sm">
-              <div className="w-12 h-12 rounded-lg bg-[#FAF8F5] border border-[#E8DED2] flex items-center justify-center text-[#B87333] mb-4">
-                <Building2 className="w-6 h-6" />
-              </div>
-              <h3 className="font-serif-display text-lg text-[#1C1C1C] mb-2">
-                Discreet Private Matchmaking
-              </h3>
-              <p className="text-xs text-[#555] leading-relaxed font-sans">
-                Direct buyer-seller matchmaking without circular broker syndicates, protecting seller privacy and buyer purchase dignity.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION 5: CONTACT FOOTER */}
-        <section className="mt-16 py-10 bg-white rounded-xl border border-[#E8DED2] text-center">
-          <p className="text-xs text-[#666] mb-3 font-sans">
-            Have questions about secondary market registrations or property inspections?
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-semibold text-[#1C1C1C]">
-            <a href={`tel:${PHONE_DISPLAY}`} className="flex items-center gap-1.5 text-[#B87333] hover:underline">
-              <Phone className="w-3.5 h-3.5" />
-              <span>{PHONE_DISPLAY}</span>
-            </a>
-            <span className="text-[#DDD]">•</span>
-            <a href={`mailto:${EMAIL}`} className="flex items-center gap-1.5 text-[#B87333] hover:underline">
-              <Mail className="w-3.5 h-3.5" />
-              <span>{EMAIL}</span>
-            </a>
-            <span className="text-[#DDD]">•</span>
-            <Link to="/contact" className="hover:text-[#B87333] transition-colors">
-              Schedule Consultation
-            </Link>
-          </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

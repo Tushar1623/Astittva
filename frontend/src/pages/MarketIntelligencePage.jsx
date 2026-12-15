@@ -416,56 +416,12 @@ export default function MarketIntelligencePage() {
   }, [all, activeFilter]);
 
   return (
-    <div data-testid="market-intelligence-page" className="relative text-[#1C1C1C]">
+    <div data-testid="market-intelligence-page" className="relative bg-[#FFF8F4] text-[#201B15]">
       <SEO />
 
-      {/* ============== HERO ============== */}
-      <section className="relative pt-32 sm:pt-40 pb-12 sm:pb-20 overflow-hidden">
-        <div className="absolute inset-0 opacity-[0.05]"><img src={TEXTURE} alt="" className="w-full h-full object-cover" /></div>
-        <div className="relative max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-16">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9 }} className="max-w-4xl">
-            <div className="eyebrow-line mb-6 sm:mb-8">
-              <span className="text-[10px] tracking-[0.5em] uppercase text-[#5F5F5F]">ASTITTVA Intelligence Hub</span>
-            </div>
-            <h1 className="section-title text-[2rem] sm:text-5xl lg:text-7xl leading-[1.05]">Market Intelligence</h1>
-            <p className="mt-6 sm:mt-8 text-muted-fg text-base sm:text-lg max-w-3xl leading-[1.75] font-light">
-              Actionable insights, investment trends, infrastructure developments, and real estate opportunities — curated from Kolkata, India and global markets.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3 text-[10px] tracking-[0.3em] uppercase text-[#737373]">
-              <span className="flex items-center gap-2" data-testid="mi-live-indicator">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> Live Feed
-              </span>
-              <span className="text-[#C8C8C8]">·</span><span>Refreshed every 3h</span>
-              <span className="text-[#C8C8C8]">·</span><span>Powered by Google News</span>
-              {lastUpdated && (
-                <>
-                  <span className="text-[#C8C8C8]">·</span>
-                  <span data-testid="mi-last-updated" className="text-copper/70">
-                    Last Updated · {timeAgo(lastUpdated)}
-                  </span>
-                </>
-              )}
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
       {/* ============== INTELLIGENCE FEED (filterable) ============== */}
-      <section data-testid="intelligence-feed" className="relative py-16 sm:py-24 border-t border-copper/10">
+      <section data-testid="intelligence-feed" className="relative pt-28 sm:pt-32 pb-16 sm:pb-24">
         <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-16">
-          <motion.div {...fadeUp} className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 sm:mb-12">
-            <div className="max-w-2xl">
-              <div className="eyebrow-line mb-6"><span className="text-[10px] tracking-[0.5em] uppercase text-[#5F5F5F]">Section · 02 · Live Intelligence</span></div>
-              <h2 className="section-title text-3xl sm:text-4xl lg:text-5xl leading-[1.05]">The latest, classified.</h2>
-              <p className="mt-5 text-muted-fg font-light leading-[1.8] max-w-xl">
-                Every story tagged by city, country, category and impact — so you understand instantly what&apos;s happening and why.
-              </p>
-            </div>
-            <div className="text-[10px] tracking-[0.3em] uppercase text-[#737373] flex items-center gap-2">
-              <RefreshCcw className="w-3 h-3 text-copper" /> Refreshed every 3h
-            </div>
-          </motion.div>
-
           {/* Filter bar — horizontal scroll on mobile, wraps to two lines on ≥sm so all
               chips are visible without a scrollbar on desktop / laptop screens. */}
           <div className="mb-10 flex items-start gap-3 overflow-x-auto sm:overflow-visible pb-1 -mx-6 px-6 sm:mx-0 sm:px-0 no-scrollbar" data-testid="filter-bar">
@@ -476,10 +432,10 @@ export default function MarketIntelligencePage() {
                   key={f.key}
                   onClick={() => setActiveFilter(f.key)}
                   data-testid={`filter-${f.key}`}
-                  className={`shrink-0 text-[10px] tracking-[0.25em] uppercase px-4 py-2.5 border transition-all duration-300 ${
+                  className={`shrink-0 text-xs tracking-[0.12em] uppercase px-4 py-2 rounded border transition-colors duration-200 ${
                     activeFilter === f.key
-                      ? "border-copper text-copper bg-burgundy/40"
-                      : "border-[#E8DED2] text-[#5F5F5F] hover:border-copper/40 hover:text-[#1C1C1C]"
+                      ? "border-[#2C0002] bg-[#2C0002] text-white font-semibold"
+                      : "border-[#DAC1BF] bg-white text-[#544341] hover:border-[#8A501C] hover:text-[#201B15]"
                   }`}
                 >
                   {f.label}
