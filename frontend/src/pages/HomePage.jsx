@@ -20,13 +20,13 @@ import {
   ChevronDown,
   Loader2,
   ExternalLink,
-  HelpCircle,
-  FileText,
   Scale,
-  Share2
+  Phone,
+  Mail,
+  Clock,
 } from "lucide-react";
-import api, { formatApiErrorDetail, isGoogleDriveImage, driveImageUrl, driveDirectFallbackUrl, fileUrl } from "@/lib/api";
-import PropertyCard, { pickPropertyFallback } from "@/components/PropertyCard";
+import api, { formatApiErrorDetail, isGoogleDriveImage } from "@/lib/api";
+import { pickPropertyFallback } from "@/components/PropertyCard";
 import { toast } from "sonner";
 import { whatsappLink, PHONE_DISPLAY } from "@/lib/site";
 import CinematicHero from "@/components/CinematicHero";
@@ -36,13 +36,11 @@ import { getOrganizationSchema, getWebSiteSchema, buildFaqSchema } from "@/lib/s
 import ShareButton from "@/components/ShareButton";
 import seedProperties from "@/data/seedProperties.json";
 
-const TEXTURE = "/images/texture.png";
-
 const TRUST_SIGNALS = [
-  { icon: BadgeCheck, label: "RERA-Verified Projects" },
-  { icon: Handshake, label: "Trusted Developer Partnerships" },
-  { icon: Compass, label: "Senior Expert Advisory" },
-  { icon: Briefcase, label: "End-to-End Investment Guidance" },
+  { icon: BadgeCheck, label: "RERA-Verified Projects", shortLabel: "RERA-Verified" },
+  { icon: Handshake, label: "Trusted Developers", shortLabel: "30-Yr EC Checks" },
+  { icon: Compass, label: "Senior Expert Advisory", shortLabel: "Site Visits" },
+  { icon: Briefcase, label: "End-to-End Guidance", shortLabel: "Resale Advisory" },
 ];
 
 const LOCATIONS = [
@@ -87,54 +85,54 @@ const PILLARS = [
 const SERVICES = [
   {
     icon: Building2,
-    title: "Site Visits & Apartment Shortlisting",
-    desc: "Accompanied site visits across New Town, Rajarhat, and EM Bypass high-rises. We verify floor plans, carpet-area disclosures, and WBRERA completion timelines.",
+    title: "Site Visits & Shortlisting",
+    desc: "Accompanied visits across New Town, Rajarhat, and EM Bypass high-rises. We verify floor plans, carpet-area disclosures, and WBRERA completion timelines.",
   },
   {
     icon: Handshake,
-    title: "Resale Handling & Handover",
+    title: "Resale & Handover",
     desc: "End-to-end resale handling for ready homes, covering comparative pricing, 30-year mother deed and EC checks, sale agreement coordination, and mutation.",
   },
   {
     icon: TrendingUp,
-    title: "Investment & Rental Yield Advisory",
+    title: "Rental Yield Advisory",
     desc: "Practical guidance for homebuyers and NRI investors comparing rental yields and resale liquidity near New Town IT hubs and Kolkata Metro corridors.",
   },
   {
     icon: Scale,
-    title: "EC, Title Checks & WBRERA Verification",
-    desc: "Document-level WBRERA registration checks, 30-year non-encumbrance certificate (EC) scrutiny, sanctioned municipal plans, and West Bengal e-Nathikaran rates.",
+    title: "EC & WBRERA Checks",
+    desc: "Document-level WBRERA registration checks, 30-year non-encumbrance scrutiny, sanctioned municipal plans, and West Bengal e-Nathikaran rates.",
   },
 ];
 
 const EXTERNAL_RESOURCES = [
   {
-    title: "West Bengal RERA (WBRERA)",
+    title: "West Bengal RERA",
     url: "https://rera.wb.gov.in",
     tag: "Statutory Authority",
     domain: "rera.wb.gov.in",
     desc: "Official government portal for verifying registered real estate agents and approved projects in West Bengal.",
   },
   {
-    title: "Directorate of Registration & Stamp Revenue",
+    title: "e-Nathikaran",
     url: "https://wbregistration.gov.in",
-    tag: "Land Registry (e-Nathikaran)",
+    tag: "Land Registry",
     domain: "wbregistration.gov.in",
-    desc: "Official e-Nathikaran system for circle rate assessment, market valuation, and statutory deed registration in West Bengal.",
+    desc: "Circle rate assessment, market valuation, and statutory deed registration in West Bengal.",
   },
   {
-    title: "New Town Kolkata Dev. Authority (NKDA)",
+    title: "NKDA New Town",
     url: "https://nkdamar.org",
-    tag: "Smart City Infrastructure",
+    tag: "Smart City Authority",
     domain: "nkdamar.org",
-    desc: "Statutory authority overseeing smart city urban planning, building approvals, and civic infrastructure in New Town.",
+    desc: "Urban planning, building approvals, and civic infrastructure in New Town, Kolkata.",
   },
   {
-    title: "Kolkata Metropolitan Dev. Authority (KMDA)",
+    title: "KMDA Kolkata",
     url: "https://kmda.wb.gov.in",
     tag: "Metropolitan Planning",
     domain: "kmda.wb.gov.in",
-    desc: "Planning body managing comprehensive urban transit corridors, flyovers, and master developments across Greater Kolkata.",
+    desc: "Master developments, urban transit corridors, and Greater Kolkata planning.",
   },
 ];
 
@@ -162,10 +160,10 @@ const HOMEPAGE_FAQS = [
 ];
 
 const KOLKATA_FACTS = [
-  { stat: "Varies", label: "Appreciation — varies by project; ask us for current data" },
   { stat: "Active", label: "Metro & Transit Expansion" },
-  { stat: "IT Hub", label: "Sector V & New Town Tech Corridor" },
   { stat: "3rd", label: "Largest Metro Region (2011 Census)" },
+  { stat: "IT Hub", label: "Sector V & New Town Tech Corridor" },
+  { stat: "Varies", label: "Appreciation — ask us for current data" },
 ];
 
 const ROADMAP = [
@@ -178,11 +176,34 @@ const ROADMAP = [
 const BUDGETS = ["Under ₹50 L", "₹50 L – ₹1 Cr", "₹1 – 3 Cr", "₹3 – 5 Cr", "₹5 Cr+"];
 
 const fadeUp = {
-  initial: { opacity: 0, y: 30 },
+  initial: { opacity: 0, y: 24 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.3 },
-  transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] },
+  viewport: { once: true, amount: 0.2 },
+  transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] },
 };
+
+function resolveProjectImage(p) {
+  const fallback = pickPropertyFallback(p.id);
+  const candidateImages = [
+    ...(p.featured_image ? [p.featured_image] : []),
+    ...(Array.isArray(p.images) ? p.images : []),
+  ];
+  const driveImg = candidateImages.find(isGoogleDriveImage);
+  const anyHttpImg = candidateImages.find(
+    (img) =>
+      typeof img === "string" &&
+      (img.startsWith("http") || img.startsWith("/uploads/")) &&
+      !img.includes("astitva-realestate")
+  );
+  return { src: driveImg || anyHttpImg || candidateImages[0] || fallback, fallback };
+}
+
+function formatProjectPrice(p) {
+  return (
+    p.price_label ||
+    (p.starting_price ? `₹${Number(p.starting_price).toLocaleString("en-IN")}` : "Price on request")
+  );
+}
 
 export default function HomePage() {
   const [projects, setProjects] = useState(() => {
@@ -200,7 +221,17 @@ export default function HomePage() {
     return seedFeatured.length > 0 ? seedFeatured.slice(0, 6) : (seedProperties || []).slice(0, 6);
   });
 
-  const initialForm = { prefix: "Mr", first_name: "", last_name: "", phone_code: "+91", email: "", phone: "", interest: "", budget: "", message: "" };
+  const initialForm = {
+    prefix: "Mr",
+    first_name: "",
+    last_name: "",
+    phone_code: "+91",
+    email: "",
+    phone: "",
+    interest: "",
+    budget: "",
+    message: "",
+  };
   const [formData, setFormData] = useState(initialForm);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -208,7 +239,8 @@ export default function HomePage() {
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
   useEffect(() => {
-    api.get("/properties", { params: { featured: true, limit: 6 } })
+    api
+      .get("/properties", { params: { featured: true, limit: 6 } })
       .then(({ data }) => {
         if (Array.isArray(data) && data.length > 0) {
           setProjects(data);
@@ -249,9 +281,11 @@ export default function HomePage() {
   };
 
   const faqSchema = buildFaqSchema(HOMEPAGE_FAQS);
+  const signatureProjects = projects.slice(0, 2);
+  const additionalProjects = projects.slice(2, 5);
 
   return (
-    <div data-testid="home-page">
+    <div data-testid="home-page" className="bg-[#FFF8F4] text-[#201B15]">
       <Seo
         title="Astittva | Real Estate Agents in New Town, Kolkata"
         description="WBRERA-registered real estate agents in New Town & Rajarhat, Kolkata (WBRERA/A/NOR/2026/001132). Site visits, EC & title checks, and resale handling."
@@ -260,71 +294,61 @@ export default function HomePage() {
       />
 
       {/* ===================== HERO ===================== */}
-      <section data-testid="hero-section" className="relative min-h-[640px] h-[100svh] sm:min-h-[760px] sm:h-screen w-full overflow-hidden bg-[#FAF8F5]">
+      <section
+        id="top"
+        data-testid="hero-section"
+        className="relative min-h-[580px] lg:min-h-[720px] flex flex-col justify-end lg:justify-center overflow-hidden bg-[#2C0002] pt-24 pb-12 lg:pt-32 lg:pb-20"
+      >
         <div className="absolute inset-0">
           <CinematicHero />
         </div>
+        {/* Deep Burgundy Directional Scrim (Stitch Design) */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#2C0002]/95 via-[#2C0002]/82 to-[#2C0002]/95 lg:bg-gradient-to-r lg:from-[#2C0002]/95 lg:via-[#2C0002]/80 lg:to-[#2C0002]/45"
+        />
 
-        {/* Fine vertical rule on the left for editorial framing */}
-        <div className="absolute left-8 lg:left-16 top-24 bottom-24 w-px bg-white/10 hidden md:block" />
-
-        {/* Vertical brand label */}
-        <div className="absolute left-8 lg:left-16 bottom-12 hidden md:flex flex-col items-center gap-4 text-white/40 z-20" style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}>
-          <span className="text-[10px] tracking-[0.5em] uppercase">EST · KOLKATA · 2026</span>
-        </div>
-
-        <div className="relative z-10 max-w-[1400px] mx-auto px-6 sm:px-6 sm:px-8 lg:px-16 lg:pl-32 h-full flex flex-col justify-center pt-24 sm:pt-0">
+        <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-3xl relative"
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col gap-5 sm:gap-6 max-w-2xl"
           >
-            {/* Localized contrast halo behind hero copy */}
-            <div
-              aria-hidden="true"
-              className="absolute -inset-x-8 -inset-y-10 sm:-inset-x-12 sm:-inset-y-14 -z-10 pointer-events-none"
-              style={{
-                background:
-                  "radial-gradient(ellipse 75% 70% at 30% 50%, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.30) 45%, transparent 78%)",
-                filter: "blur(8px)",
-              }}
-            />
-
-            <div className="eyebrow-line mb-4 sm:mb-6" data-testid="hero-overline">
-              <span
-                className="text-[9px] sm:text-[10px] tracking-[0.4em] sm:tracking-[0.5em] uppercase text-white font-semibold"
-                style={{ textShadow: "0 1px 6px rgba(0,0,0,0.18)" }}
-              >
+            <div className="flex items-center gap-2.5 sm:gap-3" data-testid="hero-overline">
+              <span className="w-6 sm:w-8 h-0.5 bg-[#C9854C] shrink-0" aria-hidden="true" />
+              <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-white">
                 WBRERA-Registered Real Estate Agents · Est. 2026
               </span>
             </div>
 
-            <h1
-              className="display-headline text-white text-[2rem] leading-[1.06] sm:text-[3.1rem] lg:text-[4.4rem] tracking-[-0.025em]"
-              style={{ textShadow: "0 2px 8px rgba(0,0,0,0.5), 0 4px 20px rgba(0,0,0,0.35)" }}
-            >
+            <h1 className="font-serif-display text-[2rem] leading-[1.15] sm:text-5xl lg:text-[52px] lg:leading-[1.12] font-semibold tracking-[-0.015em] text-white text-balance">
               Real Estate Agents in New Town &amp; Rajarhat, Kolkata
             </h1>
 
-            <p
-              className="mt-6 sm:mt-8 text-white text-[15px] sm:text-base lg:text-lg max-w-xl leading-[1.75] font-normal"
-              style={{ textShadow: "0 1px 6px rgba(0,0,0,0.18)" }}
-            >
+            <p className="text-sm sm:text-base text-[#FAEFE5] leading-relaxed max-w-xl text-pretty">
               Headquartered at PS IXL Building in New Town, Astittva Marketing is a WBRERA-registered real estate agent (Reg. WBRERA/A/NOR/2026/001132). Our advisors handle accompanied site visits, 30-year title and encumbrance certificate (EC) checks, WBRERA project verification, and resale property transactions across New Town, Rajarhat, EM Bypass, New Alipore, and Salt Lake.
             </p>
 
-            <div className="mt-7 sm:mt-9 flex flex-col sm:flex-row gap-3 sm:gap-4 items-stretch sm:items-center">
-              <Link to="/properties" data-testid="explore-properties-btn" className="btn-primary w-full sm:w-auto">
-                Explore Properties <ArrowRight className="w-3.5 h-3.5" />
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-2">
+              <Link
+                to="/properties"
+                data-testid="explore-properties-btn"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-[#8A501C] hover:bg-[#C9854C] text-white text-xs sm:text-sm font-semibold uppercase tracking-wider transition-colors"
+              >
+                <span>Explore Properties</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
+
               <a
                 href="#consultation"
                 data-testid="book-consultation-btn"
-                className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-7 py-4 text-[10.5px] tracking-[0.3em] uppercase font-medium bg-white/10 backdrop-blur-md border border-white/70 text-white hover:bg-white hover:text-[#1C1C1C] transition-all duration-300"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded border border-white/70 bg-[#2C0002]/75 hover:bg-[#4B0F0F] text-white text-xs sm:text-sm font-semibold uppercase tracking-wider transition-colors"
               >
-                Book a Consultation <ArrowRight className="w-3 h-3" />
+                <span>Book a Consultation</span>
+                <ArrowRight className="w-4 h-4" />
               </a>
+
               <ShareButton
                 title="Astittva | Real Estate Agents in New Town, Kolkata"
                 description="WBRERA-registered real estate agents in New Town & Rajarhat, Kolkata. Site visits, EC & title checks, and resale handling."
@@ -333,708 +357,796 @@ export default function HomePage() {
                 contentType="generic"
                 variant="glass"
                 label="Share Astittva"
-                className="w-full sm:w-auto px-6 py-4 text-[10.5px] tracking-[0.24em] uppercase font-semibold rounded-none border border-white/60 hover:bg-white/20 transition-all duration-300"
+                className="px-5 py-3.5 rounded border border-white/60 bg-[#2C0002]/75 hover:bg-[#4B0F0F] text-white text-xs sm:text-sm font-semibold uppercase tracking-wider"
               />
             </div>
           </motion.div>
         </div>
-
-        {/* Scroll indicator */}
-        <div className="absolute bottom-10 right-8 lg:right-16 flex flex-col items-end gap-3 text-white/35 hidden md:flex">
-          <div className="text-[10px] tracking-[0.5em] uppercase">Scroll</div>
-          <div className="w-px h-12 bg-gradient-to-b from-copper/60 to-transparent" />
-        </div>
       </section>
 
       {/* ===================== TRUST STRIP ===================== */}
-      <section data-testid="trust-strip" className="relative border-y border-[#E8DED2] bg-[#F5F1EC]">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16 py-8 sm:py-10">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-7 gap-x-6 sm:gap-x-10">
-            {TRUST_SIGNALS.map((t, i) => (
-              <motion.div
-                key={t.label}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.55, delay: i * 0.08 }}
-                className="flex items-center gap-3 sm:gap-4"
-              >
-                <t.icon className="w-5 h-5 sm:w-6 sm:h-6 text-copper shrink-0" strokeWidth={1.2} />
-                <span className="text-[#2A2A2A] text-[11px] sm:text-xs tracking-[0.15em] uppercase font-light leading-snug">{t.label}</span>
-              </motion.div>
-            ))}
-          </div>
+      <section data-testid="trust-strip" className="bg-[#FFF8F4] py-6 sm:py-8 border-b border-[#DAC1BF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+          {TRUST_SIGNALS.map((t) => (
+            <div
+              key={t.label}
+              className="p-3 sm:p-0 rounded-sm sm:rounded-none bg-[#FDF2E7] sm:bg-transparent border border-[#DAC1BF] sm:border-0 flex items-center gap-2.5 sm:gap-3"
+            >
+              <t.icon className="w-5 h-5 text-[#2C0002] shrink-0" strokeWidth={1.75} />
+              <span className="text-xs sm:text-sm font-semibold text-[#201B15] leading-snug">
+                <span className="sm:hidden">{t.shortLabel}</span>
+                <span className="hidden sm:inline">{t.label}</span>
+              </span>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* ===================== WHY ASTITTVA ===================== */}
-      <section data-testid="why-astitva-section" className="relative py-16 sm:py-24 overflow-hidden">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <motion.div {...fadeUp} className="max-w-3xl mb-12 sm:mb-16">
-            <div className="eyebrow-line mb-8">
-              <span className="text-[10px] tracking-[0.5em] uppercase text-[#5F5F5F]">WBRERA-Registered Property Agents in Kolkata</span>
+      {/* ===================== DOCUMENT-FIRST ADVISORY SCOPE ===================== */}
+      <section data-testid="services-section" className="py-10 sm:py-14 lg:py-16 bg-[#FDF2E7] border-b border-[#DAC1BF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-10">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 lg:gap-8">
+            <div className="flex flex-col gap-1.5 max-w-2xl">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
+                Agent &amp; Advisory Scope
+              </span>
+              <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-[#201B15] text-balance">
+                Document-first property checks before you book.
+              </h2>
             </div>
-            <h2 className="section-title text-3xl sm:text-5xl lg:text-6xl leading-[1.05]">
-              Document-first property checks<br />
-              <span className="text-[#5F5F5F] italic font-serif-display">before you book.</span>
-            </h2>
-            <p className="mt-6 text-[#5F5F5F] leading-[1.8] font-light text-base max-w-2xl">
-              As registered real estate agents in New Town and Rajarhat, Astittva Marketing handles accompanied site visits, WBRERA registration verification, 30-year title and encumbrance certificate (EC) checks, and resale handling before you sign an agreement.
+            <p className="text-sm text-[#544341] max-w-md leading-relaxed">
+              From Acquisition to Ownership: verifiable data and transparent legal guidance at every stage.
             </p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {PILLARS.map((p, i) => (
-              <motion.div
-                key={p.title}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.8, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-                className="bg-white rounded-xl border border-[#E8DED2] p-8 sm:p-10 lg:p-11 group hover:border-[#D4A359] hover:-translate-y-1 hover:shadow-[0_16px_36px_-10px_rgba(184,115,51,0.14)] shadow-[0_2px_10px_rgba(28,28,28,0.03)] transition-all duration-500 flex flex-col"
-              >
-                <div className="w-14 h-14 rounded-xl bg-[#FAF8F5] border border-[#E8DED2] flex items-center justify-center text-[#B87333] mb-8 group-hover:bg-[#2A080C] group-hover:text-[#D4A359] group-hover:border-[#2A080C] transition-all duration-500 shadow-xs">
-                  <p.icon className="w-7 h-7" strokeWidth={1.3} />
-                </div>
-                <h3 className="font-serif-display text-2xl text-[#1C1C1C] mb-3 group-hover:text-[#B87333] transition-colors duration-300 leading-snug">{p.title}</h3>
-                <p className="text-[#5F5F5F] leading-[1.75] font-light text-[15px]">{p.body}</p>
-              </motion.div>
-            ))}
           </div>
-        </div>
-      </section>
 
-      {/* ===================== COMPREHENSIVE SERVICES ===================== */}
-      <section data-testid="services-section" className="py-16 sm:py-20 bg-[#FAF8F5] border-t border-[#E8DED2]">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <motion.div {...fadeUp} className="max-w-3xl mb-12">
-            <div className="eyebrow-line mb-6">
-              <span className="text-[10px] tracking-[0.45em] uppercase text-copper font-semibold">Agent &amp; Advisory Scope</span>
-            </div>
-            <h2 className="section-title text-3xl sm:text-4xl lg:text-5xl leading-tight">
-              Real Estate Services in Kolkata:<br />
-              <span className="italic text-[#5F5F5F] font-serif-display">From Acquisition to Ownership.</span>
-            </h2>
-            <p className="mt-4 text-[#5F5F5F] text-base leading-relaxed font-light">
-              Whether you are acquiring a luxury residential sky residence, liquidating an existing property, or structuring high-yield commercial investments, our practice delivers verifiable data and transparent guidance at every stage.
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {SERVICES.map((srv, idx) => (
-              <motion.div
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch">
+            {SERVICES.map((srv) => (
+              <article
                 key={srv.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: idx * 0.1 }}
-                className="bg-white p-7 rounded-xl border border-[#E8DED2] shadow-xs flex flex-col justify-between hover:border-copper transition-colors"
+                className="h-full flex flex-col justify-between gap-3 p-5 sm:p-6 rounded-xl bg-white border border-[#DAC1BF] hover:border-[#8A501C] transition-colors"
               >
-                <div>
-                  <div className="w-12 h-12 rounded-lg bg-[#FAF8F5] border border-[#E8DED2] flex items-center justify-center text-copper mb-5">
-                    <srv.icon className="w-6 h-6" strokeWidth={1.4} />
-                  </div>
-                  <h3 className="font-serif-display text-xl text-[#1C1C1C] mb-3 leading-snug">{srv.title}</h3>
-                  <p className="text-xs text-[#5F5F5F] leading-relaxed font-light">{srv.desc}</p>
+                <div className="flex flex-col gap-2.5">
+                  <header className="flex items-center gap-2.5">
+                    <srv.icon className="w-5 h-5 text-[#2C0002] shrink-0" strokeWidth={1.75} />
+                    <h3 className="font-serif-display text-xl font-semibold text-[#201B15] leading-snug">
+                      {srv.title}
+                    </h3>
+                  </header>
+                  <p className="text-sm text-[#544341] leading-relaxed">{srv.desc}</p>
                 </div>
-                <div className="mt-6 pt-4 border-t border-[#E8DED2]/60">
-                  <Link to="/properties" className="inline-flex items-center gap-1.5 text-xs text-copper font-medium hover:text-copper-hover">
-                    <span>Learn more</span>
+                <div className="pt-3 border-t border-[#DAC1BF]/60">
+                  <Link
+                    to="/properties"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8A501C] hover:text-[#2C0002] uppercase tracking-wider"
+                  >
+                    <span>Explore Portfolio</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
-              </motion.div>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
       {/* ===================== FEATURED LOCATIONS ===================== */}
-      <section data-testid="locations-section" className="py-16 sm:py-24 bg-[#F5F1EC]">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <motion.div {...fadeUp} className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-12 sm:mb-16">
-            <div className="max-w-2xl">
-              <div className="eyebrow-line mb-8">
-                <span className="text-[10px] tracking-[0.5em] uppercase text-[#5F5F5F]">Featured Locations</span>
-              </div>
-              <h2 className="section-title text-3xl sm:text-5xl lg:text-6xl leading-[1.05]">
-                Where Kolkata&apos;s future<br /><span className="italic text-[#5F5F5F]">is being built.</span>
+      <section id="locations" data-testid="locations-section" className="py-10 sm:py-14 lg:py-16 bg-[#FFF8F4] border-b border-[#DAC1BF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-10">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
+                Featured Locations
+              </span>
+              <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-[#201B15]">
+                Where Kolkata&apos;s future is being built.
               </h2>
             </div>
-            <Link to="/properties" className="btn-ghost">
-              View All Properties <ChevronRight className="w-3 h-3" />
+            <Link
+              to="/properties"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#2C0002] hover:underline"
+            >
+              <span>View All Properties</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
-          </motion.div>
+          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
-            {LOCATIONS.map((loc, i) => (
-              <motion.div
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-stretch">
+            {LOCATIONS.map((loc) => (
+              <Link
                 key={loc.name}
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.8, delay: i * 0.15, ease: [0.22, 1, 0.36, 1] }}
-                className="group relative overflow-hidden cursor-pointer bg-white border border-[#E8DED2] hover:border-[#B87333] transition-all duration-700 shadow-[0_1px_3px_rgba(28,28,28,0.04),0_4px_16px_-8px_rgba(94,31,40,0.06)] hover:shadow-[0_4px_12px_rgba(28,28,28,0.06),0_24px_48px_-16px_rgba(184,115,51,0.22)] hover:-translate-y-1"
+                to={loc.link || `/properties?city=${encodeURIComponent(loc.name)}`}
+                data-testid={`location-card-${loc.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
+                className="group h-full flex flex-col rounded-xl overflow-hidden bg-white border border-[#DAC1BF] hover:bg-[#FDF2E7] hover:border-[#8A501C] transition-colors"
               >
-                <Link to={loc.link || `/properties?city=${encodeURIComponent(loc.name)}`} data-testid={`location-card-${loc.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}>
-                  <div className="relative aspect-[4/3] overflow-hidden bg-[#F5F1EC]">
-                    <img loading="lazy" src={loc.img} alt={loc.name} className="w-full h-full object-cover transition-transform duration-[1.8s] ease-out group-hover:scale-105" />
-                    <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/35 to-transparent pointer-events-none" />
-                    <div className="absolute top-5 left-5 inline-flex items-center gap-2 bg-white/90 backdrop-blur-sm border border-[#E8DED2] px-3 py-1.5">
-                      <span className="w-1 h-1 rounded-full bg-[#B87333]" />
-                      <span className="text-[#1C1C1C] text-[9px] tracking-[0.28em] uppercase font-semibold">{loc.category}</span>
-                    </div>
-                    <div className="absolute bottom-4 left-5 text-white text-[9px] tracking-[0.4em] uppercase font-semibold" style={{ textShadow: "0 1px 6px rgba(0,0,0,0.6)" }}>
-                      {loc.tag}
-                    </div>
+                <div className="relative h-44 sm:h-52 overflow-hidden bg-[#F7ECE2]">
+                  <img
+                    loading="lazy"
+                    src={loc.img}
+                    alt={loc.name}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                </div>
+                <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#8A501C]">{loc.tag}</span>
+                    <h3 className="font-serif-display text-[22px] leading-snug font-semibold text-[#201B15]">
+                      {loc.name}
+                    </h3>
+                    <p className="text-sm text-[#544341] leading-relaxed">{loc.blurb}</p>
                   </div>
-                  <div className="p-7 sm:p-8">
-                    <h3 className="font-serif-display text-2xl sm:text-3xl text-[#1C1C1C] mb-3 leading-[1.1] tracking-[-0.01em] group-hover:text-[#B87333] transition-colors duration-500">{loc.name}</h3>
-                    <p className="text-[#2A2A2A] text-sm leading-[1.7] font-normal min-h-[3.5rem]">{loc.blurb}</p>
-                    <div className="mt-6 flex items-end justify-between gap-4 pt-5 border-t border-[#E8DED2]">
-                      <div>
-                        <div className="text-[9px] tracking-[0.3em] uppercase text-[#737373] mb-1.5 font-medium">Starting</div>
-                        <div className="font-serif-display text-2xl sm:text-[1.7rem] text-[#1C1C1C] font-semibold tracking-tight">{loc.starting}</div>
-                      </div>
-                      <div className="inline-flex items-center gap-2 text-[#B87333] text-[10px] tracking-[0.35em] uppercase border-b border-[#B87333]/40 group-hover:border-[#B87333] pb-1 transition-all duration-500 font-semibold">
-                        Explore Locality <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
-                      </div>
-                    </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-[#DAC1BF]">
+                    <span className="text-base font-semibold text-[#2C0002] tabular-nums">
+                      Starting {loc.starting}
+                    </span>
+                    <span className="text-sm font-semibold text-[#2C0002] group-hover:underline">
+                      Explore Locality
+                    </span>
                   </div>
-                </Link>
-              </motion.div>
+                </div>
+              </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ===================== FEATURED PROJECTS ===================== */}
-      <section data-testid="projects-section" className="py-16 sm:py-24 bg-[#FAF8F5]">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <motion.div {...fadeUp} className="mb-10 sm:mb-14 max-w-3xl">
-            <div className="eyebrow-line mb-8">
-              <span className="text-[10px] tracking-[0.5em] uppercase text-[#5F5F5F]">Featured Projects</span>
+      {/* ===================== FEATURED PROJECTS PORTFOLIO ===================== */}
+      <section id="properties" data-testid="projects-section" className="py-10 sm:py-14 lg:py-16 bg-[#FDF2E7] border-b border-[#DAC1BF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-10">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
+                Featured Projects
+              </span>
+              <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-[#201B15]">
+                A handpicked portfolio. Verified. Premium. Ready.
+              </h2>
             </div>
-            <h2 className="section-title text-3xl sm:text-5xl lg:text-6xl leading-[1.05]">
-              A handpicked portfolio.<br />
-              <span className="italic text-[#5F5F5F]">Verified. Premium. Ready.</span>
-            </h2>
-          </motion.div>
+            <Link
+              to="/properties"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#2C0002] hover:underline"
+            >
+              <span>Browse All Listings</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
 
           {projects.length === 0 ? (
-            <div className="text-center py-24 border border-[#E8DED2] bg-white rounded-xl">
-              <p className="text-[#737373] italic font-serif-display text-lg mb-8">New projects are being curated.</p>
-              <Link to="/contact" className="btn-outline">Speak to an Advisor</Link>
+            <div className="text-center py-16 border border-[#DAC1BF] bg-white rounded-xl">
+              <p className="text-[#544341] italic font-serif-display text-lg mb-6">
+                New projects are being curated.
+              </p>
+              <Link
+                to="/contact"
+                className="inline-flex items-center justify-center px-6 py-3 rounded bg-[#2C0002] text-white text-xs font-semibold uppercase tracking-wider"
+              >
+                Speak to an Advisor
+              </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-              {projects.map((p, i) => (
-                <PropertyCard key={p.id} property={p} index={i} variant="featured" />
-              ))}
-            </div>
+            <>
+              {/* Top 2 Signature Developments with Photography */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+                {signatureProjects.map((p, idx) => {
+                  const href = `/properties/${p.slug || p.id}`;
+                  const { src, fallback } = resolveProjectImage(p);
+                  const price = formatProjectPrice(p);
+                  return (
+                    <article
+                      key={p.id}
+                      data-testid={`project-card-${p.id}`}
+                      className="group h-full flex flex-col justify-between rounded-xl overflow-hidden bg-white border border-[#DAC1BF] hover:border-[#8A501C] transition-colors"
+                    >
+                      <div>
+                        <Link to={href} className="block relative h-52 sm:h-64 overflow-hidden bg-[#F7ECE2]">
+                          <SafeImage
+                            src={src}
+                            alt={`${p.project_name} - ${p.bedrooms || p.property_type || "Luxury Property"} in ${p.location || p.city || "Kolkata"}`}
+                            type="property"
+                            seed={p.id}
+                            fallbackSrc={fallback}
+                            width={1000}
+                            priority={idx < 2}
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          />
+                        </Link>
+                        <div className="p-5 sm:p-6 flex flex-col gap-2.5">
+                          <header className="flex flex-col gap-1">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
+                              {p.location ? `${p.location}${p.city ? `, ${p.city}` : ""}` : p.city || "Kolkata"}
+                              {p.builder ? ` · ${p.builder}` : ""}
+                            </span>
+                            <Link to={href}>
+                              <h3 className="font-serif-display text-[22px] sm:text-[28px] leading-snug font-semibold text-[#201B15] group-hover:text-[#8A501C] transition-colors">
+                                {p.project_name}
+                              </h3>
+                            </Link>
+                            {(p.bedrooms || p.availability) && (
+                              <p className="text-xs font-semibold text-[#2C0002]">
+                                {[p.bedrooms, p.availability].filter(Boolean).join(" · ")}
+                              </p>
+                            )}
+                          </header>
+                          {p.description && (
+                            <p className="text-sm text-[#544341] leading-relaxed line-clamp-3">
+                              {p.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <footer className="flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5 sm:py-4 bg-[#FDF2E7] border-t border-[#DAC1BF]">
+                        <div className="flex flex-col">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#544341]">
+                            Starting
+                          </span>
+                          <span className="text-base sm:text-lg font-semibold text-[#2C0002] tabular-nums">
+                            {price}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <ShareButton item={p} contentType="property" variant="compact" label="Share" />
+                          <Link
+                            to={href}
+                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2C0002] hover:underline"
+                          >
+                            <span>Explore Project</span>
+                            <ArrowRight className="w-4 h-4" />
+                          </Link>
+                        </div>
+                      </footer>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* Additional Curated Projects Row */}
+              {additionalProjects.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 items-stretch">
+                  {additionalProjects.map((p) => {
+                    const href = `/properties/${p.slug || p.id}`;
+                    const price = formatProjectPrice(p);
+                    return (
+                      <article
+                        key={p.id}
+                        data-testid={`project-card-${p.id}`}
+                        className="group h-full flex flex-col justify-between rounded-xl overflow-hidden bg-white border border-[#DAC1BF] hover:border-[#8A501C] transition-colors"
+                      >
+                        <div className="p-5 sm:p-6 flex flex-col gap-2">
+                          <span className="text-xs font-semibold text-[#8A501C]">
+                            {p.location || p.city || "Kolkata"}
+                            {p.builder ? ` · ${p.builder}` : ""}
+                          </span>
+                          <Link to={href}>
+                            <h3 className="font-serif-display text-[22px] leading-snug font-semibold text-[#201B15] group-hover:text-[#8A501C] transition-colors">
+                              {p.project_name}
+                            </h3>
+                          </Link>
+                          {p.description && (
+                            <p className="text-sm text-[#544341] leading-relaxed line-clamp-3">
+                              {p.description}
+                            </p>
+                          )}
+                        </div>
+                        <footer className="flex items-center justify-between gap-2 px-5 sm:px-6 py-3.5 bg-[#FDF2E7] border-t border-[#DAC1BF]">
+                          <span className="text-sm sm:text-base font-semibold text-[#2C0002] tabular-nums">
+                            {price}
+                          </span>
+                          <Link
+                            to={href}
+                            className="text-sm font-semibold text-[#2C0002] hover:underline"
+                          >
+                            Explore
+                          </Link>
+                        </footer>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
 
-      {/* ===================== REGULATORY RESOURCES (EXTERNAL LINKS) ===================== */}
-      <section data-testid="regulatory-section" className="py-16 sm:py-20 bg-[#FAF8F5] border-y border-[#E8DED2]">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <motion.div {...fadeUp} className="max-w-3xl mb-10">
-            <div className="eyebrow-line mb-6">
-              <span className="text-[10px] tracking-[0.45em] uppercase text-copper font-semibold">Government & Regulatory Due Diligence</span>
-            </div>
-            <h2 className="section-title text-3xl sm:text-4xl lg:text-5xl leading-tight">
-              Essential Considerations & Official Portals<br />
-              <span className="italic text-[#5F5F5F] font-serif-display">For Kolkata Property Buyers.</span>
+      {/* ===================== WHY ASTITTVA (6 PILLARS) ===================== */}
+      <section data-testid="why-astitva-section" className="py-10 sm:py-14 lg:py-16 bg-[#FFF8F4] border-b border-[#DAC1BF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8">
+          <div className="flex flex-col gap-1.5 max-w-3xl">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
+              WBRERA-Registered Property Agents in Kolkata
+            </span>
+            <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-[#201B15]">
+              Why discerning buyers work with Astittva.
             </h2>
-            <p className="mt-4 text-[#5F5F5F] text-base leading-relaxed font-light">
-              We empower homebuyers with transparent legal oversight and verified documentation. Before committing capital to any property in West Bengal, review statutory approvals via official government portals. Verify promoter registrations on WBRERA and inspect prevailing circle rates on the state e-Nathikaran system.
-            </p>
-          </motion.div>
+          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {EXTERNAL_RESOURCES.map((res, i) => (
-              <motion.a
-                key={res.title}
-                href={res.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: i * 0.08 }}
-                className="p-6 bg-white border border-[#E8DED2] rounded-xl hover:border-copper transition-all duration-300 group flex flex-col justify-between shadow-xs hover:shadow-md"
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            {PILLARS.map((p) => (
+              <div
+                key={p.title}
+                className="p-5 sm:p-6 rounded-xl bg-white border border-[#DAC1BF] flex flex-col gap-2.5"
               >
-                <div>
-                  <div className="text-[10px] tracking-[0.25em] uppercase text-copper font-semibold mb-2">{res.tag}</div>
-                  <h3 className="font-serif-display text-lg text-[#1C1C1C] group-hover:text-copper transition-colors leading-snug">{res.title}</h3>
-                  <p className="text-xs text-[#5F5F5F] mt-2.5 leading-relaxed font-light">{res.desc}</p>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-[#FDF2E7] border border-[#DAC1BF] flex items-center justify-center text-[#8A501C] shrink-0">
+                    <p.icon className="w-5 h-5" strokeWidth={1.6} />
+                  </div>
+                  <h3 className="font-serif-display text-xl font-semibold text-[#201B15] leading-snug">
+                    {p.title}
+                  </h3>
                 </div>
-                <div className="mt-5 pt-3 border-t border-[#E8DED2]/70 flex items-center justify-between text-xs text-copper font-medium">
-                  <span>{res.domain}</span>
-                  <ExternalLink className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                </div>
-              </motion.a>
+                <p className="text-sm text-[#544341] leading-relaxed">{p.body}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ===================== WHY INVEST IN KOLKATA ===================== */}
-      <section data-testid="why-kolkata-section" className="relative py-16 sm:py-24 bg-[#F5F1EC] overflow-hidden">
-        <div className="absolute inset-0 opacity-[0.08]">
-          <img loading="lazy" src={TEXTURE} alt="" className="w-full h-full object-cover" />
-        </div>
+      {/* ===================== GOVERNMENT & REGULATORY DUE DILIGENCE ===================== */}
+      <section id="due-diligence" data-testid="regulatory-section" className="py-10 sm:py-14 lg:py-16 bg-[#4B0F0F] text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-10">
+          <div className="flex flex-col gap-2.5 max-w-2xl">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#FAEFE5]">
+              Government &amp; Regulatory Due Diligence
+            </span>
+            <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-white">
+              Essential Portals for Kolkata Property Buyers.
+            </h2>
+            <p className="text-sm sm:text-base text-[#FAEFE5] leading-relaxed">
+              Before committing capital to any property in West Bengal, verify promoter registrations on WBRERA and inspect prevailing circle rates on e-Nathikaran.
+            </p>
+          </div>
 
-        <div className="relative max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <motion.div {...fadeUp} className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
-            <div className="lg:col-span-5">
-              <div className="eyebrow-line mb-8">
-                <span className="text-[10px] tracking-[0.5em] uppercase text-[#5F5F5F]">Why Invest in Kolkata</span>
-              </div>
-              <h2 className="section-title text-3xl sm:text-5xl lg:text-6xl leading-[1.05]">
-                The next great Indian real estate story <span className="italic text-[#5F5F5F]">is being written here.</span>
-              </h2>
-              <p className="mt-10 text-[#5F5F5F] leading-[1.85] font-light text-base">
-                As registered real estate agents in New Town and Rajarhat, Astittva guides buyers through Kolkata&apos;s residential corridors with site visits, WBRERA checks, EC and title scrutiny, and resale handling. Entry prices remain lower than Mumbai or Bengaluru while New Town, Rajarhat, and EM Bypass benefit from IT hiring and metro expansion. Meanwhile, South Kolkata neighbourhoods preserve long-term residential demand.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-2.5">
-                <Link to="/new-town-real-estate-agent" className="btn-outline text-xs py-2 px-4">
-                  New Town Real Estate Agent
-                </Link>
-                <Link to="/rajarhat-property-consultant" className="btn-outline text-xs py-2 px-4">
-                  Rajarhat Property Consultant
-                </Link>
-                <Link to="/salt-lake-real-estate-agent" className="btn-outline text-xs py-2 px-4">
-                  Salt Lake Real Estate Agent
-                </Link>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 self-start">
-              {KOLKATA_FACTS.map((f, i) => (
-                <motion.div
-                  key={f.label}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.7, delay: i * 0.1 }}
-                  className="bg-white rounded-xl border border-[#E8DED2] p-8 sm:p-10 group hover:border-[#D4A359] hover:shadow-[0_12px_32px_-8px_rgba(184,115,51,0.12)] transition-all duration-500 shadow-xs"
-                >
-                  <div className="font-serif-display text-[3.25rem] sm:text-[4.5rem] lg:text-[5.25rem] leading-[0.95] tracking-[-0.02em] text-[#1C1C1C] mb-4 group-hover:text-[#B87333] transition-colors duration-300">
-                    {f.stat}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 h-px bg-[#B87333]" />
-                    <div className="text-[#3A3A3A] text-[11px] sm:text-xs tracking-[0.2em] uppercase font-medium">{f.label}</div>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {EXTERNAL_RESOURCES.map((res) => (
+              <a
+                key={res.title}
+                href={res.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group p-5 sm:p-6 rounded-xl bg-[#2C0002] border border-[#C9854C]/30 hover:border-[#C9854C] flex flex-col justify-between gap-4 transition-colors"
+              >
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-semibold text-[#FAEFE5]">{res.tag}</span>
+                  <h3 className="font-serif-display text-xl font-semibold text-white group-hover:text-[#E7B66D] transition-colors">
+                    {res.title}
+                  </h3>
+                  <p className="text-sm text-[#FAEFE5]/90 leading-relaxed">{res.desc}</p>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-[#C9854C]/20">
+                  <span className="font-mono text-[13px] text-white">{res.domain}</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-[#E7B66D]" />
+                </div>
+              </a>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* ===================== FREQUENTLY ASKED QUESTIONS ===================== */}
-      <section data-testid="faq-section" className="py-16 sm:py-24 bg-white border-t border-[#E8DED2]">
-        <div className="max-w-[1100px] mx-auto px-6 sm:px-8">
-          <motion.div {...fadeUp} className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-            <div className="eyebrow-line justify-center mb-6" style={{ display: "inline-flex" }}>
-              <span className="text-[10px] tracking-[0.45em] uppercase text-copper font-semibold">Client Advisory Questions</span>
-            </div>
-            <h2 className="section-title text-3xl sm:text-4xl lg:text-5xl leading-tight">
-              Frequently Asked Questions About<br />
-              <span className="italic text-[#5F5F5F] font-serif-display">Real Estate in Kolkata.</span>
+      {/* ===================== WHY KOLKATA + FAQ ACCORDION ===================== */}
+      <section id="faq" data-testid="faq-section" className="py-10 sm:py-14 lg:py-16 bg-[#FFF8F4] border-b border-[#DAC1BF]">
+        <div
+          data-testid="why-kolkata-section"
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12"
+        >
+          <div className="lg:col-span-5 flex flex-col gap-4">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
+              Client Advisory Questions
+            </span>
+            <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-[#201B15]">
+              Frequently Asked Questions About Real Estate in Kolkata.
             </h2>
-            <p className="mt-4 text-[#5F5F5F] text-base leading-relaxed font-light">
-              Clear answers to the most common questions regarding property purchases, legal title searches, West Bengal stamp duty, and investment yields.
+            <p className="text-sm text-[#544341] leading-relaxed">
+              Clear answers regarding property purchases, 30-year legal title searches, West Bengal stamp duty, and investment yields across New Town, Rajarhat, EM Bypass, and South Kolkata.
             </p>
-          </motion.div>
 
-          <div className="space-y-3.5">
-            {HOMEPAGE_FAQS.map((faq, index) => {
-              const isOpen = openFaqIndex === index;
-              return (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 pt-2">
+              {KOLKATA_FACTS.map((f) => (
                 <div
-                  key={faq.q}
-                  className="border border-[#E8DED2] rounded-xl overflow-hidden bg-[#FAF8F5] transition-colors"
+                  key={f.label}
+                  className="p-4 rounded-xl bg-[#FDF2E7] border border-[#DAC1BF]"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaqIndex(isOpen ? -1 : index)}
-                    aria-expanded={isOpen}
-                    className="w-full text-left px-6 py-5 flex items-center justify-between gap-4 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-copper"
-                  >
-                    <span className="font-serif-display text-base sm:text-lg text-[#1C1C1C] font-medium leading-snug">
-                      {faq.q}
-                    </span>
-                    <span className={`w-7 h-7 rounded-full border border-[#E8DED2] bg-white flex items-center justify-center shrink-0 transition-transform duration-300 ${isOpen ? "rotate-180 text-copper border-copper" : "text-[#737373]"}`}>
-                      <ChevronDown className="w-4 h-4" />
-                    </span>
-                  </button>
-
-                  {isOpen && (
-                    <div className="px-6 pb-6 pt-1 text-sm text-[#4A4A4A] leading-[1.8] font-light border-t border-[#E8DED2]/60 bg-white">
-                      <p>{faq.a}</p>
-                    </div>
-                  )}
+                  <span className="font-serif-display text-2xl sm:text-[28px] font-semibold text-[#2C0002] block">
+                    {f.stat}
+                  </span>
+                  <p className="text-xs sm:text-sm text-[#544341] mt-1 leading-snug">{f.label}</p>
                 </div>
-              );
-            })}
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-2">
+              <Link
+                to="/new-town-real-estate-agent"
+                className="px-3 py-1.5 rounded border border-[#DAC1BF] bg-white hover:border-[#8A501C] text-xs font-semibold text-[#2C0002] transition-colors"
+              >
+                New Town Agent
+              </Link>
+              <Link
+                to="/rajarhat-property-consultant"
+                className="px-3 py-1.5 rounded border border-[#DAC1BF] bg-white hover:border-[#8A501C] text-xs font-semibold text-[#2C0002] transition-colors"
+              >
+                Rajarhat Consultant
+              </Link>
+              <Link
+                to="/salt-lake-real-estate-agent"
+                className="px-3 py-1.5 rounded border border-[#DAC1BF] bg-white hover:border-[#8A501C] text-xs font-semibold text-[#2C0002] transition-colors"
+              >
+                Salt Lake Agent
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7">
+            <div className="flex flex-col divide-y divide-[#DAC1BF] border-y border-[#DAC1BF]">
+              {HOMEPAGE_FAQS.map((faq, index) => {
+                const isOpen = openFaqIndex === index;
+                return (
+                  <div key={faq.q} className="py-4 sm:py-5">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIndex(isOpen ? -1 : index)}
+                      aria-expanded={isOpen}
+                      className="w-full flex items-center justify-between gap-4 text-left cursor-pointer focus:outline-none"
+                    >
+                      <span className="text-base font-semibold text-[#201B15] leading-snug">
+                        {faq.q}
+                      </span>
+                      <ChevronDown
+                        className={`w-5 h-5 text-[#2C0002] shrink-0 transition-transform duration-150 ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="pt-3 pr-4 sm:pr-8">
+                        <p className="text-sm text-[#544341] leading-relaxed">{faq.a}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
 
       {/* ===================== EXPANSION ROADMAP ===================== */}
-      <section data-testid="roadmap-section" className="py-16 sm:py-24 bg-[#FAF8F5]">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <motion.div {...fadeUp} className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-            <div className="eyebrow-line justify-center mb-8" style={{ display: "inline-flex" }}>
-              <span className="text-[10px] tracking-[0.5em] uppercase text-[#5F5F5F]">Future Expansion</span>
+      <section data-testid="roadmap-section" className="py-10 sm:py-14 bg-[#FFF8F4] border-b border-[#DAC1BF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div {...fadeUp} className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
+                Future Expansion
+              </span>
+              <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-3xl font-semibold text-[#201B15] mt-1">
+                From Kolkata to the world.
+              </h2>
             </div>
-            <h2 className="section-title text-3xl sm:text-5xl lg:text-6xl leading-[1.05] mt-2">
-              From Kolkata<br /><span className="italic text-[#5F5F5F]">to the world.</span>
-            </h2>
-            <p className="mt-8 text-[#5F5F5F] font-light leading-[1.85] text-base">
-              Built on a foundation of local trust, designed for global ambition. Our roadmap charts a deliberate expansion across India and into key international investment markets.
+            <p className="text-sm text-[#544341] max-w-md">
+              Built on local trust, charting deliberate expansion across India and global investment hubs.
             </p>
           </motion.div>
 
-          <div className="relative grid grid-cols-1 md:grid-cols-4 gap-12 md:gap-0">
-            <div className="hidden md:block absolute top-12 left-[12.5%] right-[12.5%] h-px bg-gradient-to-r from-transparent via-copper/40 to-transparent" />
-
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
             {ROADMAP.map((step, i) => (
-              <motion.div
+              <div
                 key={step.phase}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.7, delay: i * 0.15 }}
-                className="relative text-center flex flex-col items-center"
                 data-testid={`roadmap-step-${i}`}
+                className="p-5 rounded-xl bg-[#FDF2E7] border border-[#DAC1BF] flex flex-col gap-2"
               >
-                <div className="w-24 h-24 rounded-full border border-[#E8DED2] bg-white flex items-center justify-center mb-8 relative group hover:border-copper transition-colors duration-500">
-                  <step.icon className="w-7 h-7 text-copper" strokeWidth={1} />
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
+                    {step.phase}
+                  </span>
+                  <step.icon className="w-4 h-4 text-[#2C0002]" strokeWidth={1.75} />
                 </div>
-                <div className="text-copper text-[10px] tracking-[0.4em] uppercase mb-3">{step.phase}</div>
-                <div className="font-serif-display text-[#1C1C1C] text-lg max-w-[180px]">{step.area}</div>
-              </motion.div>
+                <div className="font-serif-display text-base sm:text-lg font-semibold text-[#201B15]">
+                  {step.area}
+                </div>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ===================== WHATSAPP CTA STRIP ===================== */}
-      <section data-testid="whatsapp-cta" className="relative bg-[#FAF8F5] border-y border-[#E8DED2]">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16 py-14 sm:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
-            <div className="lg:col-span-7">
-              <div className="flex items-center gap-3 mb-5">
-                <span className="w-10 h-10 rounded-full bg-[#25D366]/10 border border-[#25D366]/30 flex items-center justify-center">
-                  <MessageCircle className="w-4 h-4 text-[#25D366]" strokeWidth={1.5} />
-                </span>
-                <span className="text-[10px] tracking-[0.4em] uppercase text-[#5F5F5F]">Direct Advisory</span>
-              </div>
-              <h2 className="section-title text-3xl sm:text-4xl lg:text-5xl leading-[1.05]">
-                Need Immediate Property Advice?
+      {/* ===================== BOOK A CONSULTATION (STITCH SPLIT LAYOUT) ===================== */}
+      <section id="consultation" data-testid="lead-form-section" className="py-10 sm:py-14 lg:py-16 bg-[#FDF2E7]">
+        <div
+          data-testid="whatsapp-cta"
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start"
+        >
+          {/* Left Column: Direct Advisory & Contact Card */}
+          <div className="lg:col-span-5 flex flex-col gap-5 sm:gap-6">
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
+                Book a Consultation
+              </span>
+              <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-[#201B15]">
+                Let&apos;s design your investment journey.
               </h2>
-              <p className="mt-5 sm:mt-6 text-muted-fg font-light leading-[1.85] text-base max-w-xl">
-                Talk directly with an Astittva advisor and receive project recommendations, pricing details, floor plans, investment guidance and site visit assistance.
-              </p>
-            </div>
-            <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-4">
-              <a
-                href={whatsappLink("Hi Astittva, I'd like advice on premium properties.")}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="whatsapp-section-cta"
-                className="flex-1 inline-flex items-center justify-center gap-2.5 bg-[#25D366] hover:bg-[#1ebe57] text-[#0a0a0a] py-4 sm:py-5 px-6 text-xs tracking-[0.18em] uppercase font-medium transition"
-              >
-                <MessageCircle className="w-4 h-4" strokeWidth={2} /> Chat on WhatsApp
-              </a>
-              <a href="#consultation" data-testid="whatsapp-section-book" className="flex-1 btn-outline">
-                Book Consultation
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== LEAD FORM ===================== */}
-      <section id="consultation" data-testid="lead-form-section" className="relative py-16 sm:py-24 bg-[#F5F1EC]">
-        <div className="absolute inset-0 opacity-[0.06]"><img loading="lazy" src={TEXTURE} alt="" className="w-full h-full object-cover" /></div>
-
-        <div className="relative max-w-[1200px] mx-auto px-6 sm:px-8 lg:px-16">
-          <motion.div {...fadeUp} className="grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-12 lg:gap-16">
-            <div className="lg:col-span-5">
-              <div className="eyebrow-line mb-8">
-                <span className="text-[10px] tracking-[0.5em] uppercase text-[#5F5F5F]">Book a Consultation</span>
-              </div>
-              <h2 className="section-title text-3xl sm:text-5xl lg:text-[3.5rem] leading-[1.05]">
-                Let&apos;s design your<br /><span className="italic text-[#5F5F5F]">investment journey.</span>
-              </h2>
-              <p className="mt-8 sm:mt-10 text-[#5F5F5F] font-light leading-[1.85] text-base">
+              <p className="text-sm sm:text-base text-[#544341] leading-relaxed">
                 Share a few details. A senior advisor will reach out within one business day with a curated shortlist tailored to your goals.
               </p>
+            </div>
 
-              <ul className="mt-8 space-y-3">
-                {["No spam — ever", "Confidential & RERA-compliant", "Response within 24 hours"].map((b) => (
-                  <li key={b} className="flex items-center gap-3 text-[#5F5F5F] text-sm font-light">
-                    <Check className="w-4 h-4 text-copper" strokeWidth={1.4} /> {b}
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-10 pt-8 sm:pt-10 border-t border-[#E8DED2]">
-                <div className="text-[10px] tracking-[0.4em] uppercase text-[#737373] mb-3">Or call us directly</div>
-                <a href={`tel:${PHONE_DISPLAY.replace(/\s/g, "")}`} className="font-serif-display text-2xl text-[#1C1C1C] hover:text-copper transition">{PHONE_DISPLAY}</a>
+            <div className="flex flex-col gap-3 p-5 sm:p-6 rounded-xl bg-white border border-[#DAC1BF]">
+              <div className="flex items-center gap-3">
+                <Phone className="w-5 h-5 text-[#2C0002] shrink-0" />
+                <div className="flex flex-col">
+                  <span className="text-xs font-semibold text-[#544341]">Or call us directly</span>
+                  <a
+                    href={`tel:${PHONE_DISPLAY.replace(/\s/g, "")}`}
+                    className="text-lg sm:text-xl font-semibold text-[#2C0002] tabular-nums hover:underline"
+                  >
+                    {PHONE_DISPLAY}
+                  </a>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <a
+                  href={whatsappLink("Hi Astittva, I'd like advice on premium properties.")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="whatsapp-section-cta"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-xs sm:text-sm font-semibold transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Chat on WhatsApp</span>
+                </a>
               </div>
             </div>
 
-            <div className="lg:col-span-7">
-              {submitted ? (
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, ease: "easeOut" }}
-                  className="bg-[rgba(255,255,255,0.65)] backdrop-blur-[12px] border border-[rgba(74,8,13,0.10)] rounded-[12px] sm:rounded-[14px] p-8 sm:p-12 md:p-14 shadow-[0_12px_40px_rgba(40,10,10,0.06)]"
-                  data-testid="lead-thank-you"
-                >
-                  <div className="w-12 h-12 rounded-full border border-[#C89A55]/40 bg-[#C89A55]/10 flex items-center justify-center mb-6">
-                    <Check className="w-5 h-5 text-[#C89A55]" strokeWidth={2} />
-                  </div>
-                  <div className="w-8 h-[2px] bg-gradient-to-r from-[#4A080D] to-[#C89A55] mb-4 rounded-full" />
-                  <h3 className="font-serif-display text-2xl sm:text-3xl text-[#3A2525] font-medium tracking-tight mb-3">
-                    Request received.
+            <div className="flex flex-col gap-2 text-sm text-[#544341]">
+              <div className="flex items-center gap-2">
+                <Check className="w-4 h-4 text-[#2C0002] shrink-0" />
+                <span>No spam — ever · Confidential &amp; RERA-compliant</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-[#2C0002] shrink-0" />
+                <span>Most conversations begin within 30 minutes</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Consultation Form Card */}
+          <div className="lg:col-span-7 p-5 sm:p-6 lg:p-8 rounded-2xl bg-white border border-[#DAC1BF]">
+            {submitted ? (
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+                data-testid="lead-thank-you"
+                className="py-6 flex flex-col gap-4"
+              >
+                <div className="w-12 h-12 rounded-full bg-[#FDF2E7] border border-[#C9854C]/50 flex items-center justify-center text-[#8A501C]">
+                  <Check className="w-6 h-6" />
+                </div>
+                <h3 className="font-serif-display text-2xl font-semibold text-[#201B15]">
+                  Request received.
+                </h3>
+                <p className="text-sm sm:text-base text-[#544341] leading-relaxed">
+                  Our property advisor will be in touch within 24 hours with a curated shortlist tailored to your requirements.
+                </p>
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <a
+                    href={whatsappLink("Hi Astittva, I just submitted a consultation request.")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-xs sm:text-sm font-semibold transition-colors"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>Instant WhatsApp Advisory</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setSubmitted(false)}
+                    className="inline-flex items-center justify-center px-5 py-3 rounded border border-[#DAC1BF] hover:border-[#8A501C] text-xs sm:text-sm font-semibold text-[#2C0002] transition-colors cursor-pointer"
+                  >
+                    Submit Another
+                  </button>
+                </div>
+              </motion.div>
+            ) : (
+              <form onSubmit={handleSubmit} className="flex flex-col gap-5" data-testid="lead-form">
+                <div className="flex flex-col gap-1">
+                  <h3 className="font-serif-display text-[22px] font-semibold text-[#201B15]">
+                    Tell us what you&apos;re looking for.
                   </h3>
-                  <p className="text-[#817572] font-normal text-[14.5px] sm:text-[15px] leading-relaxed max-w-xl">
-                    Our property advisor will be in touch shortly with a curated shortlist for you.
+                  <p className="text-sm text-[#544341]">
+                    100% Confidential · Direct Expert Advisory
                   </p>
-                  <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-6 border-t border-[rgba(74,8,13,0.08)]">
-                    <a
-                      href={whatsappLink("Hi Astittva, I just submitted a consultation request.")}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-2.5 bg-[#25D366] hover:bg-[#1ebe57] text-[#050505] h-[46px] px-6 rounded-[5px] text-[11px] tracking-[0.14em] uppercase font-semibold transition-all shadow-sm"
+                </div>
+
+                <div className="grid grid-cols-12 gap-4">
+                  <label className="col-span-4 md:col-span-2 flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#201B15]">Prefix</span>
+                    <select
+                      id="lead-prefix-home"
+                      name="prefix"
+                      data-testid="lead-prefix-select"
+                      value={formData.prefix}
+                      onChange={(e) => setFormData({ ...formData, prefix: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm focus:border-[#2C0002] focus:outline-none"
                     >
-                      <MessageCircle className="w-4 h-4" /> Instant WhatsApp Advisory
-                    </a>
-                    <button
-                      onClick={() => setSubmitted(false)}
-                      className="inline-flex items-center justify-center h-[46px] px-6 rounded-[5px] text-[11px] tracking-[0.14em] uppercase font-semibold text-[#4A080D] hover:bg-[#4A080D]/5 border border-[#DDD2C9] hover:border-[#B99A82] transition-all"
-                    >
-                      Submit Another
-                    </button>
-                  </div>
-                </motion.div>
-              ) : (
-                <div className="bg-[rgba(255,255,255,0.58)] backdrop-blur-[12px] border border-[rgba(74,8,13,0.10)] rounded-[12px] sm:rounded-[14px] p-6 sm:p-9 md:p-11 shadow-[0_12px_40px_rgba(40,10,10,0.06)]">
-                  <div className="mb-8 sm:mb-10">
-                    <div className="w-8 h-[2px] bg-gradient-to-r from-[#4A080D] to-[#C89A55] mb-5 rounded-full" />
-                    <h3 className="font-sans text-[26px] sm:text-[30px] font-medium text-[#3A2525] tracking-tight leading-tight">
-                      Tell us what you&apos;re looking for.
-                    </h3>
-                    <p className="mt-2 text-[14px] sm:text-[15px] text-[#817572] font-normal leading-relaxed">
-                      Share a few details and our property advisor will help you find the right opportunity.
-                    </p>
+                      <option>Mr</option>
+                      <option>Ms</option>
+                      <option>Mrs</option>
+                      <option>Dr</option>
+                    </select>
+                  </label>
+
+                  <label className="col-span-8 md:col-span-5 flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#201B15]">First Name</span>
+                    <input
+                      required
+                      id="lead-firstname-home"
+                      name="first_name"
+                      type="text"
+                      data-testid="lead-first-name-input"
+                      value={formData.first_name}
+                      onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
+                      placeholder="Anirban"
+                      className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
+                    />
+                  </label>
+
+                  <label className="col-span-12 md:col-span-5 flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#201B15]">Last Name</span>
+                    <input
+                      required
+                      id="lead-lastname-home"
+                      name="last_name"
+                      type="text"
+                      data-testid="lead-last-name-input"
+                      value={formData.last_name}
+                      onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
+                      placeholder="Chatterjee"
+                      className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                  <div className="md:col-span-6 grid grid-cols-12 gap-2.5">
+                    <label className="col-span-4 flex flex-col gap-1.5">
+                      <span className="text-xs font-semibold text-[#201B15]">Code</span>
+                      <input
+                        required
+                        id="lead-phonecode-home"
+                        name="phone_code"
+                        type="text"
+                        data-testid="lead-phone-code-input"
+                        value={formData.phone_code}
+                        onChange={(e) => setFormData({ ...formData, phone_code: e.target.value })}
+                        placeholder="+91"
+                        className="w-full px-3 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm focus:border-[#2C0002] focus:outline-none"
+                      />
+                    </label>
+                    <label className="col-span-8 flex flex-col gap-1.5">
+                      <span className="text-xs font-semibold text-[#201B15]">Phone Number</span>
+                      <input
+                        required
+                        id="lead-phone-home"
+                        name="phone"
+                        type="tel"
+                        inputMode="tel"
+                        data-testid="lead-phone-input"
+                        value={formData.phone}
+                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                        placeholder="98300 00000"
+                        className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
+                      />
+                    </label>
                   </div>
 
-                  <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-7" data-testid="lead-form">
-                    <div className="grid grid-cols-12 gap-x-4 sm:gap-x-5 gap-y-5 sm:gap-y-6">
-                      <div className="col-span-4 sm:col-span-2">
-                        <label htmlFor="lead-prefix-home" className="label-consultation">Prefix</label>
-                        <div className="relative">
-                          <select
-                            id="lead-prefix-home"
-                            name="prefix"
-                            data-testid="lead-prefix-select"
-                            value={formData.prefix}
-                            onChange={(e) => setFormData({ ...formData, prefix: e.target.value })}
-                            className="input-consultation pr-7"
-                          >
-                            <option>Mr</option>
-                            <option>Ms</option>
-                            <option>Mrs</option>
-                            <option>Dr</option>
-                          </select>
-                          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#4A080D]" strokeWidth={1.8} />
-                        </div>
-                      </div>
-                      <div className="col-span-8 sm:col-span-5">
-                        <label htmlFor="lead-firstname-home" className="label-consultation">First Name</label>
-                        <input
-                          required
-                          id="lead-firstname-home"
-                          name="first_name"
-                          type="text"
-                          data-testid="lead-first-name-input"
-                          value={formData.first_name}
-                          onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
-                          className="input-consultation"
-                          placeholder="First name"
-                        />
-                      </div>
-                      <div className="col-span-12 sm:col-span-5">
-                        <label htmlFor="lead-lastname-home" className="label-consultation">Last Name</label>
-                        <input
-                          required
-                          id="lead-lastname-home"
-                          name="last_name"
-                          type="text"
-                          data-testid="lead-last-name-input"
-                          value={formData.last_name}
-                          onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
-                          className="input-consultation"
-                          placeholder="Last name"
-                        />
-                      </div>
-                      <div className="col-span-4 sm:col-span-3">
-                        <label htmlFor="lead-phonecode-home" className="label-consultation">Code</label>
-                        <input
-                          required
-                          id="lead-phonecode-home"
-                          name="phone_code"
-                          type="text"
-                          data-testid="lead-phone-code-input"
-                          value={formData.phone_code}
-                          onChange={(e) => setFormData({ ...formData, phone_code: e.target.value })}
-                          className="input-consultation"
-                          placeholder="+91"
-                        />
-                      </div>
-                      <div className="col-span-8 sm:col-span-9">
-                        <label htmlFor="lead-phone-home" className="label-consultation">Phone Number</label>
-                        <input
-                          required
-                          id="lead-phone-home"
-                          name="phone"
-                          type="tel"
-                          data-testid="lead-phone-input"
-                          value={formData.phone}
-                          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                          className="input-consultation"
-                          placeholder="Phone number"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="lead-email-home" className="label-consultation">Email Address</label>
+                  <label className="md:col-span-6 flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#201B15]">Email Address</span>
+                    <div className="relative flex items-center">
+                      <Mail className="w-4 h-4 absolute left-3 text-[#544341] pointer-events-none" />
                       <input
                         required
                         id="lead-email-home"
                         name="email"
                         type="email"
+                        inputMode="email"
                         data-testid="lead-email-input"
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        className="input-consultation"
-                        placeholder="you@email.com"
+                        placeholder="anirban@domain.com"
+                        className="w-full pl-9 pr-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
                       />
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 sm:gap-x-6 gap-y-5 sm:gap-y-6">
-                      <div>
-                        <label htmlFor="lead-interest-home" className="label-consultation">Property Interest</label>
-                        <div className="relative">
-                          <select
-                            id="lead-interest-home"
-                            name="interest"
-                            data-testid="lead-interest-select"
-                            value={formData.interest}
-                            onChange={(e) => setFormData({ ...formData, interest: e.target.value })}
-                            className="input-consultation"
-                          >
-                            <option value="">Select an interest</option>
-                            <option>Residential — Luxury</option>
-                            <option>Residential — Premium</option>
-                            <option>Commercial</option>
-                            <option>Plot / Land</option>
-                            <option>Investment Advisory</option>
-                          </select>
-                          <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4A080D]" strokeWidth={1.8} />
-                        </div>
-                      </div>
-                      <div>
-                        <label htmlFor="lead-budget-home" className="label-consultation">Budget</label>
-                        <div className="relative">
-                          <select
-                            id="lead-budget-home"
-                            name="budget"
-                            data-testid="lead-budget-select"
-                            value={formData.budget}
-                            onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-                            className="input-consultation"
-                          >
-                            <option value="">Select budget</option>
-                            {BUDGETS.map((b) => (
-                              <option key={b}>{b}</option>
-                            ))}
-                          </select>
-                          <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4A080D]" strokeWidth={1.8} />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="lead-message-home" className="label-consultation flex items-center justify-between">
-                        <span>Message / Specific Requirements</span>
-                        <span className="text-[#817572] font-normal tracking-normal text-[10px]">OPTIONAL</span>
-                      </label>
-                      <textarea
-                        rows={3}
-                        id="lead-message-home"
-                        name="message"
-                        data-testid="lead-message-input"
-                        value={formData.message}
-                        onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                        className="input-consultation"
-                        placeholder="Tell us about your goals..."
-                      />
-                    </div>
-
-                    {submitError && (
-                      <div
-                        data-testid="lead-error"
-                        className="text-[#A43B35] text-[12px] font-medium border border-[#A43B35]/30 bg-[#A43B35]/[0.06] rounded-[4px] px-4 py-2.5"
-                      >
-                        {submitError}
-                      </div>
-                    )}
-
-                    <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-5">
-                      <button
-                        type="submit"
-                        disabled={submitting}
-                        data-testid="lead-submit-btn"
-                        className="h-[50px] px-7 sm:px-8 text-white rounded-[5px] font-semibold text-[11.5px] uppercase tracking-[0.10em] flex items-center justify-center gap-2.5 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed group shadow-[0_4px_14px_rgba(74,8,13,0.12)] hover:shadow-[0_8px_22px_rgba(74,8,13,0.18)] hover:-translate-y-0.5 active:translate-y-0"
-                        style={{
-                          background: "linear-gradient(135deg, #4A080D 0%, #651118 100%)",
-                        }}
-                      >
-                        {submitting ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin text-[#C89A55]" />
-                            <span>SUBMITTING...</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>SUBMIT CONSULTATION REQUEST</span>
-                            <ArrowRight className="w-4 h-4 text-[#C89A55] transition-transform duration-200 group-hover:translate-x-1" />
-                          </>
-                        )}
-                      </button>
-
-                      <div className="flex items-center justify-center sm:justify-start gap-2 text-[#8A7A72] text-[9.5px] sm:text-[10px] tracking-[0.10em] uppercase font-medium">
-                        <Check className="w-3.5 h-3.5 text-[#C89A55] shrink-0" strokeWidth={2.2} />
-                        <span>100% Confidential · Direct Expert Advisory</span>
-                      </div>
-                    </div>
-                  </form>
+                  </label>
                 </div>
-              )}
-            </div>
-          </motion.div>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                  <label className="md:col-span-6 flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#201B15]">Property Interest</span>
+                    <select
+                      id="lead-interest-home"
+                      name="interest"
+                      data-testid="lead-interest-select"
+                      value={formData.interest}
+                      onChange={(e) => setFormData({ ...formData, interest: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm focus:border-[#2C0002] focus:outline-none"
+                    >
+                      <option value="">Select an interest</option>
+                      <option>Residential — Luxury</option>
+                      <option>Residential — Premium</option>
+                      <option>Commercial</option>
+                      <option>Plot / Land</option>
+                      <option>Investment Advisory</option>
+                    </select>
+                  </label>
+
+                  <label className="md:col-span-6 flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#201B15]">Budget</span>
+                    <select
+                      id="lead-budget-home"
+                      name="budget"
+                      data-testid="lead-budget-select"
+                      value={formData.budget}
+                      onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm focus:border-[#2C0002] focus:outline-none"
+                    >
+                      <option value="">Select budget</option>
+                      {BUDGETS.map((b) => (
+                        <option key={b}>{b}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-semibold text-[#201B15]">
+                    Message / Specific Requirements (Optional)
+                  </span>
+                  <textarea
+                    rows={3}
+                    id="lead-message-home"
+                    name="message"
+                    data-testid="lead-message-input"
+                    value={formData.message}
+                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                    placeholder="Preferred locality, BHK configuration, or site visit timing..."
+                    className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
+                  />
+                </label>
+
+                {submitError && (
+                  <div
+                    data-testid="lead-error"
+                    className="text-[#BA1A1A] text-xs font-medium border border-[#BA1A1A]/30 bg-[#FFDAD6]/40 rounded px-4 py-2.5"
+                  >
+                    {submitError}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    data-testid="lead-submit-btn"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Submitting...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Submit Request</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+                  <span className="text-xs text-[#544341]">
+                    100% Confidential · Direct Expert Advisory
+                  </span>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
       </section>
     </div>
