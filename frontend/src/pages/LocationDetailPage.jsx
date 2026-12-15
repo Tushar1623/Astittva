@@ -117,7 +117,7 @@ export default function LocationDetailPage({ locationKey }) {
   };
 
   return (
-    <div className="bg-[#FAF8F5] text-[#1C1C1C] min-h-screen pt-[72px]">
+    <div className="bg-[#FFF8F4] text-[#201B15] min-h-screen pt-[72px]">
       <Seo
         title={locationData.seoTitle}
         description={locationData.seoDescription}
@@ -136,8 +136,8 @@ export default function LocationDetailPage({ locationKey }) {
             className="w-full h-full object-cover object-center opacity-40 scale-105"
             loading="eager"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#1E080C]/95 via-[#2A0E13]/85 to-[#1E080C]/80" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1E080C] via-transparent to-black/40" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#2C0002]/95 via-[#2C0002]/85 to-[#2C0002]/80" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#2C0002] via-transparent to-black/40" />
         </div>
 
         <div className="relative z-10 max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16 py-20 w-full">
@@ -174,7 +174,7 @@ export default function LocationDetailPage({ locationKey }) {
               </a>
               <a
                 href="#advisory-contact"
-                className="inline-flex items-center gap-2 px-7 py-3.5 text-xs tracking-[0.25em] uppercase font-semibold text-white bg-white/10 hover:bg-white hover:text-[#1C1C1C] border border-white/40 transition-all duration-300"
+                className="inline-flex items-center gap-2 px-7 py-3.5 text-xs tracking-[0.25em] uppercase font-semibold text-white bg-white/10 hover:bg-white hover:text-[#201B15] border border-white/40 transition-all duration-300"
               >
                 Book Locality Consultation
               </a>
@@ -184,15 +184,15 @@ export default function LocationDetailPage({ locationKey }) {
       </section>
 
       {/* ===================== QUICK STATS STRIP ===================== */}
-      <section className="relative border-y border-[#E8DED2] bg-[#F5F1EC] py-6 sm:py-8">
+      <section className="relative border-y border-[#DAC1BF] bg-[#FDF2E7] py-6 sm:py-8">
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
             {locationData.quickStats.map((stat, i) => (
               <div key={i} className="flex flex-col border-l-2 border-copper/50 pl-4">
-                <span className="text-[10px] sm:text-[11px] tracking-[0.25em] uppercase text-[#737373] font-medium">
+                <span className="text-[10px] sm:text-[11px] tracking-[0.25em] uppercase text-[#544341] font-medium">
                   {stat.label}
                 </span>
-                <span className="font-serif-display text-xl sm:text-2xl lg:text-3xl text-[#1C1C1C] font-semibold mt-1">
+                <span className="font-serif-display text-xl sm:text-2xl lg:text-3xl text-[#201B15] font-semibold mt-1">
                   {stat.value}
                 </span>
               </div>
@@ -207,20 +207,20 @@ export default function LocationDetailPage({ locationKey }) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
             <motion.div {...fadeUp} className="lg:col-span-7">
               <div className="eyebrow-line mb-6">
-                <span className="text-[10px] tracking-[0.45em] uppercase text-[#737373]">
+                <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
                   Locality Intelligence
                 </span>
               </div>
-              <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl text-[#1C1C1C] leading-[1.12] mb-6">
+              <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl text-[#201B15] leading-[1.12] mb-6">
                 A Strategic Address in Kolkata&apos;s Urban Landscape
               </h2>
               {locationData.overview.map((para, i) => (
-                <p key={i} className="text-[#3A3A3A] text-base sm:text-lg leading-[1.8] mb-5 font-light">
+                <p key={i} className="text-[#544341] text-base sm:text-lg leading-[1.8] mb-5 font-light">
                   {para}
                 </p>
               ))}
 
-              <div className="mt-8 pt-8 border-t border-[#E8DED2] flex flex-wrap gap-6 text-sm text-[#4A4A4A]">
+              <div className="mt-8 pt-8 border-t border-[#DAC1BF] flex flex-wrap gap-6 text-sm text-[#544341]">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-copper shrink-0" />
                   <span>100% WBRERA Verified Projects</span>
@@ -239,23 +239,23 @@ export default function LocationDetailPage({ locationKey }) {
             {/* Side Card: Market Outlook */}
             <motion.div
               {...fadeUp}
-              className="lg:col-span-5 bg-white rounded-xl border border-[#E8DED2] p-8 sm:p-10 shadow-xs"
+              className="lg:col-span-5 bg-white rounded-xl border border-[#DAC1BF] p-8 sm:p-10 shadow-xs"
             >
               <div className="text-[10px] tracking-[0.35em] uppercase text-copper font-semibold mb-2">
                 2026 Micro-Market Matrix
               </div>
-              <h3 className="font-serif-display text-2xl text-[#1C1C1C] mb-6">
+              <h3 className="font-serif-display text-2xl text-[#201B15] mb-6">
                 {locationData.name} Investment Benchmark
               </h3>
 
-              <div className="space-y-5 text-sm divide-y divide-[#E8DED2]">
+              <div className="space-y-5 text-sm divide-y divide-[#DAC1BF]">
                 <div className="flex justify-between items-center pt-2">
                   <span className="text-[#666]">Starting Capital</span>
-                  <span className="font-medium text-[#1C1C1C]">{locationData.startingPrice}</span>
+                  <span className="font-medium text-[#201B15]">{locationData.startingPrice}</span>
                 </div>
                 <div className="flex justify-between items-center pt-4">
                   <span className="text-[#666]">Avg Price Range</span>
-                  <span className="font-medium text-[#1C1C1C]">{locationData.avgSqftRate}</span>
+                  <span className="font-medium text-[#201B15]">{locationData.avgSqftRate}</span>
                 </div>
                 <div className="flex justify-between items-center pt-4">
                   <span className="text-[#666]">Expected Rental Yield</span>
@@ -267,7 +267,7 @@ export default function LocationDetailPage({ locationKey }) {
                 </div>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-[#E8DED2]">
+              <div className="mt-8 pt-6 border-t border-[#DAC1BF]">
                 <a
                   href="#advisory-contact"
                   className="btn-primary w-full inline-flex items-center justify-center gap-2"
@@ -281,15 +281,15 @@ export default function LocationDetailPage({ locationKey }) {
       </section>
 
       {/* ===================== CONNECTIVITY & INFRASTRUCTURE ===================== */}
-      <section className="py-16 sm:py-24 bg-[#F5F1EC] border-y border-[#E8DED2]">
+      <section className="py-16 sm:py-24 bg-[#FDF2E7] border-y border-[#DAC1BF]">
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
           <motion.div {...fadeUp} className="max-w-2xl mb-12 sm:mb-16">
             <div className="eyebrow-line mb-6">
-              <span className="text-[10px] tracking-[0.45em] uppercase text-[#737373]">
+              <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
                 Transit & Arteries
               </span>
             </div>
-            <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl text-[#1C1C1C] leading-[1.12]">
+            <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl text-[#201B15] leading-[1.12]">
               Connectivity &amp; Infrastructure Radar
             </h2>
             <p className="mt-4 text-[#555] text-base leading-relaxed">
@@ -305,17 +305,17 @@ export default function LocationDetailPage({ locationKey }) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6, delay: i * 0.1 }}
-                className="bg-white rounded-xl border border-[#E8DED2] p-7 sm:p-8 hover:border-copper transition-all shadow-xs"
+                className="bg-white rounded-xl border border-[#DAC1BF] p-7 sm:p-8 hover:border-copper transition-all shadow-xs"
               >
                 <div className="flex items-start gap-4">
                   <div className="w-10 h-10 rounded-full bg-copper/10 border border-copper/30 flex items-center justify-center shrink-0">
                     <Train className="w-5 h-5 text-copper" />
                   </div>
                   <div>
-                    <h3 className="font-serif-display text-xl text-[#1C1C1C] mb-2 font-medium">
+                    <h3 className="font-serif-display text-xl text-[#201B15] mb-2 font-medium">
                       {conn.title}
                     </h3>
-                    <p className="text-[#4A4A4A] text-sm leading-relaxed font-light">
+                    <p className="text-[#544341] text-sm leading-relaxed font-light">
                       {conn.desc}
                     </p>
                   </div>
@@ -332,17 +332,17 @@ export default function LocationDetailPage({ locationKey }) {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16">
             <div>
               <div className="eyebrow-line mb-6">
-                <span className="text-[10px] tracking-[0.45em] uppercase text-[#737373]">
+                <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
                   Curated Portfolio
                 </span>
               </div>
-              <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl text-[#1C1C1C] leading-[1.12]">
+              <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl text-[#201B15] leading-[1.12]">
                 Featured Residences in {locationData.name}
               </h2>
             </div>
             <Link
               to={`/properties?location=${encodeURIComponent(locationData.name)}`}
-              className="inline-flex items-center gap-2 text-xs tracking-[0.25em] uppercase text-copper hover:text-[#1C1C1C] font-semibold border-b border-copper/40 pb-1 transition-colors"
+              className="inline-flex items-center gap-2 text-xs tracking-[0.25em] uppercase text-copper hover:text-[#201B15] font-semibold border-b border-copper/40 pb-1 transition-colors"
             >
               Explore All {locationData.name} Properties <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -362,15 +362,15 @@ export default function LocationDetailPage({ locationKey }) {
       </section>
 
       {/* ===================== SOCIAL INFRASTRUCTURE ===================== */}
-      <section className="py-16 sm:py-24 bg-[#F5F1EC] border-y border-[#E8DED2]">
+      <section className="py-16 sm:py-24 bg-[#FDF2E7] border-y border-[#DAC1BF]">
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
           <motion.div {...fadeUp} className="max-w-2xl mb-12 sm:mb-16">
             <div className="eyebrow-line mb-6">
-              <span className="text-[10px] tracking-[0.45em] uppercase text-[#737373]">
+              <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
                 Social Fabric
               </span>
             </div>
-            <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl text-[#1C1C1C] leading-[1.12]">
+            <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl text-[#201B15] leading-[1.12]">
               Living in {locationData.name}
             </h2>
             <p className="mt-4 text-[#555] text-base leading-relaxed">
@@ -380,10 +380,10 @@ export default function LocationDetailPage({ locationKey }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {/* Healthcare */}
-            <div className="bg-white rounded-xl border border-[#E8DED2] p-7 shadow-xs">
+            <div className="bg-white rounded-xl border border-[#DAC1BF] p-7 shadow-xs">
               <div className="flex items-center gap-3 mb-4">
                 <Stethoscope className="w-5 h-5 text-copper" />
-                <h3 className="font-serif-display text-lg text-[#1C1C1C] font-semibold">Super-Specialty Care</h3>
+                <h3 className="font-serif-display text-lg text-[#201B15] font-semibold">Super-Specialty Care</h3>
               </div>
               <ul className="space-y-2.5 text-xs text-[#555]">
                 {locationData.socialInfrastructure.healthcare.map((item, idx) => (
@@ -396,10 +396,10 @@ export default function LocationDetailPage({ locationKey }) {
             </div>
 
             {/* Education */}
-            <div className="bg-white rounded-xl border border-[#E8DED2] p-7 shadow-xs">
+            <div className="bg-white rounded-xl border border-[#DAC1BF] p-7 shadow-xs">
               <div className="flex items-center gap-3 mb-4">
                 <GraduationCap className="w-5 h-5 text-copper" />
-                <h3 className="font-serif-display text-lg text-[#1C1C1C] font-semibold">Schools &amp; Campuses</h3>
+                <h3 className="font-serif-display text-lg text-[#201B15] font-semibold">Schools &amp; Campuses</h3>
               </div>
               <ul className="space-y-2.5 text-xs text-[#555]">
                 {locationData.socialInfrastructure.education.map((item, idx) => (
@@ -412,10 +412,10 @@ export default function LocationDetailPage({ locationKey }) {
             </div>
 
             {/* Hospitality */}
-            <div className="bg-white rounded-xl border border-[#E8DED2] p-7 shadow-xs">
+            <div className="bg-white rounded-xl border border-[#DAC1BF] p-7 shadow-xs">
               <div className="flex items-center gap-3 mb-4">
                 <Hotel className="w-5 h-5 text-copper" />
-                <h3 className="font-serif-display text-lg text-[#1C1C1C] font-semibold">Luxury Hotels &amp; Dining</h3>
+                <h3 className="font-serif-display text-lg text-[#201B15] font-semibold">Luxury Hotels &amp; Dining</h3>
               </div>
               <ul className="space-y-2.5 text-xs text-[#555]">
                 {locationData.socialInfrastructure.hospitality.map((item, idx) => (
@@ -428,10 +428,10 @@ export default function LocationDetailPage({ locationKey }) {
             </div>
 
             {/* Retail */}
-            <div className="bg-white rounded-xl border border-[#E8DED2] p-7 shadow-xs">
+            <div className="bg-white rounded-xl border border-[#DAC1BF] p-7 shadow-xs">
               <div className="flex items-center gap-3 mb-4">
                 <ShoppingBag className="w-5 h-5 text-copper" />
-                <h3 className="font-serif-display text-lg text-[#1C1C1C] font-semibold">Retail &amp; Leisure</h3>
+                <h3 className="font-serif-display text-lg text-[#201B15] font-semibold">Retail &amp; Leisure</h3>
               </div>
               <ul className="space-y-2.5 text-xs text-[#555]">
                 {locationData.socialInfrastructure.retail.map((item, idx) => (
@@ -449,7 +449,7 @@ export default function LocationDetailPage({ locationKey }) {
       {/* ===================== BUYER & INVESTOR GUIDE ===================== */}
       <section className="py-16 sm:py-24">
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <div className="bg-[#2A0E13] text-white p-8 sm:p-12 lg:p-16 border border-copper/30">
+          <div className="bg-[#2C0002] text-white p-8 sm:p-12 lg:p-16 border border-copper/30">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
               <div className="lg:col-span-7">
                 <div className="text-[10px] tracking-[0.4em] uppercase text-copper font-semibold mb-3">
@@ -501,15 +501,15 @@ export default function LocationDetailPage({ locationKey }) {
       </section>
 
       {/* ===================== FREQUENTLY ASKED QUESTIONS ===================== */}
-      <section className="py-16 sm:py-24 bg-[#F5F1EC] border-t border-[#E8DED2]">
+      <section className="py-16 sm:py-24 bg-[#FDF2E7] border-t border-[#DAC1BF]">
         <div className="max-w-[1000px] mx-auto px-6 sm:px-8">
           <motion.div {...fadeUp} className="text-center mb-12">
             <div className="eyebrow-line justify-center mb-4">
-              <span className="text-[10px] tracking-[0.45em] uppercase text-[#737373]">
+              <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
                 Knowledge &amp; Clarity
               </span>
             </div>
-            <h2 className="font-serif-display text-3xl sm:text-4xl text-[#1C1C1C]">
+            <h2 className="font-serif-display text-3xl sm:text-4xl text-[#201B15]">
               Frequently Asked Questions: {locationData.name}
             </h2>
             <p className="mt-3 text-[#555] text-sm">
@@ -523,14 +523,14 @@ export default function LocationDetailPage({ locationKey }) {
               return (
                 <div
                   key={idx}
-                  className="bg-white rounded-xl border border-[#E8DED2] overflow-hidden shadow-xs transition-colors"
+                  className="bg-white rounded-xl border border-[#DAC1BF] overflow-hidden shadow-xs transition-colors"
                 >
                   <button
                     onClick={() => setOpenFaq(isOpen ? -1 : idx)}
                     className="w-full flex items-center justify-between text-left p-5 sm:p-6 gap-4"
                     aria-expanded={isOpen}
                   >
-                    <span className="font-serif-display text-base sm:text-lg text-[#1C1C1C] font-medium">
+                    <span className="font-serif-display text-base sm:text-lg text-[#201B15] font-medium">
                       {faq.q}
                     </span>
                     <ChevronDown
@@ -548,7 +548,7 @@ export default function LocationDetailPage({ locationKey }) {
                         transition={{ duration: 0.3 }}
                         className="overflow-hidden"
                       >
-                        <div className="px-5 sm:px-6 pb-6 pt-1 text-sm text-[#444] leading-relaxed border-t border-[#F5F1EC]">
+                        <div className="px-5 sm:px-6 pb-6 pt-1 text-sm text-[#444] leading-relaxed border-t border-[#FDF2E7]">
                           {faq.a}
                         </div>
                       </motion.div>
@@ -562,10 +562,10 @@ export default function LocationDetailPage({ locationKey }) {
       </section>
 
       {/* ===================== CONTEXTUAL INTERNAL LINKS ===================== */}
-      <section className="py-12 bg-white border-t border-[#E8DED2]">
+      <section className="py-12 bg-white border-t border-[#DAC1BF]">
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <span className="text-[10px] tracking-[0.35em] uppercase text-[#737373] font-semibold">
+            <span className="text-[10px] tracking-[0.35em] uppercase text-[#544341] font-semibold">
               Related Guides &amp; Locality Hubs
             </span>
             <Link to="/properties" className="text-xs text-copper hover:underline font-medium">
@@ -577,7 +577,7 @@ export default function LocationDetailPage({ locationKey }) {
               <Link
                 key={i}
                 to={link.to}
-                className="p-3.5 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg hover:border-copper text-xs text-[#2A2A2A] hover:text-copper transition flex items-center justify-between group"
+                className="p-3.5 bg-[#FFF8F4] border border-[#DAC1BF] rounded-lg hover:border-copper text-xs text-[#201B15] hover:text-copper transition flex items-center justify-between group"
               >
                 <span className="truncate">{link.label}</span>
                 <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-1" />
@@ -588,14 +588,14 @@ export default function LocationDetailPage({ locationKey }) {
       </section>
 
       {/* ===================== ADVISORY CONTACT ANCHOR ===================== */}
-      <section id="advisory-contact" className="py-16 bg-[#F8F6F2] border-t border-[#E8DED2]">
+      <section id="advisory-contact" className="py-16 bg-[#FFF8F4] border-t border-[#DAC1BF]">
         <div className="max-w-[900px] mx-auto px-6 sm:px-8 text-center">
           <div className="eyebrow-line justify-center mb-4">
-            <span className="text-[10px] tracking-[0.45em] uppercase text-[#737373]">
+            <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
               Astittva Advisory
             </span>
           </div>
-          <h2 className="font-serif-display text-3xl sm:text-4xl text-[#1C1C1C] mb-4">
+          <h2 className="font-serif-display text-3xl sm:text-4xl text-[#201B15] mb-4">
             Connect with our {locationData.name} Area Specialist
           </h2>
           <p className="text-sm text-[#555] max-w-xl mx-auto mb-8">

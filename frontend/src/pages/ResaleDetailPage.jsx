@@ -101,9 +101,9 @@ export default function ResaleDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] pt-[120px] flex items-center justify-center">
+      <div className="min-h-screen bg-[#FFF8F4] pt-[120px] flex items-center justify-center">
         <div className="text-center">
-          <div className="w-8 h-8 border-2 border-[#B87333] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <div className="w-8 h-8 border-2 border-[#8A501C] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <span className="text-xs uppercase tracking-[0.25em] text-[#888]">
             Loading Resale Listing…
           </span>
@@ -114,9 +114,9 @@ export default function ResaleDetailPage() {
 
   if (!property) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] pt-[140px] px-4 text-center">
+      <div className="min-h-screen bg-[#FFF8F4] pt-[140px] px-4 text-center">
         <Seo title="Property Not Found | Astittva Marketing" noIndex={true} />
-        <h1 className="font-serif-display text-3xl text-[#1C1C1C] mb-3">
+        <h1 className="font-serif-display text-3xl text-[#201B15] mb-3">
           Property Not Found
         </h1>
         <p className="text-[#666] text-sm max-w-md mx-auto mb-6">
@@ -124,7 +124,7 @@ export default function ResaleDetailPage() {
         </p>
         <Link
           to="/resale"
-          className="inline-flex items-center gap-2 px-6 py-2.5 rounded bg-[#35050A] text-white text-xs uppercase tracking-wider font-semibold"
+          className="inline-flex items-center gap-2 px-6 py-2.5 rounded bg-[#4B0F0F] text-white text-xs uppercase tracking-wider font-semibold"
         >
           <ArrowLeft className="w-4 h-4" /> Browse Active Resale Homes
         </Link>
@@ -175,7 +175,7 @@ export default function ResaleDetailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#1C1C1C] pt-[90px] sm:pt-[105px] lg:pt-[115px]">
+    <div className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-[90px] sm:pt-[105px] lg:pt-[115px]">
       <Seo
         title={`${property.title} in ${property.locality || property.location || "Kolkata"} | Astittva Marketing`}
         description={`Explore ${property.title}, a verified ${property.bedrooms ? property.bedrooms + " BHK " : ""}${property.propertyType || "resale property"} in ${property.locality || property.location || "Kolkata"}, listed at ${formatPriceINR(property.price)} with title verification by Astittva Marketing.`}
@@ -186,14 +186,14 @@ export default function ResaleDetailPage() {
       />
 
       {/* Top Breadcrumb & Share Navigation */}
-      <div className="bg-white border-b border-[#E8DED2]">
+      <div className="bg-white border-b border-[#DAC1BF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs text-[#666] truncate font-sans">
-            <Link to="/" className="hover:text-[#B87333] transition-colors">Home</Link>
+            <Link to="/" className="hover:text-[#8A501C] transition-colors">Home</Link>
             <span>/</span>
-            <Link to="/resale" className="hover:text-[#B87333] transition-colors">Resale</Link>
+            <Link to="/resale" className="hover:text-[#8A501C] transition-colors">Resale</Link>
             <span>/</span>
-            <span className="text-[#1C1C1C] font-medium truncate max-w-[200px] sm:max-w-[400px]">
+            <span className="text-[#201B15] font-medium truncate max-w-[200px] sm:max-w-[400px]">
               {property.title}
             </span>
           </div>
@@ -221,7 +221,7 @@ export default function ResaleDetailPage() {
             {/* Title & Key Header */}
             <div>
               <div className="flex flex-wrap items-center gap-2.5 mb-3">
-                <span className="px-3 py-1 rounded-full text-[11px] font-semibold tracking-wider uppercase bg-[#B87333]/15 text-[#B87333] border border-[#B87333]/30">
+                <span className="px-3 py-1 rounded-full text-[11px] font-semibold tracking-wider uppercase bg-[#8A501C]/15 text-[#8A501C] border border-[#8A501C]/30">
                   Verified Resale
                 </span>
                 <span className="px-3 py-1 rounded-full text-[11px] font-semibold tracking-wider uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -237,12 +237,12 @@ export default function ResaleDetailPage() {
                 </span>
               </div>
 
-              <h1 className="font-serif-display text-2xl sm:text-4xl text-[#1C1C1C] leading-tight mb-3">
+              <h1 className="font-serif-display text-2xl sm:text-4xl text-[#201B15] leading-tight mb-3">
                 {property.title}
               </h1>
 
-              <div className="flex items-center gap-2 text-sm text-[#5F5F5F]">
-                <MapPin className="w-4 h-4 text-[#B87333] shrink-0" />
+              <div className="flex items-center gap-2 text-sm text-[#544341]">
+                <MapPin className="w-4 h-4 text-[#8A501C] shrink-0" />
                 <span>
                   {[property.locality, property.location, property.city].filter(Boolean).join(", ") || "Kolkata"}
                   {property.pincode ? ` - ${property.pincode}` : ""}
@@ -251,7 +251,7 @@ export default function ResaleDetailPage() {
             </div>
 
             {/* Gallery Component */}
-            <div className="bg-white rounded-xl border border-[#E8DED2] p-3 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-xl border border-[#DAC1BF] p-3 shadow-sm overflow-hidden">
               <div className="relative aspect-[16/10] bg-[#1a1a1a] rounded-lg overflow-hidden flex items-center justify-center">
                 <SafeImage
                   priority={true}
@@ -273,7 +273,7 @@ export default function ResaleDetailPage() {
                       type="button"
                       onClick={() => setSelectedImg(img)}
                       className={`relative w-20 h-14 rounded-md overflow-hidden shrink-0 border-2 transition-all ${
-                        selectedImg === img ? "border-[#B87333] shadow-md scale-[1.02]" : "border-transparent opacity-70 hover:opacity-100"
+                        selectedImg === img ? "border-[#8A501C] shadow-md scale-[1.02]" : "border-transparent opacity-70 hover:opacity-100"
                       }`}
                     >
                       <SafeImage
@@ -291,8 +291,8 @@ export default function ResaleDetailPage() {
             </div>
 
             {/* Key Specification Matrix */}
-            <div className="bg-white rounded-xl border border-[#E8DED2] p-6 shadow-sm">
-              <h2 className="font-serif-display text-xl text-[#1C1C1C] mb-5 pb-3 border-b border-[#E8DED2]">
+            <div className="bg-white rounded-xl border border-[#DAC1BF] p-6 shadow-sm">
+              <h2 className="font-serif-display text-xl text-[#201B15] mb-5 pb-3 border-b border-[#DAC1BF]">
                 Property Overview
               </h2>
 
@@ -301,7 +301,7 @@ export default function ResaleDetailPage() {
                   <span className="text-[11px] uppercase tracking-wider text-[#888] block mb-1">
                     Super Built-up Area
                   </span>
-                  <span className="font-semibold text-sm sm:text-base text-[#1C1C1C]">
+                  <span className="font-semibold text-sm sm:text-base text-[#201B15]">
                     {property.area ? `${property.area} ${property.areaUnit || "sq.ft."}` : "Contact for Area"}
                   </span>
                 </div>
@@ -310,7 +310,7 @@ export default function ResaleDetailPage() {
                   <span className="text-[11px] uppercase tracking-wider text-[#888] block mb-1">
                     Configuration
                   </span>
-                  <span className="font-semibold text-sm sm:text-base text-[#1C1C1C]">
+                  <span className="font-semibold text-sm sm:text-base text-[#201B15]">
                     {property.bedrooms ? `${property.bedrooms} BHK` : "Spacious"}
                   </span>
                 </div>
@@ -319,7 +319,7 @@ export default function ResaleDetailPage() {
                   <span className="text-[11px] uppercase tracking-wider text-[#888] block mb-1">
                     Floor Level
                   </span>
-                  <span className="font-semibold text-sm sm:text-base text-[#1C1C1C]">
+                  <span className="font-semibold text-sm sm:text-base text-[#201B15]">
                     {property.floor ? `${property.floor}${property.totalFloors ? ` of ${property.totalFloors}` : ""}` : "Multiple"}
                   </span>
                 </div>
@@ -328,7 +328,7 @@ export default function ResaleDetailPage() {
                   <span className="text-[11px] uppercase tracking-wider text-[#888] block mb-1">
                     Furnishing Status
                   </span>
-                  <span className="font-semibold text-sm sm:text-base text-[#1C1C1C]">
+                  <span className="font-semibold text-sm sm:text-base text-[#201B15]">
                     {property.furnishingStatus || "Unfurnished"}
                   </span>
                 </div>
@@ -337,7 +337,7 @@ export default function ResaleDetailPage() {
                   <span className="text-[11px] uppercase tracking-wider text-[#888] block mb-1">
                     Bathrooms
                   </span>
-                  <span className="font-semibold text-sm sm:text-base text-[#1C1C1C]">
+                  <span className="font-semibold text-sm sm:text-base text-[#201B15]">
                     {property.bathrooms ? `${property.bathrooms} Baths` : "—"}
                   </span>
                 </div>
@@ -346,7 +346,7 @@ export default function ResaleDetailPage() {
                   <span className="text-[11px] uppercase tracking-wider text-[#888] block mb-1">
                     Balconies
                   </span>
-                  <span className="font-semibold text-sm sm:text-base text-[#1C1C1C]">
+                  <span className="font-semibold text-sm sm:text-base text-[#201B15]">
                     {property.balconies ? `${property.balconies} Balcony` : "—"}
                   </span>
                 </div>
@@ -355,7 +355,7 @@ export default function ResaleDetailPage() {
                   <span className="text-[11px] uppercase tracking-wider text-[#888] block mb-1">
                     Reserved Parking
                   </span>
-                  <span className="font-semibold text-sm sm:text-base text-[#1C1C1C]">
+                  <span className="font-semibold text-sm sm:text-base text-[#201B15]">
                     {property.parking || "None"}
                   </span>
                 </div>
@@ -364,7 +364,7 @@ export default function ResaleDetailPage() {
                   <span className="text-[11px] uppercase tracking-wider text-[#888] block mb-1">
                     Age of Property
                   </span>
-                  <span className="font-semibold text-sm sm:text-base text-[#1C1C1C]">
+                  <span className="font-semibold text-sm sm:text-base text-[#201B15]">
                     {property.ageOfProperty || "Recently Handed"}
                   </span>
                 </div>
@@ -373,11 +373,11 @@ export default function ResaleDetailPage() {
 
             {/* Description */}
             {property.description && (
-              <div className="bg-white rounded-xl border border-[#E8DED2] p-6 sm:p-8 shadow-sm">
-                <h2 className="font-serif-display text-xl text-[#1C1C1C] mb-4 pb-3 border-b border-[#E8DED2]">
+              <div className="bg-white rounded-xl border border-[#DAC1BF] p-6 sm:p-8 shadow-sm">
+                <h2 className="font-serif-display text-xl text-[#201B15] mb-4 pb-3 border-b border-[#DAC1BF]">
                   About This Resale Property
                 </h2>
-                <div className="text-[14px] sm:text-[15px] leading-relaxed text-[#4A4A4A] whitespace-pre-line font-light">
+                <div className="text-[14px] sm:text-[15px] leading-relaxed text-[#544341] whitespace-pre-line font-light">
                   {property.description}
                 </div>
               </div>
@@ -385,17 +385,17 @@ export default function ResaleDetailPage() {
 
             {/* Amenities Grid */}
             {Array.isArray(property.amenities) && property.amenities.length > 0 && (
-              <div className="bg-white rounded-xl border border-[#E8DED2] p-6 sm:p-8 shadow-sm">
-                <h2 className="font-serif-display text-xl text-[#1C1C1C] mb-4 pb-3 border-b border-[#E8DED2]">
+              <div className="bg-white rounded-xl border border-[#DAC1BF] p-6 sm:p-8 shadow-sm">
+                <h2 className="font-serif-display text-xl text-[#201B15] mb-4 pb-3 border-b border-[#DAC1BF]">
                   Amenities &amp; Lifestyle Features
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {property.amenities.map((amenity, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center gap-2 p-2.5 rounded-lg bg-[#FAF8F5] border border-[#E8DED2] text-xs text-[#2A2A2A] font-medium"
+                      className="flex items-center gap-2 p-2.5 rounded-lg bg-[#FFF8F4] border border-[#DAC1BF] text-xs text-[#201B15] font-medium"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-[#B87333] shrink-0" />
+                      <Sparkles className="w-3.5 h-3.5 text-[#8A501C] shrink-0" />
                       <span>{amenity}</span>
                     </div>
                   ))}
@@ -404,16 +404,16 @@ export default function ResaleDetailPage() {
             )}
 
             {/* Astittva Trust & Title Clearance Pillar */}
-            <div className="bg-gradient-to-br from-[#2D0407] to-[#1E0205] text-white rounded-xl p-6 sm:p-8 shadow-md">
+            <div className="bg-gradient-to-br from-[#4B0F0F] to-[#2C0002] text-white rounded-xl p-6 sm:p-8 shadow-md">
               <div className="flex items-start gap-4">
-                <div className="p-3 rounded-lg bg-[#B87333]/20 border border-[#B87333]/40 text-[#D2A15D] shrink-0">
+                <div className="p-3 rounded-lg bg-[#8A501C]/20 border border-[#8A501C]/40 text-[#C9854C] shrink-0">
                   <ShieldCheck className="w-7 h-7" />
                 </div>
                 <div>
-                  <h3 className="font-serif-display text-xl text-[#F5ECE5] mb-1.5">
+                  <h3 className="font-serif-display text-xl text-[#FDF2E7] mb-1.5">
                     Astittva Institutional Due-Diligence
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#D8CCC4] leading-relaxed font-light">
+                  <p className="text-xs sm:text-sm text-[#DAC1BF] leading-relaxed font-light">
                     This secondary market residence is legally vetted by Astittva’s legal advisory. We ensure complete title verification, encumbrance check, clear chain of ownership deeds, and seamless society NOC transfers.
                   </p>
                 </div>
@@ -423,13 +423,13 @@ export default function ResaleDetailPage() {
 
           {/* Sticky Right Sidebar: Pricing & Enquiry Lead Form */}
           <div className="lg:col-span-4 lg:sticky lg:top-[125px] space-y-6">
-            <div className="bg-white rounded-xl border border-[#E8DED2] p-6 sm:p-7 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+            <div className="bg-white rounded-xl border border-[#DAC1BF] p-6 sm:p-7 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
               {/* Pricing Box */}
-              <div className="pb-5 mb-6 border-b border-[#E8DED2]">
+              <div className="pb-5 mb-6 border-b border-[#DAC1BF]">
                 <span className="text-[11px] font-sans font-semibold uppercase tracking-widest text-[#888] block mb-1">
                   Resale Asking Price
                 </span>
-                <div className="font-serif-display text-3xl sm:text-4xl text-[#1C1C1C] font-semibold text-[#B87333]">
+                <div className="font-serif-display text-3xl sm:text-4xl text-[#201B15] font-semibold text-[#8A501C]">
                   {formatPriceINR(property.price)}
                 </div>
                 {property.pricePerSqFt ? (
@@ -441,7 +441,7 @@ export default function ResaleDetailPage() {
 
               {/* Lead Form */}
               <div>
-                <h3 className="font-serif-display text-xl text-[#1C1C1C] mb-1.5">
+                <h3 className="font-serif-display text-xl text-[#201B15] mb-1.5">
                   Enquire About This Property
                 </h3>
                 <p className="text-xs text-[#666] mb-5">
@@ -463,7 +463,7 @@ export default function ResaleDetailPage() {
                         setSubmitted(false);
                         setForm({ name: "", phone: "", email: "", message: "" });
                       }}
-                      className="text-xs font-semibold uppercase tracking-wider text-[#B87333] hover:underline"
+                      className="text-xs font-semibold uppercase tracking-wider text-[#8A501C] hover:underline"
                     >
                       Send Another Message
                     </button>
@@ -486,7 +486,7 @@ export default function ResaleDetailPage() {
                         placeholder="e.g. Anirban Roy"
                         value={form.name}
                         onChange={(e) => setForm({ ...form, name: e.target.value })}
-                        className="w-full h-11 px-3 bg-[#FAF8F5] border border-[#E8DED2] rounded text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                        className="w-full h-11 px-3 bg-[#FFF8F4] border border-[#DAC1BF] rounded text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C]"
                       />
                     </div>
 
@@ -500,7 +500,7 @@ export default function ResaleDetailPage() {
                         placeholder="e.g. +91 98300 00000"
                         value={form.phone}
                         onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                        className="w-full h-11 px-3 bg-[#FAF8F5] border border-[#E8DED2] rounded text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                        className="w-full h-11 px-3 bg-[#FFF8F4] border border-[#DAC1BF] rounded text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C]"
                       />
                     </div>
 
@@ -513,7 +513,7 @@ export default function ResaleDetailPage() {
                         placeholder="e.g. anirban@example.com"
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
-                        className="w-full h-11 px-3 bg-[#FAF8F5] border border-[#E8DED2] rounded text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                        className="w-full h-11 px-3 bg-[#FFF8F4] border border-[#DAC1BF] rounded text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C]"
                       />
                     </div>
 
@@ -526,7 +526,7 @@ export default function ResaleDetailPage() {
                         placeholder="I would like to schedule a site visit or know more details..."
                         value={form.message}
                         onChange={(e) => setForm({ ...form, message: e.target.value })}
-                        className="w-full p-3 bg-[#FAF8F5] border border-[#E8DED2] rounded text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333]"
+                        className="w-full p-3 bg-[#FFF8F4] border border-[#DAC1BF] rounded text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C]"
                       />
                     </div>
 
@@ -535,7 +535,7 @@ export default function ResaleDetailPage() {
                       disabled={submitting}
                       className="w-full h-11 font-sans text-xs font-semibold uppercase tracking-widest text-white rounded transition-all shadow-md flex items-center justify-center gap-2"
                       style={{
-                        background: "linear-gradient(135deg, #B77B3E 0%, #D2A15D 100%)",
+                        background: "linear-gradient(135deg, #8A501C 0%, #C9854C 100%)",
                       }}
                     >
                       {submitting ? "Sending Request…" : "Schedule Private Inspection"}
@@ -545,11 +545,11 @@ export default function ResaleDetailPage() {
               </div>
 
               {/* Direct Call / Contact Bar */}
-              <div className="pt-6 mt-6 border-t border-[#E8DED2] flex items-center justify-between text-xs">
+              <div className="pt-6 mt-6 border-t border-[#DAC1BF] flex items-center justify-between text-xs">
                 <span className="text-[#777]">Direct Resale Desk:</span>
                 <a
                   href={`tel:${PHONE_DISPLAY}`}
-                  className="font-medium text-[#B87333] hover:underline flex items-center gap-1"
+                  className="font-medium text-[#8A501C] hover:underline flex items-center gap-1"
                 >
                   <Phone className="w-3.5 h-3.5" />
                   <span>{PHONE_DISPLAY}</span>

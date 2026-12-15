@@ -68,7 +68,7 @@ export default function BlogDetailPage() {
     return (
       <div
         data-testid="blog-detail-loading"
-        className="pt-40 text-center text-[#5F5F5F] tracking-[0.3em] uppercase text-xs"
+        className="pt-40 text-center text-[#544341] tracking-[0.3em] uppercase text-xs"
       >
         Loading…
       </div>
@@ -82,10 +82,10 @@ export default function BlogDetailPage() {
         className="pt-40 max-w-3xl mx-auto px-6 text-center"
       >
         <Seo title="Story Not Found | Astittva Marketing" noIndex={true} />
-        <h2 className="font-serif-display text-3xl text-[#1C1C1C] mb-4">
+        <h2 className="font-serif-display text-3xl text-[#201B15] mb-4">
           Story not found
         </h2>
-        <p className="text-[#5F5F5F] font-light mb-8">
+        <p className="text-[#544341] font-light mb-8">
           The story you are looking for may have been moved or unpublished.
         </p>
         <Link to="/blogs" className="btn-outline">
@@ -151,7 +151,7 @@ export default function BlogDetailPage() {
   ];
 
   return (
-    <div data-testid="blog-detail-page" className="relative text-[#1C1C1C]">
+    <div data-testid="blog-detail-page" className="relative text-[#201B15]">
       <Seo
         title={formattedBlogTitle}
         description={seoDesc}
@@ -173,7 +173,7 @@ export default function BlogDetailPage() {
             transition={{ duration: 0.7 }}
           >
             {/* Breadcrumb Navigation */}
-            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#737373] mb-6 font-sans">
+            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#544341] mb-6 font-sans">
               <Link to="/" className="hover:text-copper transition-colors">Home</Link>
               <span>/</span>
               <Link to="/blogs" className="hover:text-copper transition-colors">The Journal</Link>
@@ -185,7 +185,7 @@ export default function BlogDetailPage() {
               <Link
                 to="/blogs"
                 data-testid="back-to-blogs"
-                className="inline-flex items-center gap-2 text-[10px] tracking-[0.35em] uppercase text-[#737373] hover:text-copper transition"
+                className="inline-flex items-center gap-2 text-[10px] tracking-[0.35em] uppercase text-[#544341] hover:text-copper transition"
               >
                 <ArrowLeft className="w-3 h-3" strokeWidth={1.4} /> The Journal
               </Link>
@@ -204,7 +204,7 @@ export default function BlogDetailPage() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-[10px] tracking-[0.3em] uppercase text-[#737373] mb-5">
+            <div className="flex flex-wrap items-center gap-3 text-[10px] tracking-[0.3em] uppercase text-[#544341] mb-5">
               <span className="flex items-center gap-1.5 text-copper">
                 <Calendar className="w-3 h-3" strokeWidth={1.4} />
                 {formatDate(blog.publish_date || blog.created_at)}
@@ -241,7 +241,7 @@ export default function BlogDetailPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.15 }}
-              className="featured-image-container blog-featured-image-container relative bg-[#F1E9DF] rounded-xl border border-[#E8DED2]"
+              className="featured-image-container blog-featured-image-container relative bg-[#FDF2E7] rounded-xl border border-[#DAC1BF]"
               data-testid="blog-hero-image"
             >
               <SafeImage
@@ -272,9 +272,9 @@ export default function BlogDetailPage() {
           />
 
           {/* Contextual Locality & Investment Linking */}
-          <div className="mt-12 p-6 rounded-[8px] bg-white border border-[#E8DED2] text-[#1C1C1C]">
+          <div className="mt-12 p-6 rounded-[8px] bg-white border border-[#DAC1BF] text-[#201B15]">
             <h3 className="font-serif text-lg font-bold mb-2">Explore Kolkata's Key Real Estate Corridors</h3>
-            <p className="text-sm text-[#5F5F5F] mb-4">
+            <p className="text-sm text-[#544341] mb-4">
               Planning to buy or invest? Explore our comprehensive locality intelligence guides, price benchmarks, and verified developments across Kolkata:
             </p>
             <div className="flex flex-wrap gap-3">
@@ -289,10 +289,10 @@ export default function BlogDetailPage() {
             </div>
           </div>
 
-          <div className="mt-16 pt-10 border-t border-[#E8DED2] flex flex-wrap items-center justify-between gap-4">
+          <div className="mt-16 pt-10 border-t border-[#DAC1BF] flex flex-wrap items-center justify-between gap-4">
             <Link
               to="/blogs"
-              className="inline-flex items-center gap-2 text-[10px] tracking-[0.3em] uppercase text-[#5F5F5F] hover:text-copper transition"
+              className="inline-flex items-center gap-2 text-[10px] tracking-[0.3em] uppercase text-[#544341] hover:text-copper transition"
             >
               <ArrowLeft className="w-3 h-3" strokeWidth={1.4} /> Back to the Journal
             </Link>
@@ -319,8 +319,8 @@ export default function BlogDetailPage() {
             </div>
           </div>
 
-          <footer className="mt-10 pt-6 border-t border-[#E8DED2]">
-            <p className="text-xs text-[#5F5F5F] text-center">
+          <footer className="mt-10 pt-6 border-t border-[#DAC1BF]">
+            <p className="text-xs text-[#544341] text-center">
               Estimates for guidance only. Confirm with a registered professional.
             </p>
           </footer>

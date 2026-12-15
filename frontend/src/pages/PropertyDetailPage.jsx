@@ -200,12 +200,12 @@ export default function PropertyDetailPage() {
     }
   };
 
-  if (loading) return <div className="pt-40 text-center text-[#5F5F5F] tracking-[0.3em] uppercase">Loading...</div>;
+  if (loading) return <div className="pt-40 text-center text-[#544341] tracking-[0.3em] uppercase">Loading...</div>;
   if (!property) {
     return (
       <div className="pt-40 max-w-3xl mx-auto px-6 text-center">
         <Seo title="Property Not Found | Astittva Marketing" noIndex={true} />
-        <h2 className="font-display text-3xl text-[#1C1C1C] mb-4">Property not found</h2>
+        <h2 className="font-display text-3xl text-[#201B15] mb-4">Property not found</h2>
         <Link to="/properties" className="btn-outline mt-4">Back to Properties</Link>
       </div>
     );
@@ -236,7 +236,7 @@ export default function PropertyDetailPage() {
       <PropertySeo property={property} id={canonicalSlug} />
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         {/* Breadcrumb Navigation */}
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#5F5F5F] mb-6">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#544341] mb-6">
           <Link to="/" className="hover:text-copper transition-colors">Home</Link>
           <span>/</span>
           <Link to="/properties" className="hover:text-copper transition-colors">Properties</Link>
@@ -274,7 +274,7 @@ export default function PropertyDetailPage() {
 
         {/* Gallery */}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }} className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-12">
-          <div className={`${images.length > 1 ? "lg:col-span-9" : "lg:col-span-12"} aspect-[16/10] overflow-hidden bg-white border border-[#E8DED2] rounded-xl shadow-xs`}>
+          <div className={`${images.length > 1 ? "lg:col-span-9" : "lg:col-span-12"} aspect-[16/10] overflow-hidden bg-white border border-[#DAC1BF] rounded-xl shadow-xs`}>
             {images.length > 0 && images[activeImg] ? (
               <SafeImage
                 priority={true}
@@ -287,9 +287,9 @@ export default function PropertyDetailPage() {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center text-[#8C827A] p-8 text-center bg-[#FAF8F5]">
+              <div className="w-full h-full flex flex-col items-center justify-center text-[#544341] p-8 text-center bg-[#FFF8F4]">
                 <span className="font-display text-lg tracking-widest uppercase text-copper/70 mb-2">No Image Available</span>
-                <span className="text-xs text-[#8C827A]">Images will be updated shortly</span>
+                <span className="text-xs text-[#544341]">Images will be updated shortly</span>
               </div>
             )}
           </div>
@@ -299,7 +299,7 @@ export default function PropertyDetailPage() {
                 <button
                   key={i}
                   onClick={() => setActiveImg(i)}
-                  className={`relative aspect-[4/3] lg:aspect-auto lg:flex-1 lg:min-h-0 overflow-hidden rounded-lg border ${activeImg === i ? "border-[#B87333] ring-2 ring-[#B87333]/25" : "border-[#E8DED2]"} transition-all bg-[#FAF8F5]`}
+                  className={`relative aspect-[4/3] lg:aspect-auto lg:flex-1 lg:min-h-0 overflow-hidden rounded-lg border ${activeImg === i ? "border-[#8A501C] ring-2 ring-[#8A501C]/25" : "border-[#DAC1BF]"} transition-all bg-[#FFF8F4]`}
                 >
                   <SafeImage
                     src={img}
@@ -320,8 +320,8 @@ export default function PropertyDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
           <div className="lg:col-span-2">
             <div className="overline mb-3">{property.property_category || property.property_type}</div>
-            <h1 className="font-serif-display font-medium text-4xl sm:text-5xl text-[#1C1C1C]">{property.project_name}</h1>
-            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[#5F5F5F] text-sm">
+            <h1 className="font-serif-display font-medium text-4xl sm:text-5xl text-[#201B15]">{property.project_name}</h1>
+            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[#544341] text-sm">
               <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-copper" /> {property.location}, {property.city}</span>
               {property.builder && <span className="flex items-center gap-2"><Building2 className="w-4 h-4 text-copper" /> {property.builder}</span>}
               {property.rera_number && <span className="flex items-center gap-2"><BadgeCheck className="w-4 h-4 text-copper" /> RERA: {property.rera_number}</span>}
@@ -336,7 +336,7 @@ export default function PropertyDetailPage() {
             </div>
             <div className="copper-divider mt-8 mb-8" />
 
-            <p className="text-[#4A4A4A] leading-relaxed font-light whitespace-pre-line text-base">{property.description}</p>
+            <p className="text-[#544341] leading-relaxed font-light whitespace-pre-line text-base">{property.description}</p>
 
             <div className="mt-12 grid grid-cols-2 sm:grid-cols-3 gap-3">
               {[
@@ -347,9 +347,9 @@ export default function PropertyDetailPage() {
                 ["Possession", property.possession_date || "—"],
                 ["Starting Price", property.price_label || (property.starting_price ? `₹${property.starting_price}` : "On request")],
               ].map(([k, v]) => (
-                <div key={k} className="bg-white border border-[#E8DED2] rounded-xl p-5 shadow-2xs">
-                  <div className="text-[10px] text-[#737373] tracking-[0.25em] uppercase mb-2">{k}</div>
-                  <div className="text-[#1C1C1C] font-serif-display text-base font-medium">{v}</div>
+                <div key={k} className="bg-white border border-[#DAC1BF] rounded-xl p-5 shadow-2xs">
+                  <div className="text-[10px] text-[#544341] tracking-[0.25em] uppercase mb-2">{k}</div>
+                  <div className="text-[#201B15] font-serif-display text-base font-medium">{v}</div>
                 </div>
               ))}
             </div>
@@ -359,7 +359,7 @@ export default function PropertyDetailPage() {
                 <h2 className="overline mb-5">Amenities</h2>
                 <div className="flex flex-wrap gap-2">
                   {property.amenities.map((a) => (
-                    <span key={a} className="border border-[#E8DED2] bg-white text-[#1C1C1C] text-xs px-4 py-2 tracking-wider rounded-lg shadow-2xs font-medium">{a}</span>
+                    <span key={a} className="border border-[#DAC1BF] bg-white text-[#201B15] text-xs px-4 py-2 tracking-wider rounded-lg shadow-2xs font-medium">{a}</span>
                   ))}
                 </div>
               </div>
@@ -385,29 +385,29 @@ export default function PropertyDetailPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Link
                   to="/calculators/home-loan-emi"
-                  className="p-5 border border-[#E8DED2] bg-white rounded-xl hover:border-[#D4A359] hover:shadow-xs transition-all group"
+                  className="p-5 border border-[#DAC1BF] bg-white rounded-xl hover:border-[#C9854C] hover:shadow-xs transition-all group"
                 >
                   <div className="text-copper text-xs tracking-widest uppercase font-medium mb-1 group-hover:text-rose-gold">
                     Home Loan EMI Calculator &rarr;
                   </div>
-                  <p className="text-[#5F5F5F] text-xs font-light">
+                  <p className="text-[#544341] text-xs font-light">
                     Calculate monthly EMI, interest, and repayment schedule for {property.project_name}.
                   </p>
                 </Link>
                 <Link
                   to="/calculators/stamp-duty-registration"
-                  className="p-5 border border-[#E8DED2] bg-white rounded-xl hover:border-[#D4A359] hover:shadow-xs transition-all group"
+                  className="p-5 border border-[#DAC1BF] bg-white rounded-xl hover:border-[#C9854C] hover:shadow-xs transition-all group"
                 >
                   <div className="text-copper text-xs tracking-widest uppercase font-medium mb-1 group-hover:text-rose-gold">
                     West Bengal Stamp Duty Calculator &rarr;
                   </div>
-                  <p className="text-[#5F5F5F] text-xs font-light">
+                  <p className="text-[#544341] text-xs font-light">
                     Estimate registration fees and West Bengal stamp duty costs.
                   </p>
                 </Link>
               </div>
               {property.location && (
-                <div className="mt-4 text-xs text-[#5F5F5F]">
+                <div className="mt-4 text-xs text-[#544341]">
                   <span>Looking for other projects nearby? </span>
                   <Link
                     to={`/properties?location=${encodeURIComponent(property.location)}`}
@@ -422,10 +422,10 @@ export default function PropertyDetailPage() {
 
           {/* Enquiry */}
           <aside className="lg:col-span-1">
-            <div className="sticky top-28 bg-white rounded-2xl border border-[#E8DED2] p-8 shadow-xs">
-              <div className="text-[10px] tracking-[0.3em] uppercase text-[#B87333] font-semibold mb-3">Enquire</div>
-              <h3 className="font-serif-display text-2xl text-[#1C1C1C] mb-2 font-medium">Request Details</h3>
-              <p className="text-[#737373] text-sm mb-6 font-light">A senior advisor will share the brochure, pricing & site visit slots.</p>
+            <div className="sticky top-28 bg-white rounded-2xl border border-[#DAC1BF] p-8 shadow-xs">
+              <div className="text-[10px] tracking-[0.3em] uppercase text-[#8A501C] font-semibold mb-3">Enquire</div>
+              <h3 className="font-serif-display text-2xl text-[#201B15] mb-2 font-medium">Request Details</h3>
+              <p className="text-[#544341] text-sm mb-6 font-light">A senior advisor will share the brochure, pricing & site visit slots.</p>
               <form onSubmit={submit} className="space-y-4" data-testid="property-enquiry-form">
                 <input required id="detail-name" name="name" aria-label="Your full name" placeholder="Name" data-testid="enquiry-name" className="input-consultation" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} />
                 <input required type="tel" id="detail-phone" name="phone" aria-label="Your phone number" placeholder="Phone" data-testid="enquiry-phone" className="input-consultation" value={form.phone} onChange={(e) => setForm({...form, phone: e.target.value})} />
@@ -469,12 +469,12 @@ export default function PropertyDetailPage() {
             </div>
 
             {/* Financial Planning & Corridor Cross-Linking Widget */}
-            <div className="bg-white rounded-2xl border border-[#E8DED2] p-6 mt-6 space-y-4 shadow-xs">
-              <div className="text-[10px] tracking-[0.25em] uppercase text-[#B87333] font-semibold">
+            <div className="bg-white rounded-2xl border border-[#DAC1BF] p-6 mt-6 space-y-4 shadow-xs">
+              <div className="text-[10px] tracking-[0.25em] uppercase text-[#8A501C] font-semibold">
                 Buyer Resources &amp; Advisory
               </div>
-              <h4 className="font-serif-display text-xl text-[#1C1C1C] font-medium">Financial Planning Tools</h4>
-              <p className="text-xs text-[#5F5F5F] leading-relaxed font-light">
+              <h4 className="font-serif-display text-xl text-[#201B15] font-medium">Financial Planning Tools</h4>
+              <p className="text-xs text-[#544341] leading-relaxed font-light">
                 Plan your acquisition of {property.project_name} with verified calculators and regional market intelligence:
               </p>
               <ul className="space-y-2 text-xs">

@@ -1,82 +1,10 @@
-import { Link, useLocation } from "react-router-dom";
-import { Mail, Phone, MapPin, Instagram, Linkedin, Facebook, ArrowRight, MessageCircle, ShieldCheck, Users, MessageSquareQuote } from "lucide-react";
-import { whatsappLink, PHONE_DISPLAY, EMAIL, LOGO_URL, BRAND_NAME, SOCIAL_LINKS, openSocialLink, RERA_REGISTRATION } from "@/lib/site";
+import { Link } from "react-router-dom";
+import { Mail, Phone, MapPin, Instagram, Linkedin, Facebook } from "lucide-react";
+import { PHONE_DISPLAY, EMAIL, LOGO_URL, BRAND_NAME, SOCIAL_LINKS, openSocialLink, RERA_REGISTRATION } from "@/lib/site";
 
 export default function Footer() {
-  const { pathname } = useLocation();
-  const isCareerPage = pathname.startsWith("/career");
-
   return (
     <footer data-testid="site-footer" className="relative">
-      {/* ──────────────────────────────────────────────────────────────
-       *  LUXURY CONCIERGE CTA — ivory/champagne, Four Seasons-grade
-       *  Anchored by a serif headline, supporting trust pillars, dual CTA.
-       * ────────────────────────────────────────────────────────────── */}
-      {!isCareerPage && (
-      <section data-testid="footer-cta" className="relative overflow-hidden bg-[#FDF2E7] border-t border-[#DAC1BF]">
-        {/* Champagne radial halo */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "radial-gradient(ellipse 70% 50% at 50% 0%, rgba(182,141,64,0.10) 0%, transparent 65%)," +
-              "radial-gradient(ellipse 40% 30% at 15% 100%, rgba(106,30,45,0.06) 0%, transparent 55%)",
-          }}
-        />
-        {/* Hairline divider top */}
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#B68D40]/35 to-transparent" />
-
-        <div className="relative max-w-[1240px] mx-auto px-6 sm:px-10 lg:px-16 py-20 sm:py-28 text-center">
-          <div className="section-eyebrow justify-center mb-6">Astittva Concierge</div>
-          <h2 className="display-headline text-[#1C1C1C] text-[2.25rem] sm:text-[3.5rem] lg:text-[4.5rem] leading-[1.02] max-w-3xl mx-auto">
-            Speak with an
-            <span className="block mt-1.5"><span className="italic" style={{ color: "#B68D40" }}>Astittva Marketing</span> advisor.</span>
-          </h2>
-
-          {/* Trust pillars */}
-          <div className="mt-8 sm:mt-10 flex flex-wrap justify-center items-center gap-x-6 gap-y-3 text-[#2A2A2A]">
-            {[
-              { icon: ShieldCheck, label: "Verified projects" },
-              { icon: MessageSquareQuote, label: "Trusted advice" },
-              { icon: Users, label: "End-to-end guidance" },
-            ].map(({ icon: Icon, label }, i) => (
-              <span key={i} className="inline-flex items-center gap-2 text-[11px] sm:text-sm font-medium tracking-wide">
-                <Icon className="w-4 h-4 text-[#B68D40]" strokeWidth={1.6} />
-                {label}
-              </span>
-            ))}
-          </div>
-
-          <p className="mt-7 text-[#3A3A3A] text-base sm:text-lg leading-[1.7] font-normal max-w-2xl mx-auto">
-            Book your consultation today. Most conversations begin within 30 minutes — by phone, WhatsApp or at our New Town office.
-          </p>
-
-          {/* Dual luxury CTA */}
-          <div className="mt-10 sm:mt-12 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              to="/contact"
-              data-testid="cta-primary"
-              className="group relative inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-xs tracking-[0.12em] uppercase font-semibold transition-colors min-w-[220px]"
-            >
-              Book Consultation
-              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-            </Link>
-            <a
-              href={whatsappLink("Hi Astittva Marketing, I'd like to speak with an advisor.")}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="cta-whatsapp"
-              className="group inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded bg-white hover:bg-[#FFF8F4] border border-[#2C0002] text-[#2C0002] text-xs tracking-[0.12em] uppercase font-semibold transition-colors min-w-[220px]"
-            >
-              <MessageCircle className="w-4 h-4" strokeWidth={1.8} />
-              WhatsApp Us
-            </a>
-          </div>
-        </div>
-      </section>
-      )}
-
       {/* ──────────────────────────────────────────────────────────────
        *  FOOTER PROPER — luxury merlot, Sotheby's/Knight Frank-grade contrast
        * ────────────────────────────────────────────────────────────── */}

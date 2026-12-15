@@ -234,20 +234,20 @@ export default function JobApplyPage() {
 
   if (jobLoading) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] text-[#1C1C1C] pt-32 pb-20 flex flex-col items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#B87333] border-t-transparent mb-4" />
-        <p className="text-xs font-mono uppercase tracking-widest text-[#B87333]">Loading Role Details…</p>
+      <div className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-32 pb-20 flex flex-col items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#8A501C] border-t-transparent mb-4" />
+        <p className="text-xs font-mono uppercase tracking-widest text-[#8A501C]">Loading Role Details…</p>
       </div>
     );
   }
 
   if (jobError || !job) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] text-[#1C1C1C] pt-32 pb-20 px-4 max-w-xl mx-auto text-center">
-        <div className="bg-white border border-[#E8DED2] rounded-xl p-8 shadow-xs">
-          <Briefcase className="w-10 h-10 text-[#B87333]/40 mx-auto mb-3" />
-          <h1 className="text-xl font-serif-display text-[#1C1C1C] mb-2 font-medium">Position Unavailable</h1>
-          <p className="text-sm text-[#5F5F5F] mb-6 font-light">{jobError || "This opening is no longer accessible."}</p>
+      <div className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-32 pb-20 px-4 max-w-xl mx-auto text-center">
+        <div className="bg-white border border-[#DAC1BF] rounded-xl p-8 shadow-xs">
+          <Briefcase className="w-10 h-10 text-[#8A501C]/40 mx-auto mb-3" />
+          <h1 className="text-xl font-serif-display text-[#201B15] mb-2 font-medium">Position Unavailable</h1>
+          <p className="text-sm text-[#544341] mb-6 font-light">{jobError || "This opening is no longer accessible."}</p>
           <Link
             to="/careers/jobs"
             className="btn-primary text-xs"
@@ -260,7 +260,7 @@ export default function JobApplyPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#1C1C1C] pt-28 pb-20">
+    <div className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-28 pb-20">
       <Seo
         title={`Apply for ${job.title} | Astittva Careers`}
         description={`Submit your application for ${job.title} at Astittva Marketing in Kolkata.`}
@@ -272,15 +272,15 @@ export default function JobApplyPage() {
         <div className="mb-6">
           <Link
             to={`/careers/jobs/${job.slug}`}
-            className="inline-flex items-center gap-2 text-xs text-[#B87333] hover:text-[#5E1F28] font-semibold uppercase tracking-[0.12em] transition-colors"
+            className="inline-flex items-center gap-2 text-xs text-[#8A501C] hover:text-[#4B0F0F] font-semibold uppercase tracking-[0.12em] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Role Details
           </Link>
         </div>
 
         {/* Application Header Card */}
-        <div className="bg-white border border-[#E8DED2] rounded-xl p-6 sm:p-8 mb-8 shadow-xs">
-          <div className="flex flex-wrap items-center gap-2 mb-2 text-xs font-mono text-[#B87333] uppercase tracking-wider font-semibold">
+        <div className="bg-white border border-[#DAC1BF] rounded-xl p-6 sm:p-8 mb-8 shadow-xs">
+          <div className="flex flex-wrap items-center gap-2 mb-2 text-xs font-mono text-[#8A501C] uppercase tracking-wider font-semibold">
             <span>{job.department}</span>
             <span>•</span>
             <span>{job.location}</span>
@@ -288,11 +288,11 @@ export default function JobApplyPage() {
             <span>{job.employmentType}</span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl font-serif-display font-medium text-[#1C1C1C] mb-3">
-            Apply for <span className="text-[#B87333]">{job.title}</span>
+          <h1 className="text-2xl sm:text-4xl font-serif-display font-medium text-[#201B15] mb-3">
+            Apply for <span className="text-[#8A501C]">{job.title}</span>
           </h1>
 
-          <p className="text-xs sm:text-sm text-[#5F5F5F] font-light leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#544341] font-light leading-relaxed">
             Please complete the candidate profile form below and attach your resume. All submissions are directly reviewed by our leadership and executive hiring team in Kolkata.
           </p>
         </div>
@@ -335,15 +335,15 @@ export default function JobApplyPage() {
         {/* Application Form */}
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Section 1: Candidate Identity */}
-          <div className="bg-white border border-[#E8DED2] rounded-xl p-6 sm:p-8 space-y-6 shadow-xs">
-            <h2 className="text-lg font-serif-display text-[#1C1C1C] flex items-center gap-2 border-b border-[#E8DED2] pb-3 font-semibold">
-              <User className="w-4 h-4 text-[#B87333]" /> 1. Personal &amp; Contact Information
+          <div className="bg-white border border-[#DAC1BF] rounded-xl p-6 sm:p-8 space-y-6 shadow-xs">
+            <h2 className="text-lg font-serif-display text-[#201B15] flex items-center gap-2 border-b border-[#DAC1BF] pb-3 font-semibold">
+              <User className="w-4 h-4 text-[#8A501C]" /> 1. Personal &amp; Contact Information
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="form-label">
-                  Full Name <span className="text-[#B87333]">*</span>
+                  Full Name <span className="text-[#8A501C]">*</span>
                 </label>
                 <input
                   type="text"
@@ -352,13 +352,13 @@ export default function JobApplyPage() {
                   onChange={handleInputChange}
                   required
                   placeholder="e.g. Arjun Banerjee"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] placeholder:text-[#8C827A] focus:outline-none focus:border-[#B87333] transition-colors"
+                  className="w-full px-3.5 py-2.5 bg-[#FFF8F4] border border-[#DAC1BF] rounded-lg text-xs text-[#201B15] placeholder:text-[#544341] focus:outline-none focus:border-[#8A501C] transition-colors"
                 />
               </div>
 
               <div>
                 <label className="form-label">
-                  Email Address <span className="text-[#B87333]">*</span>
+                  Email Address <span className="text-[#8A501C]">*</span>
                 </label>
                 <input
                   type="email"
@@ -367,13 +367,13 @@ export default function JobApplyPage() {
                   onChange={handleInputChange}
                   required
                   placeholder="e.g. arjun@example.com"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] placeholder:text-[#8C827A] focus:outline-none focus:border-[#B87333] transition-colors"
+                  className="w-full px-3.5 py-2.5 bg-[#FFF8F4] border border-[#DAC1BF] rounded-lg text-xs text-[#201B15] placeholder:text-[#544341] focus:outline-none focus:border-[#8A501C] transition-colors"
                 />
               </div>
 
               <div>
                 <label className="form-label">
-                  Phone Number <span className="text-[#B87333]">*</span>
+                  Phone Number <span className="text-[#8A501C]">*</span>
                 </label>
                 <input
                   type="tel"
@@ -382,7 +382,7 @@ export default function JobApplyPage() {
                   onChange={handleInputChange}
                   required
                   placeholder="e.g. +91 98301 23456"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] placeholder:text-[#8C827A] focus:outline-none focus:border-[#B87333] transition-colors"
+                  className="w-full px-3.5 py-2.5 bg-[#FFF8F4] border border-[#DAC1BF] rounded-lg text-xs text-[#201B15] placeholder:text-[#544341] focus:outline-none focus:border-[#8A501C] transition-colors"
                 />
               </div>
 
@@ -396,16 +396,16 @@ export default function JobApplyPage() {
                   value={formData.linkedin}
                   onChange={handleInputChange}
                   placeholder="https://linkedin.com/in/username"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] placeholder:text-[#8C827A] focus:outline-none focus:border-[#B87333] transition-colors"
+                  className="w-full px-3.5 py-2.5 bg-[#FFF8F4] border border-[#DAC1BF] rounded-lg text-xs text-[#201B15] placeholder:text-[#544341] focus:outline-none focus:border-[#8A501C] transition-colors"
                 />
               </div>
             </div>
           </div>
 
           {/* Section 2: Experience & Compensation */}
-          <div className="bg-white border border-[#E8DED2] rounded-xl p-6 sm:p-8 space-y-6 shadow-xs">
-            <h2 className="text-lg font-serif-display text-[#1C1C1C] flex items-center gap-2 border-b border-[#E8DED2] pb-3 font-semibold">
-              <Briefcase className="w-4 h-4 text-[#B87333]" /> 2. Professional Experience &amp; Notice
+          <div className="bg-white border border-[#DAC1BF] rounded-xl p-6 sm:p-8 space-y-6 shadow-xs">
+            <h2 className="text-lg font-serif-display text-[#201B15] flex items-center gap-2 border-b border-[#DAC1BF] pb-3 font-semibold">
+              <Briefcase className="w-4 h-4 text-[#8A501C]" /> 2. Professional Experience &amp; Notice
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -421,7 +421,7 @@ export default function JobApplyPage() {
                   value={formData.experienceYears}
                   onChange={handleInputChange}
                   placeholder="e.g. 4.5"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333] transition-colors"
+                  className="w-full px-3.5 py-2.5 bg-[#FFF8F4] border border-[#DAC1BF] rounded-lg text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C] transition-colors"
                 />
               </div>
 
@@ -435,7 +435,7 @@ export default function JobApplyPage() {
                   value={formData.currentCompany}
                   onChange={handleInputChange}
                   placeholder="e.g. Kolkata Realty Pvt Ltd"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333] transition-colors"
+                  className="w-full px-3.5 py-2.5 bg-[#FFF8F4] border border-[#DAC1BF] rounded-lg text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C] transition-colors"
                 />
               </div>
 
@@ -450,7 +450,7 @@ export default function JobApplyPage() {
                   value={formData.noticePeriodDays}
                   onChange={handleInputChange}
                   placeholder="30"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333] transition-colors"
+                  className="w-full px-3.5 py-2.5 bg-[#FFF8F4] border border-[#DAC1BF] rounded-lg text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C] transition-colors"
                 />
               </div>
 
@@ -464,7 +464,7 @@ export default function JobApplyPage() {
                   value={formData.currentCtc}
                   onChange={handleInputChange}
                   placeholder="e.g. 6 LPA"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333] transition-colors"
+                  className="w-full px-3.5 py-2.5 bg-[#FFF8F4] border border-[#DAC1BF] rounded-lg text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C] transition-colors"
                 />
               </div>
 
@@ -478,7 +478,7 @@ export default function JobApplyPage() {
                   value={formData.expectedCtc}
                   onChange={handleInputChange}
                   placeholder="e.g. 8.5 LPA"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333] transition-colors"
+                  className="w-full px-3.5 py-2.5 bg-[#FFF8F4] border border-[#DAC1BF] rounded-lg text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C] transition-colors"
                 />
               </div>
 
@@ -492,35 +492,35 @@ export default function JobApplyPage() {
                   value={formData.portfolioUrl}
                   onChange={handleInputChange}
                   placeholder="https://mywork.dev"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] focus:outline-none focus:border-[#B87333] transition-colors"
+                  className="w-full px-3.5 py-2.5 bg-[#FFF8F4] border border-[#DAC1BF] rounded-lg text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C] transition-colors"
                 />
               </div>
             </div>
           </div>
 
           {/* Section 3: Resume Upload */}
-          <div className="bg-white border border-[#E8DED2] rounded-xl p-6 sm:p-8 space-y-4 shadow-xs">
-            <h2 className="text-lg font-serif-display text-[#1C1C1C] flex items-center gap-2 border-b border-[#E8DED2] pb-3 font-semibold">
-              <UploadCloud className="w-4 h-4 text-[#B87333]" /> 3. Upload Resume / Curriculum Vitae <span className="text-[#B87333]">*</span>
+          <div className="bg-white border border-[#DAC1BF] rounded-xl p-6 sm:p-8 space-y-4 shadow-xs">
+            <h2 className="text-lg font-serif-display text-[#201B15] flex items-center gap-2 border-b border-[#DAC1BF] pb-3 font-semibold">
+              <UploadCloud className="w-4 h-4 text-[#8A501C]" /> 3. Upload Resume / Curriculum Vitae <span className="text-[#8A501C]">*</span>
             </h2>
 
-            <p className="text-xs text-[#5F5F5F]">
-              Accepted formats: <strong className="text-[#1C1C1C]">PDF, DOC, DOCX</strong> up to 10MB. Stored securely in our encrypted MongoDB storage.
+            <p className="text-xs text-[#544341]">
+              Accepted formats: <strong className="text-[#201B15]">PDF, DOC, DOCX</strong> up to 10MB. Stored securely in our encrypted MongoDB storage.
             </p>
 
             {resumeFile ? (
-              <div className="flex items-center justify-between p-4 bg-[#FAF8F5] border border-[#B87333]/50 rounded-lg">
+              <div className="flex items-center justify-between p-4 bg-[#FFF8F4] border border-[#8A501C]/50 rounded-lg">
                 <div className="flex items-center gap-3">
-                  <FileText className="w-8 h-8 text-[#B87333] shrink-0" />
+                  <FileText className="w-8 h-8 text-[#8A501C] shrink-0" />
                   <div>
-                    <p className="text-sm font-medium text-[#1C1C1C]">{resumeFile.filename}</p>
-                    <p className="text-xs text-[#5F5F5F] font-mono">{resumeFile.sizeMb} MB</p>
+                    <p className="text-sm font-medium text-[#201B15]">{resumeFile.filename}</p>
+                    <p className="text-xs text-[#544341] font-mono">{resumeFile.sizeMb} MB</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={removeResume}
-                  className="p-1.5 rounded text-[#5F5F5F] hover:text-rose-600 transition-colors"
+                  className="p-1.5 rounded text-[#544341] hover:text-rose-600 transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -529,7 +529,7 @@ export default function JobApplyPage() {
               <div
                 onDragOver={handleDragOver}
                 onDrop={handleDrop}
-                className="border-2 border-dashed border-[#B87333]/30 hover:border-[#B87333] rounded-xl p-8 text-center transition-colors bg-[#FAF8F5]/60 cursor-pointer"
+                className="border-2 border-dashed border-[#8A501C]/30 hover:border-[#8A501C] rounded-xl p-8 text-center transition-colors bg-[#FFF8F4]/60 cursor-pointer"
                 onClick={() => document.getElementById("resume-input")?.click()}
               >
                 <input
@@ -539,11 +539,11 @@ export default function JobApplyPage() {
                   onChange={handleFileChange}
                   className="hidden"
                 />
-                <UploadCloud className="w-10 h-10 text-[#B87333]/60 mx-auto mb-3" />
-                <p className="text-sm font-medium text-[#1C1C1C] mb-1">
-                  Drag and drop your resume file here, or <span className="text-[#B87333] underline">browse</span>
+                <UploadCloud className="w-10 h-10 text-[#8A501C]/60 mx-auto mb-3" />
+                <p className="text-sm font-medium text-[#201B15] mb-1">
+                  Drag and drop your resume file here, or <span className="text-[#8A501C] underline">browse</span>
                 </p>
-                <p className="text-xs text-[#8C827A] font-mono">PDF, DOC, DOCX up to 10MB</p>
+                <p className="text-xs text-[#544341] font-mono">PDF, DOC, DOCX up to 10MB</p>
               </div>
             )}
 
@@ -551,9 +551,9 @@ export default function JobApplyPage() {
           </div>
 
           {/* Section 4: Candidate Note */}
-          <div className="bg-white border border-[#E8DED2] rounded-xl p-6 sm:p-8 space-y-4 shadow-xs">
-            <h2 className="text-lg font-serif-display text-[#1C1C1C] flex items-center gap-2 border-b border-[#E8DED2] pb-3 font-semibold">
-              <Sparkles className="w-4 h-4 text-[#B87333]" /> 4. Candidate Note (Optional)
+          <div className="bg-white border border-[#DAC1BF] rounded-xl p-6 sm:p-8 space-y-4 shadow-xs">
+            <h2 className="text-lg font-serif-display text-[#201B15] flex items-center gap-2 border-b border-[#DAC1BF] pb-3 font-semibold">
+              <Sparkles className="w-4 h-4 text-[#8A501C]" /> 4. Candidate Note (Optional)
             </h2>
 
             <textarea
@@ -562,13 +562,13 @@ export default function JobApplyPage() {
               value={formData.coverNote}
               onChange={handleInputChange}
               placeholder="Tell us briefly why you would like to join Astittva Marketing in Kolkata, your experience in New Town/Rajarhat real estate, or any key achievements..."
-              className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#E8DED2] rounded-lg text-xs text-[#1C1C1C] placeholder:text-[#8C827A] focus:outline-none focus:border-[#B87333] transition-colors leading-relaxed"
+              className="w-full px-3.5 py-2.5 bg-[#FFF8F4] border border-[#DAC1BF] rounded-lg text-xs text-[#201B15] placeholder:text-[#544341] focus:outline-none focus:border-[#8A501C] transition-colors leading-relaxed"
             />
           </div>
 
           {/* Submit CTA */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4">
-            <p className="text-xs text-[#5F5F5F] font-light">
+            <p className="text-xs text-[#544341] font-light">
               By submitting, you agree to our privacy policy and consent to our recruitment team contacting you regarding this vacancy.
             </p>
 

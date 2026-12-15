@@ -115,7 +115,7 @@ export default function AgentLandingPage({ pageKey }) {
   };
 
   return (
-    <div className="bg-[#FAF8F5] text-[#1C1C1C] min-h-screen">
+    <div className="bg-[#FFF8F4] text-[#201B15] min-h-screen">
       <Seo
         title={page.title}
         description={page.description}
@@ -129,14 +129,14 @@ export default function AgentLandingPage({ pageKey }) {
       />
 
       {/* Hero */}
-      <section className="pt-28 pb-16 sm:pt-36 sm:pb-20 bg-[#F5F1EC] border-b border-[#E8DED2]">
+      <section className="pt-28 pb-16 sm:pt-36 sm:pb-20 bg-[#FDF2E7] border-b border-[#DAC1BF]">
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <nav aria-label="Breadcrumb" className="text-xs text-[#5F5F5F] mb-6 flex items-center gap-2">
+          <nav aria-label="Breadcrumb" className="text-xs text-[#544341] mb-6 flex items-center gap-2">
             <Link to="/" className="hover:text-copper transition-colors">
               Home
             </Link>
             <span>/</span>
-            <span className="text-[#1C1C1C] font-medium">{page.areaName}</span>
+            <span className="text-[#201B15] font-medium">{page.areaName}</span>
           </nav>
 
           <div className="eyebrow-line mb-5">
@@ -145,11 +145,11 @@ export default function AgentLandingPage({ pageKey }) {
             </span>
           </div>
 
-          <h1 className="font-serif-display text-3xl sm:text-5xl lg:text-[3.25rem] leading-[1.08] text-[#1C1C1C] max-w-4xl">
+          <h1 className="font-serif-display text-3xl sm:text-5xl lg:text-[3.25rem] leading-[1.08] text-[#201B15] max-w-4xl">
             {page.h1}
           </h1>
 
-          <p className="mt-6 text-[#4A4A4A] text-base sm:text-lg leading-[1.8] max-w-3xl font-light">
+          <p className="mt-6 text-[#544341] text-base sm:text-lg leading-[1.8] max-w-3xl font-light">
             {page.heroLead}
           </p>
 
@@ -171,12 +171,12 @@ export default function AgentLandingPage({ pageKey }) {
             {page.highlights.map((item) => (
               <div
                 key={item.label}
-                className="bg-white border border-[#E8DED2] rounded-xl p-5"
+                className="bg-white border border-[#DAC1BF] rounded-xl p-5"
               >
-                <div className="text-[10px] tracking-[0.25em] uppercase text-[#737373] font-semibold">
+                <div className="text-[10px] tracking-[0.25em] uppercase text-[#544341] font-semibold">
                   {item.label}
                 </div>
-                <div className="mt-2 font-serif-display text-lg text-[#1C1C1C] font-medium">
+                <div className="mt-2 font-serif-display text-lg text-[#201B15] font-medium">
                   {item.value}
                 </div>
               </div>
@@ -186,29 +186,29 @@ export default function AgentLandingPage({ pageKey }) {
       </section>
 
       {/* Main Advisory Body + Lead Capture */}
-      <section className="py-16 sm:py-20 bg-white border-b border-[#E8DED2]">
+      <section className="py-16 sm:py-20 bg-white border-b border-[#DAC1BF]">
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16 grid grid-cols-1 lg:grid-cols-12 gap-12">
           <div className="lg:col-span-7 space-y-10">
             {page.sections.map((section) => (
               <article key={section.heading} className="space-y-4">
-                <h2 className="font-serif-display text-2xl sm:text-3xl text-[#1C1C1C] leading-snug">
+                <h2 className="font-serif-display text-2xl sm:text-3xl text-[#201B15] leading-snug">
                   {section.heading}
                 </h2>
                 {section.paragraphs.map((para, idx) => (
-                  <p key={idx} className="text-[#4A4A4A] text-base leading-[1.85] font-light">
+                  <p key={idx} className="text-[#544341] text-base leading-[1.85] font-light">
                     {para}
                   </p>
                 ))}
               </article>
             ))}
 
-            <div className="p-5 rounded-xl bg-[#FAF8F5] border border-[#E8DED2] text-sm text-[#4A4A4A] flex items-start gap-3">
+            <div className="p-5 rounded-xl bg-[#FFF8F4] border border-[#DAC1BF] text-sm text-[#544341] flex items-start gap-3">
               <ShieldCheck className="w-5 h-5 text-copper shrink-0 mt-0.5" />
               <div>
-                <p className="font-medium text-[#1C1C1C]">
+                <p className="font-medium text-[#201B15]">
                   WBRERA Registered Real Estate Agent: WBRERA/A/NOR/2026/001132
                 </p>
-                <p className="mt-1 text-xs text-[#5F5F5F] leading-relaxed">
+                <p className="mt-1 text-xs text-[#544341] leading-relaxed">
                   Estimates for guidance only. Confirm with a registered professional. Verify state registration details on wbregistration.gov.in and wbrera.wb.gov.in.
                 </p>
               </div>
@@ -217,27 +217,27 @@ export default function AgentLandingPage({ pageKey }) {
 
           {/* Sticky Lead Form */}
           <aside id="agent-enquiry-form" className="lg:col-span-5">
-            <div className="bg-[#FAF8F5] border border-[#E8DED2] rounded-xl p-6 sm:p-8 lg:sticky lg:top-28">
+            <div className="bg-[#FFF8F4] border border-[#DAC1BF] rounded-xl p-6 sm:p-8 lg:sticky lg:top-28">
               <div className="text-[10px] tracking-[0.35em] uppercase text-copper font-semibold mb-2">
                 Speak With an Advisor
               </div>
-              <h2 className="font-serif-display text-2xl text-[#1C1C1C]">
+              <h2 className="font-serif-display text-2xl text-[#201B15]">
                 Request {page.areaName} Shortlist
               </h2>
-              <p className="mt-2 text-sm text-[#5F5F5F] font-light">
+              <p className="mt-2 text-sm text-[#544341] font-light">
                 Share your budget and preferred configuration for site visits, EC checks, WBRERA verification, or resale assistance.
               </p>
 
               {submitted ? (
                 <div
                   data-testid="agent-lead-success"
-                  className="mt-6 p-5 bg-white border border-[#E8DED2] rounded-xl text-sm space-y-2"
+                  className="mt-6 p-5 bg-white border border-[#DAC1BF] rounded-xl text-sm space-y-2"
                 >
-                  <div className="flex items-center gap-2 text-[#1C1C1C] font-semibold">
+                  <div className="flex items-center gap-2 text-[#201B15] font-semibold">
                     <CheckCircle2 className="w-4 h-4 text-copper" />
                     Enquiry Received
                   </div>
-                  <p className="text-[#5F5F5F]">
+                  <p className="text-[#544341]">
                     Thank you. Our {page.areaName} desk will contact you shortly.
                   </p>
                   <button
@@ -251,7 +251,7 @@ export default function AgentLandingPage({ pageKey }) {
               ) : (
                 <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                   <div>
-                    <label className="block text-xs uppercase tracking-[0.18em] text-[#5F5F5F] mb-1.5">
+                    <label className="block text-xs uppercase tracking-[0.18em] text-[#544341] mb-1.5">
                       Full Name
                     </label>
                     <input
@@ -259,12 +259,12 @@ export default function AgentLandingPage({ pageKey }) {
                       value={form.name}
                       onChange={(e) => setForm({ ...form, name: e.target.value })}
                       placeholder="Your name"
-                      className="w-full px-4 py-2.5 bg-white border border-[#E8DED2] rounded-lg text-sm focus:outline-none focus:border-copper"
+                      className="w-full px-4 py-2.5 bg-white border border-[#DAC1BF] rounded-lg text-sm focus:outline-none focus:border-copper"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs uppercase tracking-[0.18em] text-[#5F5F5F] mb-1.5">
+                    <label className="block text-xs uppercase tracking-[0.18em] text-[#544341] mb-1.5">
                       Phone Number *
                     </label>
                     <input
@@ -273,12 +273,12 @@ export default function AgentLandingPage({ pageKey }) {
                       value={form.phone}
                       onChange={(e) => setForm({ ...form, phone: e.target.value })}
                       placeholder="+91 98300 XXXXX"
-                      className="w-full px-4 py-2.5 bg-white border border-[#E8DED2] rounded-lg text-sm focus:outline-none focus:border-copper"
+                      className="w-full px-4 py-2.5 bg-white border border-[#DAC1BF] rounded-lg text-sm focus:outline-none focus:border-copper"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs uppercase tracking-[0.18em] text-[#5F5F5F] mb-1.5">
+                    <label className="block text-xs uppercase tracking-[0.18em] text-[#544341] mb-1.5">
                       Email Address
                     </label>
                     <input
@@ -286,18 +286,18 @@ export default function AgentLandingPage({ pageKey }) {
                       value={form.email}
                       onChange={(e) => setForm({ ...form, email: e.target.value })}
                       placeholder="you@example.com"
-                      className="w-full px-4 py-2.5 bg-white border border-[#E8DED2] rounded-lg text-sm focus:outline-none focus:border-copper"
+                      className="w-full px-4 py-2.5 bg-white border border-[#DAC1BF] rounded-lg text-sm focus:outline-none focus:border-copper"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs uppercase tracking-[0.18em] text-[#5F5F5F] mb-1.5">
+                    <label className="block text-xs uppercase tracking-[0.18em] text-[#544341] mb-1.5">
                       Requirement Type
                     </label>
                     <select
                       value={form.requirement}
                       onChange={(e) => setForm({ ...form, requirement: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-white border border-[#E8DED2] rounded-lg text-sm focus:outline-none focus:border-copper"
+                      className="w-full px-4 py-2.5 bg-white border border-[#DAC1BF] rounded-lg text-sm focus:outline-none focus:border-copper"
                     >
                       <option value="Primary Purchase">Primary Developer Flat</option>
                       <option value="Resale Handling">Resale Flat / House</option>
@@ -307,7 +307,7 @@ export default function AgentLandingPage({ pageKey }) {
                   </div>
 
                   <div>
-                    <label className="block text-xs uppercase tracking-[0.18em] text-[#5F5F5F] mb-1.5">
+                    <label className="block text-xs uppercase tracking-[0.18em] text-[#544341] mb-1.5">
                       Notes / Preferred Budget
                     </label>
                     <textarea
@@ -315,7 +315,7 @@ export default function AgentLandingPage({ pageKey }) {
                       value={form.message}
                       onChange={(e) => setForm({ ...form, message: e.target.value })}
                       placeholder="Preferred BHK, timeline, or projects to visit"
-                      className="w-full px-4 py-2.5 bg-white border border-[#E8DED2] rounded-lg text-sm focus:outline-none focus:border-copper"
+                      className="w-full px-4 py-2.5 bg-white border border-[#DAC1BF] rounded-lg text-sm focus:outline-none focus:border-copper"
                     />
                   </div>
 
@@ -333,7 +333,7 @@ export default function AgentLandingPage({ pageKey }) {
                     {submitting ? "Submitting..." : "Request Advisory Call"}
                   </button>
 
-                  <div className="pt-3 border-t border-[#E8DED2] flex items-center justify-between text-xs text-[#5F5F5F]">
+                  <div className="pt-3 border-t border-[#DAC1BF] flex items-center justify-between text-xs text-[#544341]">
                     <span className="inline-flex items-center gap-1.5">
                       <Phone className="w-3.5 h-3.5 text-copper" />
                       {PHONE_DISPLAY}
@@ -350,7 +350,7 @@ export default function AgentLandingPage({ pageKey }) {
       </section>
 
       {/* How We Work */}
-      <section className="py-16 sm:py-20 bg-[#F5F1EC] border-b border-[#E8DED2]">
+      <section className="py-16 sm:py-20 bg-[#FDF2E7] border-b border-[#DAC1BF]">
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
           <div className="max-w-2xl mb-12">
             <div className="eyebrow-line mb-4">
@@ -358,7 +358,7 @@ export default function AgentLandingPage({ pageKey }) {
                 Advisory Process
               </span>
             </div>
-            <h2 className="font-serif-display text-3xl sm:text-4xl text-[#1C1C1C]">
+            <h2 className="font-serif-display text-3xl sm:text-4xl text-[#201B15]">
               How we work — from enquiry to registration
             </h2>
           </div>
@@ -367,16 +367,16 @@ export default function AgentLandingPage({ pageKey }) {
             {page.howWeWork.map((item) => (
               <div
                 key={item.step}
-                className="bg-white border border-[#E8DED2] rounded-xl p-6 flex flex-col justify-between"
+                className="bg-white border border-[#DAC1BF] rounded-xl p-6 flex flex-col justify-between"
               >
                 <div>
                   <div className="text-xs tracking-[0.25em] uppercase text-copper font-semibold">
                     Step {item.step}
                   </div>
-                  <h3 className="mt-2 font-serif-display text-lg text-[#1C1C1C] leading-snug">
+                  <h3 className="mt-2 font-serif-display text-lg text-[#201B15] leading-snug">
                     {item.title}
                   </h3>
-                  <p className="mt-3 text-sm text-[#5F5F5F] leading-relaxed font-light">
+                  <p className="mt-3 text-sm text-[#544341] leading-relaxed font-light">
                     {item.detail}
                   </p>
                 </div>
@@ -387,7 +387,7 @@ export default function AgentLandingPage({ pageKey }) {
       </section>
 
       {/* Featured Projects in Area */}
-      <section className="py-16 sm:py-20 bg-[#FAF8F5] border-b border-[#E8DED2]">
+      <section className="py-16 sm:py-20 bg-[#FFF8F4] border-b border-[#DAC1BF]">
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div>
@@ -396,7 +396,7 @@ export default function AgentLandingPage({ pageKey }) {
                   Verified Portfolio
                 </span>
               </div>
-              <h2 className="font-serif-display text-3xl sm:text-4xl text-[#1C1C1C]">
+              <h2 className="font-serif-display text-3xl sm:text-4xl text-[#201B15]">
                 Projects in {page.areaName}
               </h2>
             </div>
@@ -411,8 +411,8 @@ export default function AgentLandingPage({ pageKey }) {
             ))}
           </div>
 
-          <div className="mt-8 bg-white border border-[#E8DED2] rounded-xl p-6">
-            <h3 className="font-serif-display text-lg text-[#1C1C1C] mb-3">
+          <div className="mt-8 bg-white border border-[#DAC1BF] rounded-xl p-6">
+            <h3 className="font-serif-display text-lg text-[#201B15] mb-3">
               Direct Project Pages
             </h3>
             <ul className="flex flex-wrap gap-3">
@@ -432,9 +432,9 @@ export default function AgentLandingPage({ pageKey }) {
       </section>
 
       {/* FAQ */}
-      <section className="py-16 sm:py-20 bg-white border-b border-[#E8DED2]">
+      <section className="py-16 sm:py-20 bg-white border-b border-[#DAC1BF]">
         <div className="max-w-[1000px] mx-auto px-6 sm:px-8">
-          <h2 className="font-serif-display text-3xl text-[#1C1C1C] text-center mb-10">
+          <h2 className="font-serif-display text-3xl text-[#201B15] text-center mb-10">
             Frequently Asked Questions — {page.areaName}
           </h2>
           <div className="space-y-3.5">
@@ -443,7 +443,7 @@ export default function AgentLandingPage({ pageKey }) {
               return (
                 <div
                   key={faq.q}
-                  className="border border-[#E8DED2] rounded-xl overflow-hidden bg-[#FAF8F5]"
+                  className="border border-[#DAC1BF] rounded-xl overflow-hidden bg-[#FFF8F4]"
                 >
                   <button
                     type="button"
@@ -451,17 +451,17 @@ export default function AgentLandingPage({ pageKey }) {
                     aria-expanded={isOpen}
                     className="w-full text-left px-6 py-4 flex items-center justify-between gap-4 cursor-pointer"
                   >
-                    <span className="font-serif-display text-base sm:text-lg text-[#1C1C1C] font-medium">
+                    <span className="font-serif-display text-base sm:text-lg text-[#201B15] font-medium">
                       {faq.q}
                     </span>
                     <ChevronDown
                       className={`w-4 h-4 shrink-0 transition-transform ${
-                        isOpen ? "rotate-180 text-copper" : "text-[#737373]"
+                        isOpen ? "rotate-180 text-copper" : "text-[#544341]"
                       }`}
                     />
                   </button>
                   {isOpen && (
-                    <div className="px-6 pb-5 pt-2 text-sm text-[#4A4A4A] leading-relaxed bg-white border-t border-[#E8DED2]/60">
+                    <div className="px-6 pb-5 pt-2 text-sm text-[#544341] leading-relaxed bg-white border-t border-[#DAC1BF]/60">
                       <p>{faq.a}</p>
                     </div>
                   )}
@@ -473,7 +473,7 @@ export default function AgentLandingPage({ pageKey }) {
       </section>
 
       {/* Internal Links & Statutory Page Footer Note */}
-      <section className="py-12 bg-[#FAF8F5]">
+      <section className="py-12 bg-[#FFF8F4]">
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16 space-y-6">
           <div className="flex flex-wrap gap-3">
             {page.internalLinks.map((lnk) => (
@@ -486,7 +486,7 @@ export default function AgentLandingPage({ pageKey }) {
               </Link>
             ))}
           </div>
-          <div className="pt-4 border-t border-[#E8DED2] text-xs text-[#5F5F5F] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="pt-4 border-t border-[#DAC1BF] text-xs text-[#544341] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <span>
               Astittva Marketing Private Limited • WBRERA Reg. No: WBRERA/A/NOR/2026/001132
             </span>
