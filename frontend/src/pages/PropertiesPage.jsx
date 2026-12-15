@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, MapPin, Filter, X, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, MapPin, Filter, X, SlidersHorizontal, Search } from "lucide-react";
 import api, { isGoogleDriveImage, driveImageUrl, driveDirectFallbackUrl, fileUrl } from "@/lib/api";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema } from "@/lib/seoConfig";
@@ -92,6 +92,7 @@ export default function PropertiesPage() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   // Current filter values from URL — single source of truth, shareable links work
+  const search = params.get("q") || "";
   const location = params.get("location") || "";
   const property_type = params.get("type") || "";
   const budget = params.get("budget") || "";
@@ -101,6 +102,7 @@ export default function PropertiesPage() {
 
   const activeFilters = useMemo(() => {
     const arr = [];
+    if (search) arr.push({ k: "q", v: `Search: ${search}` });
     if (location) arr.push({ k: "location", v: location });
     if (property_type) arr.push({ k: "type", v: property_type });
     if (budget) {
@@ -111,7 +113,7 @@ export default function PropertiesPage() {
     if (availability) arr.push({ k: "availability", v: availability });
     if (category) arr.push({ k: "category", v: category });
     return arr;
-  }, [location, property_type, budget, builder, availability, category]);
+  }, [search, location, property_type, budget, builder, availability, category]);
 
   useEffect(() => {
     const q = {};
@@ -153,6 +155,53 @@ export default function PropertiesPage() {
     setParams(next, { replace: true });
   };
   const clearAll = () => setParams({}, { replace: true });
+
+  const filteredProperties = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return properties;
+    return properties.filter((p) => {
+      const haystack = [
+        p.project_name,
+        p.builder,
+        p.location,
+        p.city,
+        p.property_type,
+        p.property_category,
+        p.bedrooms,
+        p.rera_number,
+        p.description,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [properties, search]);
+
+  const searchInput = (
+    <div className="relative">
+      <Search className="w-4 h-4 text-[#8A501C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <input
+        type="text"
+        data-testid="properties-search-input"
+        value={search}
+        onChange={(e) => setParam("q", e.target.value)}
+        placeholder="Search by project name, builder, locality, BHK, or RERA..."
+        aria-label="Search properties"
+        className="w-full h-11 pl-10 pr-10 bg-white border border-[#877270] rounded-sm hover:border-[#2C0002] focus:border-[#2C0002] focus:outline-none text-sm text-[#201B15] placeholder:text-[#544341]/70 transition-colors"
+      />
+      {search && (
+        <button
+          type="button"
+          onClick={() => setParam("q", "")}
+          aria-label="Clear search"
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-[#544341] hover:text-[#2C0002] cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
+    </div>
+  );
 
   const filterRow = (
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
@@ -207,12 +256,14 @@ export default function PropertiesPage() {
                 </button>
               )}
             </div>
+            <div className="mb-4">{searchInput}</div>
             {filterRow}
           </div>
         </div>
 
-        {/* Filters — mobile (collapsible) */}
-        <div className="md:hidden mb-6">
+        {/* Search & Filters — mobile (collapsible) */}
+        <div className="md:hidden mb-6 space-y-3">
+          {searchInput}
           <button
             data-testid="mobile-filters-toggle"
             onClick={() => setMobileOpen((o) => !o)}
@@ -249,7 +300,7 @@ export default function PropertiesPage() {
         {/* Active filter chips + count */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-8" data-testid="filter-summary">
           <span className="text-[10.5px] tracking-[0.3em] uppercase text-[#737373] font-medium">
-            {loading ? "Loading…" : <>Showing <span className="text-[#B87333] font-semibold">{properties.length}</span> {properties.length === 1 ? "Property" : "Properties"}</>}
+            {loading ? "Loading…" : <>Showing <span className="text-[#8A501C] font-semibold">{filteredProperties.length}</span> {filteredProperties.length === 1 ? "Property" : "Properties"}</>}
           </span>
           {activeFilters.length > 0 && <span className="h-px w-6 bg-[#E8DED2]" />}
           <AnimatePresence>
@@ -286,7 +337,7 @@ export default function PropertiesPage() {
               </div>
             ))}
           </div>
-        ) : properties.length === 0 ? (
+        ) : filteredProperties.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
             data-testid="empty-state"
@@ -317,7 +368,7 @@ export default function PropertiesPage() {
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8"
           >
-            {properties.map((p, i) => (
+            {filteredProperties.map((p, i) => (
               <PropertyCard key={p.id} property={p} index={i} variant="grid" />
             ))}
           </motion.div>

@@ -211,7 +211,7 @@ export default function PropertyDetailPage() {
     );
   }
 
-  const primaryFallback = pickPropertyFallback(property.id || id);
+  const primaryFallback = pickPropertyFallback(property.id || canonicalSlug);
   const rawList = [
     ...(property.featured_image ? [property.featured_image] : []),
     ...(Array.isArray(property.images) ? property.images : []),
@@ -264,7 +264,7 @@ export default function PropertyDetailPage() {
             propertyType={property.bedrooms ? `${property.bedrooms} ${property.property_type || "Apartment"}` : (property.property_type || "Luxury Property")}
             category={property.property_category || ""}
             description={property.description}
-            url={`https://astittva.in/properties/${id}`}
+            url={`https://astittva.in/properties/${canonicalSlug}`}
             image={primaryImage}
             type="property"
             variant="outline"
@@ -281,7 +281,7 @@ export default function PropertyDetailPage() {
                 src={images[activeImg]}
                 alt={`${property.project_name} - ${property.bedrooms || property.property_type || "Luxury apartment"} in ${property.location || property.city || "Kolkata"}`}
                 type="property"
-                seed={property.id || id}
+                seed={property.id || canonicalSlug}
                 fallbackSrc={primaryFallback}
                 width={1200}
                 className="w-full h-full object-cover"
@@ -305,7 +305,7 @@ export default function PropertyDetailPage() {
                     src={img}
                     alt={`${property.project_name} gallery preview ${i + 1}`}
                     type="property"
-                    seed={`${property.id || id}-${i}`}
+                    seed={`${property.id || canonicalSlug}-${i}`}
                     fallbackSrc={primaryFallback}
                     width={400}
                     className="absolute inset-0 w-full h-full object-cover"
