@@ -944,6 +944,7 @@ app.post("/api/auth/login", async (req, res) => {
 
     return res.json({
       access_token: access,
+      refresh_token: refresh,
       user: {
         id: uid,
         email: user.email,
@@ -1081,7 +1082,7 @@ app.get("/api/auth/me", authenticateUser, (req, res) => {
 });
 
 app.post("/api/auth/refresh", async (req, res) => {
-  const token = req.cookies?.refresh_token;
+  const token = req.cookies?.refresh_token || req.body?.refresh_token;
   if (!token) {
     return res.status(401).json({ detail: "No refresh token" });
   }

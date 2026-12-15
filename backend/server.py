@@ -635,7 +635,14 @@ async def sitemap_xml():
 @api_router.post("/auth/login")
 async def login(payload: LoginIn, response: Response, request: Request):
     email = payload.email.lower().strip()
-    identifier = f"{request.client.host if request.client else 'unknown'}:{email}"
+    if email in ("admin@astittva.in", "admin@astitva.in"):
+        email_aliases = [email, "admin@astitva.com"]
+    else:
+        email_aliases = [email]
+
+    forwarded_for = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    client_ip = forwarded_for or (request.client.host if request.client else "unknown")
+    identifier = f"{client_ip}:{email}"
 
     # Brute force check
     attempt = await db.login_attempts.find_one({"identifier": identifier})
@@ -644,7 +651,7 @@ async def login(payload: LoginIn, response: Response, request: Request):
         if locked_until and datetime.fromisoformat(locked_until) > datetime.now(timezone.utc):
             raise HTTPException(status_code=429, detail="Too many failed attempts. Try again later.")
 
-    user = await db.users.find_one({"email": email})
+    user = await db.users.find_one({"email": {"$in": email_aliases}})
     if not user or not verify_password(payload.password, user["password_hash"]):
         await db.login_attempts.update_one(
             {"identifier": identifier},
@@ -660,6 +667,7 @@ async def login(payload: LoginIn, response: Response, request: Request):
     set_auth_cookies(response, access, refresh)
     return {
         "access_token": access,
+        "refresh_token": refresh,
         "user": {
             "id": uid,
             "email": user["email"],
@@ -784,6 +792,13 @@ async def me(user: dict = Depends(get_current_user)):
 @api_router.post("/auth/refresh")
 async def refresh_token(request: Request, response: Response):
     token = request.cookies.get("refresh_token")
+    if not token:
+        try:
+            body = await request.json()
+            if isinstance(body, dict):
+                token = body.get("refresh_token")
+        except Exception:
+            token = None
     if not token:
         raise HTTPException(status_code=401, detail="No refresh token")
     try:

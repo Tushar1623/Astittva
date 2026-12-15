@@ -46,10 +46,13 @@ function ForcePasswordChangeGate({ onLogout, onSuccess }) {
     }
     setSaving(true);
     try {
-      await api.post("/auth/change-password", {
+      const { data } = await api.post("/auth/change-password", {
         current_password: currentPassword,
         new_password: newPassword,
       });
+      if (data?.access_token) {
+        try { localStorage.setItem("astitva_token", data.access_token); } catch {}
+      }
       toast.success("Admin password updated.");
       await onSuccess();
     } catch (err) {

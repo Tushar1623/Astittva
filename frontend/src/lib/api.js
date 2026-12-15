@@ -24,7 +24,7 @@ export const API = getBaseURL();
 const api = axios.create({
   baseURL: API,
   withCredentials: true,
-  timeout: 30000, // 30s timeout handles Render free-tier cold starts
+  timeout: 60000, // 60s timeout handles Render free-tier cold starts
 });
 
 // Attach Bearer token from localStorage when present (for cross-origin production APIs)
@@ -42,7 +42,9 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Reject HTML fallback responses (e.g. from static hostings returning index.html with 200 OK for API routes)
+let refreshPromise = null;
+
+// Reject HTML fallback responses & auto-refresh expired Bearer tokens on 401
 api.interceptors.response.use(
   (response) => {
     if (
@@ -59,7 +61,61 @@ api.interceptors.response.use(
     }
     return response;
   },
-  (error) => Promise.reject(error)
+  async (error) => {
+    const originalRequest = error?.config;
+    const status = error?.response?.status;
+    const reqUrl = String(originalRequest?.url || "");
+
+    const isAuthEndpoint =
+      reqUrl.includes("/auth/login") ||
+      reqUrl.includes("/auth/refresh") ||
+      reqUrl.includes("/auth/logout") ||
+      reqUrl.includes("/auth/me");
+
+    if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
+      originalRequest._retry = true;
+      try {
+        if (!refreshPromise) {
+          let storedRefresh = null;
+          try {
+            storedRefresh =
+              typeof window !== "undefined"
+                ? window.localStorage.getItem("astitva_refresh_token")
+                : null;
+          } catch {}
+          refreshPromise = axios
+            .post(
+              `${API}/auth/refresh`,
+              storedRefresh ? { refresh_token: storedRefresh } : {},
+              { withCredentials: true, timeout: 60000 }
+            )
+            .finally(() => {
+              refreshPromise = null;
+            });
+        }
+
+        const { data } = await refreshPromise;
+        if (data?.access_token) {
+          try {
+            window.localStorage.setItem("astitva_token", data.access_token);
+          } catch {}
+          originalRequest.headers = originalRequest.headers || {};
+          originalRequest.headers.Authorization = `Bearer ${data.access_token}`;
+          return api(originalRequest);
+        }
+      } catch {
+        try {
+          window.localStorage.removeItem("astitva_token");
+          window.localStorage.removeItem("astitva_refresh_token");
+        } catch {}
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("astitva:auth-expired"));
+        }
+      }
+    }
+
+    return Promise.reject(error);
+  }
 );
 
 export function formatApiErrorDetail(detail) {
