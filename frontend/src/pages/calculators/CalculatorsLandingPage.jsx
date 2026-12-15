@@ -2,73 +2,75 @@ import React from "react";
 import { Link } from "react-router-dom";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema } from "@/lib/seoConfig";
-import { ArrowRight, Sparkles, ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { CALCULATORS, CALCULATOR_CATEGORIES } from "@/data/calculatorsData";
 import CalculatorIcon from "@/components/calculators/CalculatorIcon";
 
 export default function CalculatorsLandingPage() {
   return (
-    <div className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-24 sm:pt-28 pb-20">
+    <div className="min-h-screen bg-[#FFF8F4] text-[#201B15]">
       <Seo
         title="Property Calculators | EMI & ROI Tools | Astittva Marketing"
         description="Free property calculators for Kolkata buyers: Home Loan EMI, Affordability, Rental Yield, ROI, West Bengal Stamp Duty and Area Converter by Astittva."
         path="/calculators"
-        schema={buildBreadcrumbSchema([{ name: "Home", path: "/" }, { name: "Calculators", path: "/calculators" }])}
+        schema={buildBreadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Calculators", path: "/calculators" },
+        ])}
       />
 
-      {/* Hero Section */}
-      <section className="relative px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pt-6 sm:pt-10 pb-12 sm:pb-16 text-center">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FDF2E7] border border-[#DAC1BF] text-[#2C0002] text-[11px] font-semibold tracking-wider uppercase mb-5">
-          <Sparkles className="w-3.5 h-3.5 text-[#8A501C]" />
-          <span>Financial Planning &amp; Advisory Tools</span>
-        </div>
-
-        <h1 className="font-serif-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-semibold tracking-tight text-[#201B15] max-w-3xl mx-auto leading-tight">
-          Real Estate &amp; Property Calculators
-        </h1>
-
-        <p className="mt-4 sm:mt-5 text-base sm:text-lg md:text-xl text-[#544341] max-w-3xl mx-auto leading-relaxed">
-          Make smarter investment decisions with Astittva Marketing&apos;s financial property calculators. Estimate home loan EMIs, West Bengal stamp duty, rental yields, affordability, and capital gains tax tailored for Kolkata real estate buyers.
-        </p>
-
-        {/* Quick stat highlights */}
-        <div className="mt-8 sm:mt-10 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-6 max-w-2xl mx-auto">
-          <div className="p-3.5 sm:p-4 rounded-[8px] bg-white border border-[#E8DED2] shadow-xs">
-            <div className="font-serif text-xl sm:text-2xl font-bold text-[#520C16]">12</div>
-            <div className="text-[11px] sm:text-[12px] text-[#5F5F5F] font-medium mt-0.5">Specialized Tools</div>
+      {/* ===================== COMPACT EDITORIAL HEADER ===================== */}
+      <section className="pt-28 sm:pt-32 pb-8 sm:pb-10 bg-[#FDF2E7] border-b border-[#DAC1BF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-2xl flex flex-col gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="w-6 h-0.5 bg-[#C9854C]" aria-hidden="true" />
+              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8A501C]">
+                12 Real-Time Financial Tools
+              </span>
+            </div>
+            <h1 className="font-serif-display text-3xl sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-semibold text-[#201B15]">
+              Property &amp; Investment Calculators
+            </h1>
+            <p className="text-sm sm:text-base text-[#544341] leading-relaxed">
+              Instant math for Home Loan EMIs, West Bengal stamp duty, rental yields, affordability, and area conversions.
+            </p>
           </div>
-          <div className="p-3.5 sm:p-4 rounded-[8px] bg-white border border-[#E8DED2] shadow-xs">
-            <div className="font-serif text-xl sm:text-2xl font-bold text-[#B87333]">100% Free</div>
-            <div className="text-[11px] sm:text-[12px] text-[#5F5F5F] font-medium mt-0.5">Instant Real-Time Math</div>
-          </div>
-          <div className="col-span-2 sm:col-span-1 p-3.5 sm:p-4 rounded-[8px] bg-white border border-[#E8DED2] shadow-xs">
-            <div className="font-serif text-xl sm:text-2xl font-bold text-[#1C1C1C]">India &amp; WB</div>
-            <div className="text-[11px] sm:text-[12px] text-[#5F5F5F] font-medium mt-0.5">Stamp Duty &amp; Local Rules</div>
+
+          {/* Category Quick Jump Pills */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {CALCULATOR_CATEGORIES.map((cat) => (
+              <a
+                key={cat.id}
+                href={`#${cat.id}`}
+                className="px-4 py-2 rounded border border-[#DAC1BF] bg-white hover:border-[#8A501C] text-xs font-semibold uppercase tracking-wider text-[#2C0002] transition-colors"
+              >
+                {cat.shortName}
+              </a>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Calculator Categories & Cards */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-20">
+      {/* ===================== CALCULATOR CATEGORIES & CARDS ===================== */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14 sm:space-y-16">
         {CALCULATOR_CATEGORIES.map((category) => {
           const categoryCalculators = CALCULATORS.filter((c) => c.category === category.id);
 
           return (
             <section key={category.id} className="relative scroll-mt-28" id={category.id}>
               {/* Category Header */}
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-[#E8DED2]">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-[#DAC1BF]">
                 <div>
-                  <span className="text-[11px] font-bold tracking-[0.2em] uppercase text-[#B87333]">
+                  <span className="text-xs font-semibold tracking-[0.18em] uppercase text-[#8A501C]">
                     Category
                   </span>
-                  <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#1C1C1C] mt-1">
+                  <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#201B15] mt-1">
                     {category.name}
                   </h2>
-                  <p className="text-[13px] sm:text-[14px] text-[#5F5F5F] mt-1">
-                    {category.tagline}
-                  </p>
+                  <p className="text-sm text-[#544341] mt-1">{category.tagline}</p>
                 </div>
-                <div className="text-[12px] font-semibold text-[#520C16] bg-[#520C16]/[0.06] px-3 py-1 rounded-full self-start sm:self-auto">
+                <div className="text-xs font-semibold text-[#2C0002] bg-[#FDF2E7] border border-[#DAC1BF] px-3 py-1 rounded-full self-start sm:self-auto">
                   {categoryCalculators.length} Calculators
                 </div>
               </div>
@@ -79,33 +81,29 @@ export default function CalculatorsLandingPage() {
                   <Link
                     key={calc.id}
                     to={calc.path}
-                    className="group relative flex flex-col justify-between p-6 sm:p-7 rounded-[10px] bg-white border border-[#E8DED2] transition-all duration-300 hover:border-[#520C16]/40 hover:shadow-[0_12px_32px_rgba(82,12,22,0.08)] hover:-translate-y-1"
+                    className="group relative flex flex-col justify-between p-6 rounded-xl bg-white border border-[#DAC1BF] hover:border-[#8A501C] transition-colors"
                   >
                     <div>
-                      {/* Top Row: Icon + Target Audience */}
                       <div className="flex items-center justify-between gap-3 mb-4">
-                        <div className="w-11 h-11 rounded-[8px] bg-[#520C16]/[0.08] text-[#520C16] flex items-center justify-center transition-colors duration-300 group-hover:bg-[#520C16] group-hover:text-white">
+                        <div className="w-11 h-11 rounded-lg bg-[#FDF2E7] border border-[#DAC1BF] text-[#2C0002] flex items-center justify-center transition-colors group-hover:bg-[#2C0002] group-hover:text-white group-hover:border-[#2C0002]">
                           <CalculatorIcon name={calc.iconName} className="w-5 h-5" />
                         </div>
-                        <span className="inline-block text-[11px] font-semibold tracking-wide uppercase px-2.5 py-1 rounded-full bg-[#FAF8F5] text-[#5F5F5F] border border-[#E8DED2]">
+                        <span className="inline-block text-[11px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-full bg-[#FFF8F4] text-[#544341] border border-[#DAC1BF]">
                           {calc.targetAudience}
                         </span>
                       </div>
 
-                      {/* Title */}
-                      <h3 className="font-serif text-[18px] sm:text-[19px] font-bold text-[#1C1C1C] group-hover:text-[#520C16] transition-colors duration-200 leading-snug">
+                      <h3 className="font-serif-display text-xl font-semibold text-[#201B15] group-hover:text-[#8A501C] transition-colors leading-snug">
                         {calc.name}
                       </h3>
 
-                      {/* Description */}
-                      <p className="mt-2.5 text-[13px] text-[#5F5F5F] leading-relaxed">
+                      <p className="mt-2 text-sm text-[#544341] leading-relaxed">
                         {calc.shortDescription}
                       </p>
                     </div>
 
-                    {/* Bottom CTA */}
-                    <div className="mt-6 pt-4 border-t border-[#F5F1EC] flex items-center justify-between text-[#B87333] group-hover:text-[#520C16] font-semibold text-[13px] transition-colors duration-200">
-                      <span>Calculate</span>
+                    <div className="mt-5 pt-4 border-t border-[#DAC1BF] flex items-center justify-between text-[#2C0002] group-hover:text-[#8A501C] font-semibold text-xs uppercase tracking-wider transition-colors">
+                      <span>Open Calculator</span>
                       <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                     </div>
                   </Link>
@@ -116,54 +114,43 @@ export default function CalculatorsLandingPage() {
         })}
       </div>
 
-      {/* Advisory Banner at Bottom */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-20">
-        <div
-          className="relative rounded-[12px] p-8 sm:p-12 overflow-hidden text-white"
-          style={{
-            background: "linear-gradient(135deg, #470811 0%, #59101C 100%)",
-            boxShadow: "0 16px 48px rgba(71, 8, 17, 0.25)",
-          }}
-        >
+      {/* ===================== ADVISORY BANNER ===================== */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+        <div className="rounded-xl p-8 sm:p-10 bg-[#4B0F0F] border border-[#C9854C]/30 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#E8DCD5] text-[11px] font-semibold uppercase tracking-wider mb-4">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#D4A359]" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#2C0002] border border-[#C9854C]/30 text-[#FAEFE5] text-[11px] font-semibold uppercase tracking-wider mb-3">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#C9854C]" />
               <span>Bespoke Real Estate Advisory</span>
             </div>
-            <h3 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight">
+            <h3 className="font-serif-display text-2xl sm:text-3xl font-semibold text-white leading-tight">
               Need personalized advice on your property numbers?
             </h3>
-            <p className="mt-3 text-[14px] sm:text-[15px] text-[#E8DCD5] leading-relaxed">
-              Our real estate wealth advisors analyze Kolkata micro-market capital yields, tax structuring, and verified developer inventories for your unique goals.
+            <p className="mt-2 text-sm sm:text-base text-[#FAEFE5]/90 leading-relaxed">
+              Our advisors analyze Kolkata micro-market capital yields, stamp duty estimates, and verified developer inventories for your goals.
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-4">
-              <Link
-                to="/contact"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-[6px] text-[13px] font-semibold uppercase tracking-wider text-white transition-all duration-200 hover:brightness-110"
-                style={{
-                  background: "linear-gradient(135deg, #BD7732 0%, #DA9B48 100%)",
-                  boxShadow: "0 4px 16px rgba(189, 119, 50, 0.35)",
-                }}
-              >
-                <span>Book Free Consultation</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                to="/properties"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-[6px] text-[13px] font-semibold uppercase tracking-wider text-white border border-white/20 hover:bg-white/10 transition-colors"
-              >
-                <span>Browse Verified Properties</span>
-              </Link>
-            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              to="/contact"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded bg-[#8A501C] hover:bg-[#C9854C] text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+            >
+              <span>Book Consultation</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              to="/properties"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded bg-[#2C0002] hover:bg-[#2C0002]/80 border border-white/40 text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+            >
+              <span>Browse Properties</span>
+            </Link>
           </div>
         </div>
-      </section>
 
-      <footer className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-[#E8DED2]">
-        <p className="text-xs text-[#5F5F5F] text-center">
-          Estimates for guidance only. Confirm with a registered professional.
+        <p className="text-xs text-[#544341] text-center mt-8">
+          Estimates for guidance only. Confirm final figures with a registered financial or legal professional.
         </p>
-      </footer>
+      </section>
     </div>
   );
 }
