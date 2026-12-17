@@ -26,12 +26,11 @@ import {
   Clock,
   Calendar,
 } from "lucide-react";
-import api, { formatApiErrorDetail, isGoogleDriveImage } from "@/lib/api";
-import { pickPropertyFallback } from "@/components/PropertyCard";
+import api, { formatApiErrorDetail } from "@/lib/api";
+import PropertyCarousel from "@/components/PropertyCarousel";
 import { toast } from "sonner";
 import { whatsappLink, PHONE_DISPLAY } from "@/lib/site";
 import CinematicHero from "@/components/CinematicHero";
-import SafeImage from "@/components/SafeImage";
 import Seo from "@/components/Seo";
 import { getOrganizationSchema, getWebSiteSchema, buildFaqSchema } from "@/lib/seoConfig";
 import ShareButton from "@/components/ShareButton";
@@ -283,8 +282,6 @@ export default function HomePage() {
   };
 
   const faqSchema = buildFaqSchema(HOMEPAGE_FAQS);
-  const signatureProjects = projects.slice(0, 2);
-  const additionalProjects = projects.slice(2, 5);
 
   return (
     <div data-testid="home-page" className="bg-[#FFF8F4] text-[#201B15]">
@@ -474,7 +471,7 @@ export default function HomePage() {
       </section>
 
       {/* ===================== FEATURED PROJECTS PORTFOLIO ===================== */}
-      <section id="properties" data-testid="projects-section" className="py-10 sm:py-14 lg:py-16 bg-[#FDF2E7] border-b border-[#DAC1BF]">
+      <section id="properties" data-testid="projects-section" className="py-10 sm:py-14 lg:py-16 bg-[#FBF3E9] border-b border-[#DAC1BF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="flex flex-col gap-1.5">
@@ -507,127 +504,7 @@ export default function HomePage() {
               </Link>
             </div>
           ) : (
-            <>
-              {/* Top 2 Signature Developments with Photography */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
-                {signatureProjects.map((p, idx) => {
-                  const href = `/properties/${p.slug || p.id}`;
-                  const { src, fallback } = resolveProjectImage(p);
-                  const price = formatProjectPrice(p);
-                  return (
-                    <article
-                      key={p.id}
-                      data-testid={`project-card-${p.id}`}
-                      className="group h-full flex flex-col justify-between rounded-xl overflow-hidden bg-white border border-[#DAC1BF] hover:border-[#8A501C] transition-colors"
-                    >
-                      <div>
-                        <Link to={href} className="block relative h-52 sm:h-64 overflow-hidden bg-[#F7ECE2]">
-                          <SafeImage
-                            src={src}
-                            alt={`${p.project_name} - ${p.bedrooms || p.property_type || "Luxury Property"} in ${p.location || p.city || "Kolkata"}`}
-                            type="property"
-                            seed={p.id}
-                            fallbackSrc={fallback}
-                            width={1000}
-                            priority={idx < 2}
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                          />
-                        </Link>
-                        <div className="p-5 sm:p-6 flex flex-col gap-2.5">
-                          <header className="flex flex-col gap-1">
-                            <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
-                              {p.location ? `${p.location}${p.city ? `, ${p.city}` : ""}` : p.city || "Kolkata"}
-                              {p.builder ? ` · ${p.builder}` : ""}
-                            </span>
-                            <Link to={href}>
-                              <h3 className="font-serif-display text-[22px] sm:text-[28px] leading-snug font-semibold text-[#201B15] group-hover:text-[#8A501C] transition-colors">
-                                {p.project_name}
-                              </h3>
-                            </Link>
-                            {(p.bedrooms || p.availability) && (
-                              <p className="text-xs font-semibold text-[#2C0002]">
-                                {[p.bedrooms, p.availability].filter(Boolean).join(" · ")}
-                              </p>
-                            )}
-                          </header>
-                          {p.description && (
-                            <p className="text-sm text-[#544341] leading-relaxed line-clamp-3">
-                              {p.description}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      <footer className="flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5 sm:py-4 bg-[#FDF2E7] border-t border-[#DAC1BF]">
-                        <div className="flex flex-col">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#544341]">
-                            Starting
-                          </span>
-                          <span className="text-base sm:text-lg font-semibold text-[#2C0002] tabular-nums">
-                            {price}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <ShareButton item={p} contentType="property" variant="compact" label="Share" />
-                          <Link
-                            to={href}
-                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2C0002] hover:underline"
-                          >
-                            <span>Explore Project</span>
-                            <ArrowRight className="w-4 h-4" />
-                          </Link>
-                        </div>
-                      </footer>
-                    </article>
-                  );
-                })}
-              </div>
-
-              {/* Additional Curated Projects Row */}
-              {additionalProjects.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 items-stretch">
-                  {additionalProjects.map((p) => {
-                    const href = `/properties/${p.slug || p.id}`;
-                    const price = formatProjectPrice(p);
-                    return (
-                      <article
-                        key={p.id}
-                        data-testid={`project-card-${p.id}`}
-                        className="group h-full flex flex-col justify-between rounded-xl overflow-hidden bg-white border border-[#DAC1BF] hover:border-[#8A501C] transition-colors"
-                      >
-                        <div className="p-5 sm:p-6 flex flex-col gap-2">
-                          <span className="text-xs font-semibold text-[#8A501C]">
-                            {p.location || p.city || "Kolkata"}
-                            {p.builder ? ` · ${p.builder}` : ""}
-                          </span>
-                          <Link to={href}>
-                            <h3 className="font-serif-display text-[22px] leading-snug font-semibold text-[#201B15] group-hover:text-[#8A501C] transition-colors">
-                              {p.project_name}
-                            </h3>
-                          </Link>
-                          {p.description && (
-                            <p className="text-sm text-[#544341] leading-relaxed line-clamp-3">
-                              {p.description}
-                            </p>
-                          )}
-                        </div>
-                        <footer className="flex items-center justify-between gap-2 px-5 sm:px-6 py-3.5 bg-[#FDF2E7] border-t border-[#DAC1BF]">
-                          <span className="text-sm sm:text-base font-semibold text-[#2C0002] tabular-nums">
-                            {price}
-                          </span>
-                          <Link
-                            to={href}
-                            className="text-sm font-semibold text-[#2C0002] hover:underline"
-                          >
-                            Explore
-                          </Link>
-                        </footer>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </>
+            <PropertyCarousel projects={projects} />
           )}
         </div>
       </section>
