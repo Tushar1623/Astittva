@@ -34,7 +34,7 @@ function renderAction(action, index) {
     "border border-[var(--admin-border)] hover:border-[var(--admin-accent)] text-[var(--admin-text-primary)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-hover)]";
   if (variant === "primary") {
     variantClasses =
-      "bg-gradient-to-r from-[#B87333] to-[#D4A359] hover:from-[#A06028] hover:to-[#B87333] text-white font-semibold shadow-xs border-0";
+      "btn-admin-primary";
   } else if (variant === "destructive") {
     variantClasses =
       "bg-[var(--admin-error-bg)] hover:bg-rose-500/20 text-[var(--admin-error)] border border-[var(--admin-error-border)] font-medium";
@@ -44,7 +44,7 @@ function renderAction(action, index) {
   }
 
   const baseClasses =
-    "inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs uppercase tracking-[0.1em] rounded-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs font-semibold";
+    "inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs uppercase tracking-[0.09em] rounded-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs font-semibold";
   const finalClass = `${baseClasses} ${variantClasses} ${className}`.trim();
 
   let iconElement = null;

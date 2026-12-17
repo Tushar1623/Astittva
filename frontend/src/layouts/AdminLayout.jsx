@@ -22,6 +22,8 @@ import {
   ChevronRight,
   Shield,
   User,
+  Compass,
+  Calculator,
 } from "lucide-react";
 import Seo from "@/components/Seo";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -156,6 +158,12 @@ function AdminLayoutContent() {
       : []),
   ];
 
+  const publicShortcuts = [
+    { to: "/", label: "Home", icon: Globe },
+    { to: "/guides", label: "Guidance", icon: Compass },
+    { to: "/calculators", label: "Tools", icon: Calculator },
+  ];
+
   // Dynamic breadcrumb items based on current path
   const breadcrumb = useMemo(() => {
     const p = location.pathname.replace(/\/$/, "");
@@ -268,19 +276,23 @@ function AdminLayoutContent() {
           className="p-5 border-b flex items-center justify-between"
           style={{ borderColor: "var(--admin-border)" }}
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[var(--admin-surface-2)] border border-[var(--admin-border)] p-1.5 flex items-center justify-center shrink-0 shadow-2xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-[9px] bg-[#31070C] border border-[#D9B36C]/60 p-1 flex items-center justify-center shrink-0 shadow-xs">
               <img
                 src={LOGO_URL}
                 alt="Astittva"
                 className="w-full h-full object-contain"
               />
             </div>
+            <div
+              aria-hidden="true"
+              className="h-6 w-[1px] bg-gradient-to-b from-transparent via-[#D9B36C]/60 to-transparent shrink-0"
+            />
             <div className="leading-tight min-w-0">
-              <div className="font-cinzel tracking-[0.2em] text-xs font-bold text-[var(--admin-text-primary)]">
+              <div className="font-cinzel tracking-[0.2em] text-xs font-extrabold text-[var(--admin-text-primary)]">
                 ASTITTVA
               </div>
-              <div className="text-[var(--admin-accent)] text-[9.5px] tracking-[0.3em] uppercase font-semibold mt-0.5">
+              <div className="text-[var(--admin-accent)] text-[9px] tracking-[0.28em] uppercase font-bold mt-0.5">
                 ADMIN CONSOLE
               </div>
             </div>
@@ -312,9 +324,9 @@ function AdminLayoutContent() {
                   end={it.end}
                   data-testid={`nav-admin-${it.label.toLowerCase().replace(/\s+/g, "-")}`}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3.5 py-2.5 text-xs tracking-[0.12em] uppercase rounded-md transition-all duration-150 ${
+                    `flex items-center gap-3 px-3.5 py-2.5 text-xs tracking-[0.11em] uppercase rounded-lg transition-all duration-150 ${
                       isActive
-                        ? "bg-[var(--admin-surface-2)] text-[var(--admin-accent)] border-l-3 border-[var(--admin-accent)] font-semibold shadow-xs"
+                        ? "bg-gradient-to-r from-[#D9B36C]/15 to-transparent text-[var(--admin-accent)] border-l-[3px] border-[var(--admin-accent)] font-bold shadow-xs"
                         : "text-[var(--admin-text-secondary)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)]"
                     }`
                   }
@@ -351,16 +363,23 @@ function AdminLayoutContent() {
           </div>
 
           <div className="pt-2 border-t border-[var(--admin-border-subtle)] space-y-1">
-            <Link
-              to="/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 text-xs tracking-[0.12em] uppercase px-2 py-1.5 rounded-md text-[var(--admin-text-secondary)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] transition-colors"
-            >
-              <Globe className="w-3.5 h-3.5" />
-              <span>Live Website</span>
-              <ExternalLink className="w-3 h-3 ml-auto opacity-50" />
-            </Link>
+            <div className="px-2 pb-1 text-[9.5px] font-semibold tracking-[0.2em] uppercase text-[var(--admin-text-muted)]">
+              Public Site
+            </div>
+            <div className="grid grid-cols-3 gap-1 pb-1.5">
+              {publicShortcuts.map((sc) => (
+                <Link
+                  key={sc.to}
+                  to={sc.to}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] hover:border-[var(--admin-accent)] text-[10px] font-semibold tracking-wider uppercase text-[var(--admin-text-secondary)] hover:text-[var(--admin-accent)] transition-colors"
+                >
+                  <sc.icon className="w-3.5 h-3.5" />
+                  <span className="truncate max-w-full">{sc.label}</span>
+                </Link>
+              ))}
+            </div>
             <button
               onClick={onLogout}
               data-testid="admin-logout"

@@ -540,9 +540,16 @@ textarea.input-consultation {
 }
 
 .admin-console {
+  font-family: 'Raleway', 'Inter', sans-serif;
   background-color: var(--admin-bg);
   color: var(--admin-text-primary);
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.admin-console h1,
+.admin-console h2,
+.admin-console h3 {
+  font-family: 'Playfair Display', 'Cormorant Garamond', serif;
 }
 
 /* ────────────────────────────────────────────────────────────────
@@ -552,7 +559,7 @@ textarea.input-consultation {
   background-color: var(--admin-surface);
   border: 1px solid var(--admin-border);
   color: var(--admin-text-primary);
-  border-radius: 8px;
+  border-radius: 12px;
   box-shadow: var(--admin-shadow);
   transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
@@ -561,11 +568,11 @@ textarea.input-consultation {
   background-color: var(--admin-surface-2);
   border: 1px solid var(--admin-border);
   color: var(--admin-text-primary);
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 .admin-card-hover:hover {
-  border-color: var(--admin-border-hover);
+  border-color: rgba(217, 179, 108, 0.55);
   background-color: var(--admin-surface-hover);
   transform: translateY(-1px);
   box-shadow: var(--admin-shadow-md);
@@ -574,7 +581,7 @@ textarea.input-consultation {
 .admin-table-wrap {
   background-color: var(--admin-surface);
   border: 1px solid var(--admin-table-border);
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
   box-shadow: var(--admin-shadow);
 }
@@ -602,7 +609,7 @@ textarea.input-consultation {
 .admin-input, .admin-select, .admin-textarea {
   background-color: var(--admin-input-bg) !important;
   border: 1px solid var(--admin-input-border) !important;
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--admin-input-text) !important;
   font-size: 13px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -611,7 +618,7 @@ textarea.input-consultation {
 
 .admin-input:focus, .admin-select:focus, .admin-textarea:focus {
   border-color: var(--admin-accent) !important;
-  box-shadow: 0 0 0 2px rgba(168, 117, 55, 0.2) !important;
+  box-shadow: 0 0 0 2px rgba(217, 179, 108, 0.28) !important;
 }
 
 .admin-input::placeholder, .admin-textarea::placeholder {
@@ -629,27 +636,27 @@ textarea.input-consultation {
 }
 
 .btn-admin-primary {
-  background: linear-gradient(135deg, #B87333 0%, #D4A359 100%);
-  color: #FFFFFF !important;
-  font-weight: 600;
+  background: linear-gradient(135deg, #F2D49A 0%, #D9B36C 52%, #B9873E 100%);
+  color: #31070C !important;
+  font-weight: 700;
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 0.6rem 1.25rem;
-  border-radius: 6px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  border: none;
+  border: 1px solid rgba(255, 225, 163, 0.65);
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(184, 115, 51, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 239, 0.6), 0 3px 10px rgba(185, 135, 62, 0.28);
   transition: all 0.2s ease;
 }
 
 .btn-admin-primary:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.05);
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(184, 115, 51, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 239, 0.75), 0 6px 16px rgba(217, 179, 108, 0.38);
 }
 
 .btn-admin-secondary {

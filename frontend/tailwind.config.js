@@ -74,9 +74,9 @@ module.exports = {
         },
       },
       fontFamily: {
-        sans: ['Manrope', 'Inter', 'sans-serif'],
-        display: ['Poppins', 'sans-serif'],
-        serif: ['"Cormorant Garamond"', 'serif'],
+        sans: ['Raleway', 'Inter', 'sans-serif'],
+        display: ['"Playfair Display"', '"Cormorant Garamond"', 'serif'],
+        serif: ['"Playfair Display"', '"Cormorant Garamond"', 'serif'],
         cinzel: ['"Cinzel"', '"Cormorant Garamond"', 'serif'],
       },
       borderRadius: {

@@ -30,7 +30,7 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div data-testid="admin-login-page" className="min-h-screen relative flex items-center justify-center px-4 sm:px-6 py-12 overflow-hidden bg-gradient-to-br from-[#180306] via-[#26060B] to-[#100204]">
+    <div data-testid="admin-login-page" className="min-h-screen relative flex items-center justify-center px-4 sm:px-6 py-12 overflow-hidden bg-gradient-to-br from-[#31070C] via-[#450C13] to-[#1E0407]">
       <Seo title="Admin Console | Astittva Marketing" noIndex={true} path="/admin/login" />
 
       {/* Ambient luxury radial halos */}
@@ -47,10 +47,10 @@ export default function AdminLoginPage() {
       <div className="relative z-10 w-full max-w-md">
         {/* Brand Header */}
         <div className="text-center mb-8 sm:mb-10">
-          <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-[14px] bg-[#3D060E] border border-[#D4A359]/35 shadow-[0_8px_24px_rgba(0,0,0,0.5)] p-2.5 mx-auto mb-5">
+          <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-[14px] bg-[#31070C] border border-[#D9B36C]/60 shadow-[0_8px_24px_rgba(0,0,0,0.5)] p-2.5 mx-auto mb-5">
             <img src={LOGO_URL} alt="Astittva" className="w-full h-full object-contain" />
           </div>
-          <div className="font-sans text-[10px] tracking-[0.45em] uppercase text-[#D4A359] font-semibold mb-2">
+          <div className="font-sans text-[10px] tracking-[0.45em] uppercase text-[#D9B36C] font-bold mb-2">
             Astittva Marketing Group
           </div>
           <h1 className="font-serif-display text-3xl sm:text-4xl text-white font-medium tracking-tight">
@@ -64,9 +64,9 @@ export default function AdminLoginPage() {
         {/* Login Card */}
         <form
           onSubmit={submit}
-          className="rounded-[14px] border border-white/12 p-8 sm:p-10 space-y-5 shadow-[0_24px_64px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
+          className="rounded-[14px] border border-[#D9B36C]/35 p-8 sm:p-10 space-y-5 shadow-[0_24px_64px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
           style={{
-            background: "linear-gradient(135deg, rgba(42, 10, 16, 0.85) 0%, rgba(28, 6, 10, 0.90) 100%)",
+            background: "linear-gradient(135deg, rgba(49, 7, 12, 0.90) 0%, rgba(30, 4, 7, 0.94) 100%)",
           }}
           data-testid="login-form"
         >
