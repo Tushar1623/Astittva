@@ -1,9 +1,31 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import api, { formatApiErrorDetail, isGoogleDriveImage, driveImageUrl, driveDirectFallbackUrl, fileUrl } from "@/lib/api";
-import { ArrowLeft, X, Save } from "lucide-react";
+import { ArrowLeft, X, Save, FileText, ExternalLink, CheckCircle2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import AdminHeader from "@/components/admin/AdminHeader";
+
+function extractDriveFileId(url) {
+  if (typeof url !== "string") return null;
+  const raw = url.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    const host = parsed.hostname.toLowerCase();
+    if (parsed.protocol !== "https:" || (host !== "drive.google.com" && host !== "docs.google.com")) {
+      return null;
+    }
+    const m =
+      parsed.pathname.match(/\/file\/d\/([A-Za-z0-9_-]{10,})/) ||
+      parsed.pathname.match(/\/d\/([A-Za-z0-9_-]{10,})/);
+    if (m) return m[1];
+    const idParam = (parsed.searchParams.get("id") || "").trim();
+    if (/^[A-Za-z0-9_-]{10,}$/.test(idParam)) return idParam;
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 const emptyProperty = {
   project_name: "",
@@ -22,6 +44,8 @@ const emptyProperty = {
   bedrooms: "",
   area_sqft: "",
   amenities: [],
+  brochure_url: "",
+  has_brochure: false,
   status: "draft",
   availability: "Under Construction",
   is_featured: false,
@@ -53,6 +77,8 @@ export default function AdminPropertyFormPage() {
               starting_price: data.starting_price ?? "",
               images: Array.isArray(data.images) ? data.images : [],
               amenities: Array.isArray(data.amenities) ? data.amenities : [],
+              brochure_url: data.brochure_url || "",
+              has_brochure: Boolean(data.has_brochure),
             });
           } else {
             throw new Error("Invalid data format received");
@@ -127,10 +153,19 @@ export default function AdminPropertyFormPage() {
       });
     }
 
+    const trimmedBrochure = (form.brochure_url || "").trim();
+    if (trimmedBrochure && !extractDriveFileId(trimmedBrochure)) {
+      setSaving(false);
+      toast.error("Please enter a valid Google Drive PDF URL (https://drive.google.com/file/d/...).");
+      return;
+    }
+
     const payload = {
       ...form,
       images: finalImages,
       starting_price: form.starting_price === "" ? null : Number(form.starting_price),
+      brochure_url: trimmedBrochure || null,
+      has_brochure: Boolean(trimmedBrochure && form.has_brochure),
     };
     try {
       if (isEdit) {
@@ -424,12 +459,109 @@ export default function AdminPropertyFormPage() {
           </div>
         </section>
 
+        {/* Property Brochure */}
+        <section className="admin-card rounded-[8px] p-6 sm:p-8 space-y-6">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--admin-border-subtle)]">
+            <div className="flex items-center gap-3">
+              <div className="w-2 h-2 rounded-full bg-[var(--admin-accent)]" />
+              <h2 className="text-sm font-semibold tracking-wider uppercase text-[var(--admin-text-primary)]">
+                4. Property Brochure
+              </h2>
+            </div>
+            <label className="flex items-center gap-2.5 cursor-pointer text-[var(--admin-text-primary)]">
+              <input
+                type="checkbox"
+                data-testid="form-has-brochure"
+                checked={Boolean(form.has_brochure)}
+                disabled={!(form.brochure_url || "").trim()}
+                onChange={(e) => set("has_brochure", e.target.checked)}
+                className="w-4 h-4 accent-[var(--admin-accent)] disabled:opacity-40"
+              />
+              <span className="text-xs tracking-[0.15em] uppercase font-medium">
+                Enable Brochure Download
+              </span>
+            </label>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label className="input-label">Google Drive PDF Brochure URL</label>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <input
+                  type="url"
+                  data-testid="form-brochure-url"
+                  className="input-filled flex-1 font-mono text-xs"
+                  placeholder="https://drive.google.com/file/d/FILE_ID/view?usp=sharing"
+                  value={form.brochure_url || ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setForm((prev) => ({
+                      ...prev,
+                      brochure_url: val,
+                      has_brochure: val.trim() ? (prev.brochure_url ? prev.has_brochure : true) : false,
+                    }));
+                  }}
+                />
+                {(form.brochure_url || "").trim() && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    {extractDriveFileId(form.brochure_url) && (
+                      <a
+                        href={`https://drive.google.com/file/d/${extractDriveFileId(form.brochure_url)}/view`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-admin-secondary inline-flex items-center gap-1.5 text-xs"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Preview</span>
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      data-testid="remove-brochure-btn"
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          brochure_url: "",
+                          has_brochure: false,
+                        }))
+                      }
+                      className="btn-admin-secondary text-rose-500 border-rose-500/30 hover:bg-rose-500/10 inline-flex items-center gap-1.5 text-xs"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {(form.brochure_url || "").trim() ? (
+                extractDriveFileId(form.brochure_url) ? (
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-emerald-500 font-medium">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Valid Google Drive link detected (File ID: {extractDriveFileId(form.brochure_url)})</span>
+                  </p>
+                ) : (
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-rose-500 font-medium">
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    <span>Invalid URL. Use a https://drive.google.com/file/d/... link.</span>
+                  </p>
+                )
+              ) : (
+                <p className="text-[11px] text-[var(--admin-text-muted)] mt-2 flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5 text-[var(--admin-accent)] shrink-0" />
+                  <span>Optional: paste a Google Drive PDF link. Visitors will submit an enquiry before downloading.</span>
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+
         {/* Status */}
         <section className="admin-card rounded-[8px] p-6 sm:p-8 space-y-6">
           <div className="flex items-center gap-3 pb-3 border-b border-[var(--admin-border-subtle)]">
             <div className="w-2 h-2 rounded-full bg-[var(--admin-accent)]" />
             <h2 className="text-sm font-semibold tracking-wider uppercase text-[var(--admin-text-primary)]">
-              4. Publication &amp; Feature Visibility
+              5. Publication &amp; Feature Visibility
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

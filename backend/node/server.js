@@ -277,7 +277,66 @@ function effectivePrice(doc) {
   return parsePriceLabel(doc.price_label);
 }
 
-function serializeProperty(doc) {
+const ALLOWED_DRIVE_HOSTS = new Set(["drive.google.com", "docs.google.com"]);
+const brochureRateBuckets = new Map();
+
+function extractDriveFileId(url) {
+  if (typeof url !== "string") return null;
+  const raw = url.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:" || !ALLOWED_DRIVE_HOSTS.has(parsed.hostname.toLowerCase())) {
+      return null;
+    }
+    const pathMatch =
+      parsed.pathname.match(/\/file\/d\/([A-Za-z0-9_-]{10,})/) ||
+      parsed.pathname.match(/\/d\/([A-Za-z0-9_-]{10,})/);
+    if (pathMatch) return pathMatch[1];
+    const idParam = (parsed.searchParams.get("id") || "").trim();
+    if (/^[A-Za-z0-9_-]{10,}$/.test(idParam)) return idParam;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function buildDriveDownloadUrl(url) {
+  const fileId = extractDriveFileId(url);
+  if (!fileId) return null;
+  return `https://drive.google.com/uc?export=download&id=${fileId}`;
+}
+
+function checkBrochureRateLimit(ip, maxRequests = 10, windowMs = 60000) {
+  const now = Date.now();
+  const prev = brochureRateBuckets.get(ip) || [];
+  const active = prev.filter((t) => now - t < windowMs);
+  if (active.length >= maxRequests) {
+    brochureRateBuckets.set(ip, active);
+    return false;
+  }
+  active.push(now);
+  brochureRateBuckets.set(ip, active);
+  return true;
+}
+
+function normalizeBrochureFields(doc) {
+  const raw = typeof doc.brochure_url === "string" ? doc.brochure_url.trim() : "";
+  if (!raw) {
+    doc.brochure_url = null;
+    doc.has_brochure = false;
+    return null;
+  }
+  if (!extractDriveFileId(raw)) {
+    return "Invalid Google Drive brochure URL. Please provide a valid https://drive.google.com file link.";
+  }
+  doc.brochure_url = raw;
+  doc.has_brochure = doc.has_brochure === undefined ? true : Boolean(doc.has_brochure);
+  return null;
+}
+
+function serializeProperty(doc, options = {}) {
+  const includeBrochureUrl = Boolean(options.includeBrochureUrl);
   const rawImgs = [
     ...(doc.featured_image ? [doc.featured_image] : []),
     ...(Array.isArray(doc.images) ? doc.images : []),
@@ -324,6 +383,8 @@ function serializeProperty(doc) {
     amenities: Array.isArray(doc.amenities) ? doc.amenities : [],
     status: doc.status || "draft",
     is_featured: Boolean(doc.is_featured),
+    has_brochure: Boolean(doc.has_brochure && extractDriveFileId(doc.brochure_url)),
+    ...(includeBrochureUrl ? { brochure_url: doc.brochure_url || null } : {}),
     created_at: doc.created_at || "",
     updated_at: doc.updated_at || "",
   };
@@ -2025,6 +2086,104 @@ app.post("/api/leads/property", async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// BROCHURE LEADS (Public Submission: POST /api/leads/brochure)
+// ---------------------------------------------------------------------------
+app.post("/api/leads/brochure", async (req, res) => {
+  try {
+    const clientIp = req.ip || req.headers["x-forwarded-for"] || "unknown";
+    if (!checkBrochureRateLimit(String(clientIp))) {
+      return res.status(429).json({
+        detail: "Too many brochure download requests. Please wait a minute and try again.",
+      });
+    }
+
+    const db = getDb();
+    const body = req.body || {};
+    const propKey = String(body.propertyId || "").trim();
+    const name = String(body.name || "").trim();
+    const phone = String(body.phone || "").trim();
+    const email = String(body.email || "").trim().toLowerCase();
+
+    if (!propKey) {
+      return res.status(422).json({ detail: "Property ID is required" });
+    }
+    if (name.length < 2) {
+      return res.status(422).json({ detail: "Full name must be at least 2 characters" });
+    }
+    const phoneDigits = phone.replace(/\D/g, "");
+    if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+      return res.status(422).json({ detail: "Please enter a valid phone number" });
+    }
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return res.status(422).json({ detail: "Please enter a valid email address" });
+    }
+
+    const query = /^[a-f0-9]{24}$/i.test(propKey)
+      ? { _id: new ObjectId(propKey) }
+      : { $or: [{ slug: propKey }, { id: propKey }] };
+    const propDoc = await db.collection("properties").findOne(query);
+    if (!propDoc) {
+      return res.status(404).json({ detail: "Property not found" });
+    }
+    if (propDoc.status !== "published") {
+      return res.status(404).json({ detail: "Property is not available" });
+    }
+    if (!propDoc.has_brochure) {
+      return res.status(404).json({ detail: "Brochure is not available for this property" });
+    }
+
+    const downloadUrl = buildDriveDownloadUrl(propDoc.brochure_url);
+    if (!downloadUrl) {
+      return res.status(404).json({ detail: "Brochure download link is invalid or unavailable" });
+    }
+
+    const nowTs = nowUtcIso();
+    const leadDoc = {
+      name,
+      phone,
+      email,
+      propertyId: String(propDoc._id),
+      propertyName: propDoc.project_name || "",
+      location: propDoc.location || propDoc.city || "",
+      leadType: "Brochure Download",
+      source: "Property Brochure",
+      status: "New",
+      assignedTo: "Unassigned",
+      notes: "",
+      createdAt: nowTs,
+      created_at: nowTs,
+      updatedAt: nowTs,
+    };
+
+    const result = await db.collection("property_leads").insertOne(leadDoc);
+    const insertedId = result?.insertedId;
+    if (!insertedId) {
+      return res.status(500).json({ detail: "Unable to process brochure request. Please try again." });
+    }
+
+    try {
+      await db.collection("leads").insertOne({
+        ...leadDoc,
+        _id: insertedId,
+        status: "new",
+      });
+    } catch {}
+
+    forwardPropertyLeadToCrm(leadDoc).catch(() => {});
+
+    return res.status(201).json({
+      ok: true,
+      id: String(insertedId),
+      downloadUrl,
+      propertyName: propDoc.project_name || "",
+    });
+  } catch (err) {
+    console.error("Create brochure lead error:", err);
+    return res.status(500).json({ detail: "Unable to process brochure request. Please try again." });
+  }
+});
+
+// ---------------------------------------------------------------------------
 // RESALE LEADS (Public Submission: POST /api/leads/resale)
 // Strictly stores in resale_leads - isolated from property_leads & career_applications
 // ---------------------------------------------------------------------------
@@ -2288,7 +2447,7 @@ app.get("/api/admin/properties", requireStaff, async (req, res) => {
   try {
     const db = getDb();
     const docs = await db.collection("properties").find().sort({ created_at: -1 }).limit(500).toArray();
-    return res.json(docs.map(serializeProperty));
+    return res.json(docs.map((d) => serializeProperty(d, { includeBrochureUrl: true })));
   } catch (err) {
     return res.status(500).json({ detail: "Failed to fetch admin properties" });
   }
@@ -2303,7 +2462,7 @@ app.get("/api/admin/properties/:id", requireStaff, async (req, res) => {
       : { $or: [{ slug: param }, { id: param }] };
     const doc = await db.collection("properties").findOne(query);
     if (!doc) return res.status(404).json({ detail: "Property not found" });
-    return res.json(serializeProperty(doc));
+    return res.json(serializeProperty(doc, { includeBrochureUrl: true }));
   } catch {
     return res.status(400).json({ detail: "Invalid ID" });
   }
@@ -2313,6 +2472,8 @@ app.post("/api/admin/properties", requireStaff, async (req, res) => {
   try {
     const db = getDb();
     const doc = { ...req.body, created_at: nowUtcIso(), updated_at: nowUtcIso() };
+    const brochureErr = normalizeBrochureFields(doc);
+    if (brochureErr) return res.status(422).json({ detail: brochureErr });
     const rawSlug = typeof doc.slug === "string" ? doc.slug.trim() : "";
     const baseSlug = rawSlug
       ? slugify(rawSlug)
@@ -2322,7 +2483,7 @@ app.post("/api/admin/properties", requireStaff, async (req, res) => {
     doc._id = result.insertedId || result.inserted_id;
     cacheInvalidatePrefix("prop:");
     cacheInvalidatePrefix("seo:sitemap");
-    return res.status(201).json(serializeProperty(doc));
+    return res.status(201).json(serializeProperty(doc, { includeBrochureUrl: true }));
   } catch (err) {
     return res.status(500).json({ detail: "Failed to create property" });
   }
@@ -2334,6 +2495,8 @@ app.put("/api/admin/properties/:id", requireStaff, async (req, res) => {
     const update = { ...req.body, updated_at: nowUtcIso() };
     delete update._id;
     delete update.id;
+    const brochureErr = normalizeBrochureFields(update);
+    if (brochureErr) return res.status(422).json({ detail: brochureErr });
 
     const param = String(req.params.id || "").trim();
     const query = /^[a-f0-9]{24}$/i.test(param)
@@ -2364,7 +2527,7 @@ app.put("/api/admin/properties/:id", requireStaff, async (req, res) => {
     if (!updatedDoc) return res.status(404).json({ detail: "Property not found" });
     cacheInvalidatePrefix("prop:");
     cacheInvalidatePrefix("seo:sitemap");
-    return res.json(serializeProperty(updatedDoc));
+    return res.json(serializeProperty(updatedDoc, { includeBrochureUrl: true }));
   } catch (err) {
     console.error("[Admin] Update property error:", err);
     return res.status(400).json({ detail: "Failed to update property" });

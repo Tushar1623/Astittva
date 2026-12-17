@@ -81,6 +81,18 @@ export default function Header() {
     return () => document.body.classList.remove("menu-open");
   }, [mobileOpen]);
 
+  // Close mobile menu & dropdowns on Escape key
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        setOpenDropdown(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   // Graceful hover timeout for mega-menu
   const handleMouseEnter = (key) => {
     if (dropdownTimerRef.current) clearTimeout(dropdownTimerRef.current);
@@ -198,7 +210,7 @@ export default function Header() {
                 {/* Editorial Brand Wordmark */}
                 <div className="flex flex-col justify-center leading-none">
                   <span
-                    className="font-cinzel text-[17px] sm:text-[19px] xl:text-[18px] 2xl:text-[21px] tracking-[0.16em] 2xl:tracking-[0.20em] text-[#FFF8EF] font-extrabold whitespace-nowrap"
+                    className="font-cinzel max-[374px]:text-[15px] text-[17px] sm:text-[19px] xl:text-[18px] 2xl:text-[21px] max-[374px]:tracking-[0.12em] tracking-[0.16em] 2xl:tracking-[0.20em] text-[#FFF8EF] font-extrabold whitespace-nowrap"
                     style={{ textShadow: "0 1px 4px rgba(0, 0, 0, 0.45)" }}
                   >
                     ASTITTVA
@@ -344,14 +356,15 @@ export default function Header() {
               <Link
                 to="/contact"
                 data-testid="mobile-bar-cta"
-                className="astittva-navbar-cta inline-flex items-center justify-center gap-1 h-[34px] sm:h-[38px] px-2.5 sm:px-3.5 font-sans text-[10px] sm:text-[11px] font-extrabold tracking-[0.04em] rounded-[8px] whitespace-nowrap"
+                className="astittva-navbar-cta inline-flex items-center justify-center gap-1 h-[36px] sm:h-[38px] px-2.5 sm:px-3.5 font-sans text-[10px] sm:text-[11px] font-extrabold tracking-[0.04em] rounded-[8px] whitespace-nowrap"
               >
-                <span>Book Consultation</span>
+                <span className="max-[374px]:hidden">Book Consultation</span>
+                <span className="hidden max-[374px]:inline">Consult</span>
                 <ArrowRight className="w-3 h-3 text-[#31070C] shrink-0" strokeWidth={2.25} />
               </Link>
               <button
                 data-testid="mobile-menu-toggle"
-                className="text-white hover:text-[#F2D49A] relative w-10 h-10 min-w-[40px] min-h-[40px] rounded-[8px] flex items-center justify-center transition-colors duration-200 hover:bg-white/[0.06] border border-transparent hover:border-white/10"
+                className="text-white hover:text-[#F2D49A] relative w-11 h-11 min-w-[44px] min-h-[44px] rounded-[8px] flex items-center justify-center transition-colors duration-200 hover:bg-white/[0.06] border border-transparent hover:border-white/10"
                 onClick={() => setMobileOpen(!mobileOpen)}
                 aria-label={mobileOpen ? "Close menu" : "Open menu"}
               >

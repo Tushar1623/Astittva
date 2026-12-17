@@ -39,6 +39,7 @@ export default function AdminPropertyLeadsPage() {
   // Filters & Search
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [leadTypeFilter, setLeadTypeFilter] = useState("ALL");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 15;
 
@@ -148,6 +149,12 @@ export default function AdminPropertyLeadsPage() {
         statusFilter === "ALL" ||
         (l.status || "New").toLowerCase() === statusFilter.toLowerCase();
 
+      const matchesLeadType =
+        leadTypeFilter === "ALL" ||
+        (leadTypeFilter === "Brochure Download"
+          ? (l.leadType || "").toLowerCase() === "brochure download"
+          : (l.leadType || "").toLowerCase() !== "brochure download");
+
       const q = searchTerm.trim().toLowerCase();
       const matchesSearch =
         !q ||
@@ -157,9 +164,9 @@ export default function AdminPropertyLeadsPage() {
         (l.propertyName && l.propertyName.toLowerCase().includes(q)) ||
         (l.location && l.location.toLowerCase().includes(q));
 
-      return matchesStatus && matchesSearch;
+      return matchesStatus && matchesLeadType && matchesSearch;
     });
-  }, [leads, statusFilter, searchTerm]);
+  }, [leads, statusFilter, leadTypeFilter, searchTerm]);
 
   // Paginated
   const paginatedLeads = useMemo(() => {
@@ -205,6 +212,41 @@ export default function AdminPropertyLeadsPage() {
         statusCounts={statusCounts}
         totalCount={leads.length}
       />
+
+      {/* Lead Type Filter Pills */}
+      <div className="flex flex-wrap items-center gap-2" data-testid="lead-type-filters">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--admin-text-muted)] mr-1">
+          Lead Type:
+        </span>
+        {[
+          { key: "ALL", label: "All Leads" },
+          {
+            key: "Brochure Download",
+            label: `Brochure Download (${leads.filter((l) => (l.leadType || "").toLowerCase() === "brochure download").length})`,
+          },
+          {
+            key: "Property Enquiry",
+            label: `Property Enquiry (${leads.filter((l) => (l.leadType || "").toLowerCase() !== "brochure download").length})`,
+          },
+        ].map((opt) => (
+          <button
+            key={opt.key}
+            type="button"
+            data-testid={`lead-type-filter-${opt.key.toLowerCase().replace(/\s+/g, "-")}`}
+            onClick={() => {
+              setLeadTypeFilter(opt.key);
+              setCurrentPage(1);
+            }}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+              leadTypeFilter === opt.key
+                ? "bg-[#450C13] text-[#FFF8EF] border-[#D9B36C]"
+                : "bg-[var(--admin-surface)] text-[var(--admin-text-secondary)] border-[var(--admin-border)] hover:border-[var(--admin-accent)]"
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
 
       {/* Main Table */}
       {loading ? (
@@ -253,8 +295,13 @@ export default function AdminPropertyLeadsPage() {
                       <div className="font-semibold text-[var(--admin-text-primary)] text-sm group-hover:text-[var(--admin-accent)] transition-colors">
                         {l.name}
                       </div>
-                      <div className="text-[10px] text-[var(--admin-text-muted)] font-mono mt-0.5">
-                        {l.source || "Website Enquiry"}
+                      <div className="text-[10px] text-[var(--admin-text-muted)] font-mono mt-0.5 flex items-center gap-1.5 flex-wrap">
+                        <span>{l.source || "Website Enquiry"}</span>
+                        {(l.leadType || "").toLowerCase() === "brochure download" && (
+                          <span className="px-1.5 py-0.5 rounded bg-[#D9B36C]/20 text-[#8A501C] dark:text-[#F2D49A] border border-[#D9B36C]/40 font-sans font-bold uppercase text-[9px] tracking-wider">
+                            Brochure
+                          </span>
+                        )}
                       </div>
                     </td>
 

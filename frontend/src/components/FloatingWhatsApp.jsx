@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Phone, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { whatsappLink, PHONE_E164 } from "@/lib/site";
@@ -19,6 +20,8 @@ function WhatsAppIcon({ className = "w-5 h-5" }) {
 export default function FloatingWhatsApp() {
   const [open, setOpen] = useState(false);
   const [show, setShow] = useState(false);
+  const { pathname } = useLocation();
+  const hasMobileStickyBar = /^\/(properties|resale)\/[^/]+/.test(pathname);
 
   useEffect(() => {
     const t = setTimeout(() => setShow(true), 1200);
@@ -28,7 +31,13 @@ export default function FloatingWhatsApp() {
   if (!show) return null;
 
   return (
-    <div className="fixed bottom-5 right-5 sm:bottom-7 sm:right-7 z-40 flex flex-col items-end gap-3 sm:gap-4">
+    <div
+      className={`fixed right-4 sm:right-7 z-40 flex flex-col items-end gap-3 sm:gap-4 ${
+        hasMobileStickyBar
+          ? "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-7"
+          : "bottom-[calc(1.25rem+env(safe-area-inset-bottom))] sm:bottom-7"
+      }`}
+    >
       <AnimatePresence>
         {open && (
           <motion.div

@@ -409,10 +409,15 @@
   border: 1px solid #DDD1C8;
   border-radius: 6px;
   color: #252326;
-  font-family: 'Manrope', 'Inter', sans-serif;
-  font-size: 14px;
+  font-family: 'Raleway', 'Inter', sans-serif;
+  font-size: 16px;
   transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
   outline: none;
+}
+@media (min-width: 768px) {
+  .input-consultation {
+    font-size: 14px;
+  }
 }
 .input-consultation:hover {
   border-color: #B99A82;
@@ -441,7 +446,7 @@ textarea.input-consultation {
 }
 .label-consultation {
   display: block;
-  font-family: 'Manrope', 'Inter', sans-serif;
+  font-family: 'Raleway', 'Inter', sans-serif;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -978,4 +983,23 @@ body.menu-open { overflow: hidden; }
   .astittva-navbar-cta:hover {
     transform: none !important;
   }
+}
+
+/* ==========================================================================
+ * MOBILE-FIRST PROSE & EMBED OVERFLOW GUARD
+ * ========================================================================== */
+.blog-prose {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+.blog-prose iframe,
+.blog-prose video {
+  max-width: 100%;
+  border-radius: 8px;
+}
+.blog-prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }

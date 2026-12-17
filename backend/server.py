@@ -310,6 +310,8 @@ class PropertyIn(BaseModel):
     status: str = "draft"  # draft / published / unpublished (publication state)
     availability: Optional[str] = "Under Construction"  # Ready To Move / Under Construction / New Launch / Sold Out
     is_featured: bool = False
+    brochure_url: Optional[str] = None
+    has_brochure: bool = False
 
 
 class PropertyOut(PropertyIn):
@@ -363,6 +365,13 @@ class PropertyLeadIn(BaseModel):
     source: Optional[str] = "property-form"
     budget: Optional[str] = ""
     timeline: Optional[str] = ""
+
+
+class BrochureLeadIn(BaseModel):
+    propertyId: str
+    name: str
+    phone: str
+    email: Optional[str] = ""
     investment_purpose: Optional[str] = ""
     property_type: Optional[str] = ""
     project: Optional[str] = ""
@@ -903,7 +912,55 @@ def effective_price(doc: dict) -> Optional[float]:
     return parse_price_label(doc.get("price_label"))
 
 
-def serialize_property(doc: dict) -> dict:
+_ALLOWED_DRIVE_HOSTS = {"drive.google.com", "docs.google.com"}
+_BROCHURE_RATE_BUCKETS: Dict[str, List[float]] = {}
+
+
+def extract_drive_file_id(url: Optional[str]) -> Optional[str]:
+    """Validate a Google Drive URL and return its file ID, or None if invalid/untrusted."""
+    if not isinstance(url, str):
+        return None
+    raw = url.strip()
+    if not raw:
+        return None
+    try:
+        from urllib.parse import urlparse, parse_qs
+        parsed = urlparse(raw)
+        if parsed.scheme != "https" or (parsed.hostname or "").lower() not in _ALLOWED_DRIVE_HOSTS:
+            return None
+        path = parsed.path or ""
+        m = re.search(r"/file/d/([A-Za-z0-9_-]{10,})", path) or re.search(r"/d/([A-Za-z0-9_-]{10,})", path)
+        if m:
+            return m.group(1)
+        qs = parse_qs(parsed.query or "")
+        if "id" in qs and qs["id"]:
+            candidate = qs["id"][0].strip()
+            if re.fullmatch(r"[A-Za-z0-9_-]{10,}", candidate):
+                return candidate
+    except Exception:
+        return None
+    return None
+
+
+def build_drive_download_url(url: Optional[str]) -> Optional[str]:
+    file_id = extract_drive_file_id(url)
+    if not file_id:
+        return None
+    return f"https://drive.google.com/uc?export=download&id={file_id}"
+
+
+def _check_brochure_rate_limit(client_ip: str, max_requests: int = 10, window_seconds: int = 60) -> None:
+    now = time.time()
+    bucket = _BROCHURE_RATE_BUCKETS.get(client_ip, [])
+    bucket = [t for t in bucket if now - t < window_seconds]
+    if len(bucket) >= max_requests:
+        _BROCHURE_RATE_BUCKETS[client_ip] = bucket
+        raise HTTPException(status_code=429, detail="Too many brochure download requests. Please wait a minute and try again.")
+    bucket.append(now)
+    _BROCHURE_RATE_BUCKETS[client_ip] = bucket
+
+
+def serialize_property(doc: dict, include_brochure_url: bool = False) -> dict:
     raw_featured = [doc.get("featured_image")] if doc.get("featured_image") else []
     raw_images = doc.get("images", []) if isinstance(doc.get("images"), list) else []
     raw_imgs = raw_featured + raw_images
@@ -945,6 +1002,8 @@ def serialize_property(doc: dict) -> dict:
         "amenities": doc.get("amenities", []),
         "status": doc.get("status", "draft"),
         "is_featured": doc.get("is_featured", False),
+        "has_brochure": bool(doc.get("has_brochure") and extract_drive_file_id(doc.get("brochure_url"))),
+        **({"brochure_url": doc.get("brochure_url") or None} if include_brochure_url else {}),
         "created_at": doc.get("created_at", ""),
         "updated_at": doc.get("updated_at", ""),
     }
@@ -1076,7 +1135,7 @@ async def get_property(prop_id: str):
 @api_router.get("/admin/properties")
 async def admin_list_properties(_user: dict = Depends(require_staff)):
     docs = await db.properties.find().sort("created_at", -1).to_list(500)
-    return [serialize_property(d) for d in docs]
+    return [serialize_property(d, include_brochure_url=True) for d in docs]
 
 
 @api_router.get("/admin/properties/{prop_id}")
@@ -1087,12 +1146,25 @@ async def admin_get_property(prop_id: str, _user: dict = Depends(require_staff))
         doc = await db.properties.find_one({"slug": prop_id})
     if not doc:
         raise HTTPException(status_code=404, detail="Property not found")
-    return serialize_property(doc)
+    return serialize_property(doc, include_brochure_url=True)
+
+
+def _normalize_brochure_fields(doc: dict) -> None:
+    raw_url = (doc.get("brochure_url") or "").strip() if isinstance(doc.get("brochure_url"), str) else ""
+    if not raw_url:
+        doc["brochure_url"] = None
+        doc["has_brochure"] = False
+        return
+    if not extract_drive_file_id(raw_url):
+        raise HTTPException(status_code=422, detail="Invalid Google Drive brochure URL. Please provide a valid https://drive.google.com file link.")
+    doc["brochure_url"] = raw_url
+    doc["has_brochure"] = bool(doc.get("has_brochure", True))
 
 
 @api_router.post("/admin/properties", status_code=201)
 async def create_property(payload: PropertyIn, _user: dict = Depends(require_staff)):
     doc = payload.model_dump()
+    _normalize_brochure_fields(doc)
     raw_slug = (doc.get("slug") or "").strip()
     base_slug = slugify(raw_slug) if raw_slug else build_property_base_slug(
         doc.get("project_name", ""), doc.get("location", ""), doc.get("city", "")
@@ -1102,7 +1174,7 @@ async def create_property(payload: PropertyIn, _user: dict = Depends(require_sta
     doc["updated_at"] = doc["created_at"]
     res = await db.properties.insert_one(doc)
     doc["_id"] = res.inserted_id
-    return serialize_property(doc)
+    return serialize_property(doc, include_brochure_url=True)
 
 
 @api_router.put("/admin/properties/{prop_id}")
@@ -1113,6 +1185,7 @@ async def update_property(prop_id: str, payload: PropertyIn, _user: dict = Depen
     if not existing:
         raise HTTPException(status_code=404, detail="Property not found")
     update = payload.model_dump()
+    _normalize_brochure_fields(update)
     raw_slug = (update.get("slug") or "").strip()
     if raw_slug:
         base_slug = slugify(raw_slug)
@@ -1129,7 +1202,7 @@ async def update_property(prop_id: str, payload: PropertyIn, _user: dict = Depen
     update["updated_at"] = now_utc_iso()
     await db.properties.update_one({"_id": existing["_id"]}, {"$set": update})
     doc = await db.properties.find_one({"_id": existing["_id"]})
-    return serialize_property(doc)
+    return serialize_property(doc, include_brochure_url=True)
 
 
 @api_router.patch("/admin/properties/{prop_id}/status")
@@ -1698,6 +1771,89 @@ async def create_property_lead(payload: PropertyLeadIn, background_tasks: Backgr
         pass
 
     return {"id": lead_id, "ok": True, "leadType": doc.get("leadType", "Property Enquiry")}
+
+
+@api_router.post("/leads/brochure", status_code=201)
+async def create_brochure_lead(
+    payload: BrochureLeadIn,
+    request: Request,
+    background_tasks: BackgroundTasks,
+):
+    client_ip = (request.client.host if request.client else "") or "unknown"
+    _check_brochure_rate_limit(client_ip)
+
+    prop_key = (payload.propertyId or "").strip()
+    name = (payload.name or "").strip()
+    phone = (payload.phone or "").strip()
+    email = (payload.email or "").strip().lower()
+
+    if not prop_key:
+        raise HTTPException(status_code=422, detail="Property ID is required")
+    if len(name) < 2:
+        raise HTTPException(status_code=422, detail="Full name must be at least 2 characters")
+    phone_digits = re.sub(r"\D", "", phone)
+    if len(phone_digits) < 7 or len(phone_digits) > 15:
+        raise HTTPException(status_code=422, detail="Please enter a valid phone number")
+    if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise HTTPException(status_code=422, detail="Please enter a valid email address")
+
+    query = {"_id": ObjectId(prop_key)} if ObjectId.is_valid(prop_key) else {"$or": [{"slug": prop_key}, {"id": prop_key}]}
+    prop_doc = await db.properties.find_one(query)
+    if not prop_doc:
+        raise HTTPException(status_code=404, detail="Property not found")
+    if prop_doc.get("status") != "published":
+        raise HTTPException(status_code=404, detail="Property is not available")
+    if not prop_doc.get("has_brochure"):
+        raise HTTPException(status_code=404, detail="Brochure is not available for this property")
+
+    download_url = build_drive_download_url(prop_doc.get("brochure_url"))
+    if not download_url:
+        raise HTTPException(status_code=404, detail="Brochure download link is invalid or unavailable")
+
+    now_ts = now_utc_iso()
+    lead_doc = {
+        "name": name,
+        "phone": phone,
+        "email": email,
+        "propertyId": str(prop_doc["_id"]),
+        "propertyName": prop_doc.get("project_name", ""),
+        "location": prop_doc.get("location") or prop_doc.get("city") or "",
+        "leadType": "Brochure Download",
+        "source": "Property Brochure",
+        "status": "New",
+        "assignedTo": "Unassigned",
+        "notes": "",
+        "createdAt": now_ts,
+        "created_at": now_ts,
+        "updatedAt": now_ts,
+    }
+
+    try:
+        res = await db.property_leads.insert_one(lead_doc)
+        if not res or not res.inserted_id:
+            raise RuntimeError("Lead insert failed")
+        lead_id = str(res.inserted_id)
+    except Exception:
+        logger.exception("Failed to insert brochure lead for property %s", prop_key)
+        raise HTTPException(status_code=500, detail="Unable to process brochure request. Please try again.")
+
+    try:
+        legacy_doc = {
+            **lead_doc,
+            "_id": res.inserted_id,
+            "status": "new",
+        }
+        await db.leads.insert_one(legacy_doc)
+        background_tasks.add_task(_forward_lead_and_stamp, res.inserted_id, legacy_doc)
+    except Exception:
+        pass
+
+    return {
+        "ok": True,
+        "id": lead_id,
+        "downloadUrl": download_url,
+        "propertyName": prop_doc.get("project_name", ""),
+    }
 
 
 @api_router.get("/admin/leads/property")
