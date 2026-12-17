@@ -27,6 +27,7 @@ const JobDetailPage = lazy(() => import("@/pages/careers/JobDetailPage"));
 const JobApplyPage = lazy(() => import("@/pages/careers/JobApplyPage"));
 const ApplicationSuccessPage = lazy(() => import("@/pages/careers/ApplicationSuccessPage"));
 const CalculatorsLandingPage = lazy(() => import("@/pages/calculators/CalculatorsLandingPage"));
+const GuidesPage = lazy(() => import("@/pages/GuidesPage"));
 const CalculatorDetailPage = lazy(() => import("@/pages/calculators/CalculatorDetailPage"));
 const LocationDetailPage = lazy(() => import("@/pages/LocationDetailPage"));
 const AgentLandingPage = lazy(() => import("@/pages/AgentLandingPage"));
@@ -95,6 +96,7 @@ function App() {
                     <Route path="/blogs/:slug" element={<BlogDetailPage />} />
                     <Route path="/resale" element={<ResalePage />} />
                     <Route path="/resale/:id" element={<ResaleDetailPage />} />
+                    <Route path="/guides" element={<GuidesPage />} />
                     <Route path="/calculators" element={<CalculatorsLandingPage />} />
                     <Route path="/calculators/:slug" element={<CalculatorDetailPage />} />
                     <Route path="/career" element={<CareerPage />} />

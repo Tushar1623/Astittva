@@ -35,6 +35,7 @@ import Seo from "@/components/Seo";
 import { getOrganizationSchema, getWebSiteSchema, buildFaqSchema } from "@/lib/seoConfig";
 import ShareButton from "@/components/ShareButton";
 import seedProperties from "@/data/seedProperties.json";
+import { GUIDE_CATEGORIES, GUIDES } from "@/data/guidesData";
 
 const TRUST_SIGNALS = [
   { icon: BadgeCheck, label: "RERA-Verified Projects", shortLabel: "RERA-Verified" },
@@ -47,7 +48,7 @@ const LOCATIONS = [
   {
     name: "New Town & Rajarhat",
     tag: "Smart City & IT Hub",
-    img: "/images/luxe/locations_newtown.webp",
+    img: "/images/luxe/locations_newtown.jpg",
     blurb: "India's planned smart-city — Silicon Valley IT corridors, Eco Park, and landmark luxury residences like Town Square.",
     starting: "₹55 L",
     category: "Luxury · Investment",
@@ -56,7 +57,7 @@ const LOCATIONS = [
   {
     name: "EM Bypass",
     tag: "Lifeline Corridor",
-    img: "/images/luxe/property_tower.webp",
+    img: "/images/luxe/locations_em_bypass.jpg",
     blurb: "Kolkata's high-speed growth artery — Orange Line Metro, super-specialty healthcare, and luxury high-rises.",
     starting: "₹1.87 Cr",
     category: "High-Rise · Luxury",
@@ -65,7 +66,7 @@ const LOCATIONS = [
   {
     name: "New Alipore",
     tag: "Heritage Prestige",
-    img: "/images/luxe/property_heritage_estate.webp",
+    img: "/images/luxe/locations_new_alipore.jpg",
     blurb: "South Kolkata's serene heritage enclave — planned green avenues, Majerhat Purple Line metro, and bespoke residences.",
     starting: "₹2.25 Cr",
     category: "Heritage · Elite",
@@ -216,7 +217,7 @@ export default function HomePage() {
           return featured.length > 0 ? featured.slice(0, 6) : parsed.slice(0, 6);
         }
       }
-    } catch (e) {}
+    } catch (e) { }
     const seedFeatured = (seedProperties || []).filter((p) => p.featured || p.is_featured);
     return seedFeatured.length > 0 ? seedFeatured.slice(0, 6) : (seedProperties || []).slice(0, 6);
   });
@@ -246,7 +247,7 @@ export default function HomePage() {
           setProjects(data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const handleSubmit = async (e) => {
@@ -288,7 +289,7 @@ export default function HomePage() {
     <div data-testid="home-page" className="bg-[#FFF8F4] text-[#201B15]">
       <Seo
         title="Astittva | Real Estate Agents in New Town, Kolkata"
-        description="WBRERA-registered real estate agents in New Town & Rajarhat, Kolkata (WBRERA/A/NOR/2026/001132). Site visits, EC & title checks, and resale handling."
+        description="WBRERA-registered real estate Consultant in New Town & Rajarhat, Kolkata (WBRERA/A/NOR/2026/001132). Site visits, EC & title checks, and resale handling."
         path="/"
         schema={[getOrganizationSchema(), getWebSiteSchema(), faqSchema]}
       />
@@ -379,113 +380,6 @@ export default function HomePage() {
               </span>
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* ===================== DOCUMENT-FIRST ADVISORY SCOPE ===================== */}
-      <section data-testid="services-section" className="py-10 sm:py-14 lg:py-16 bg-[#FDF2E7] border-b border-[#DAC1BF]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-10">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 lg:gap-8">
-            <div className="flex flex-col gap-1.5 max-w-2xl">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
-                Agent &amp; Advisory Scope
-              </span>
-              <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-[#201B15] text-balance">
-                Document-first property checks before you book.
-              </h2>
-            </div>
-            <p className="text-sm text-[#544341] max-w-md leading-relaxed">
-              From Acquisition to Ownership: verifiable data and transparent legal guidance at every stage.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch">
-            {SERVICES.map((srv) => (
-              <article
-                key={srv.title}
-                className="h-full flex flex-col justify-between gap-3 p-5 sm:p-6 rounded-xl bg-white border border-[#DAC1BF] hover:border-[#8A501C] transition-colors"
-              >
-                <div className="flex flex-col gap-2.5">
-                  <header className="flex items-center gap-2.5">
-                    <srv.icon className="w-5 h-5 text-[#2C0002] shrink-0" strokeWidth={1.75} />
-                    <h3 className="font-serif-display text-xl font-semibold text-[#201B15] leading-snug">
-                      {srv.title}
-                    </h3>
-                  </header>
-                  <p className="text-sm text-[#544341] leading-relaxed">{srv.desc}</p>
-                </div>
-                <div className="pt-3 border-t border-[#DAC1BF]/60">
-                  <Link
-                    to="/properties"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8A501C] hover:text-[#2C0002] uppercase tracking-wider"
-                  >
-                    <span>Explore Portfolio</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== FEATURED LOCATIONS ===================== */}
-      <section id="locations" data-testid="locations-section" className="py-10 sm:py-14 lg:py-16 bg-[#FFF8F4] border-b border-[#DAC1BF]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
-                Featured Locations
-              </span>
-              <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-[#201B15]">
-                Where Kolkata&apos;s future is being built.
-              </h2>
-            </div>
-            <Link
-              to="/properties"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#2C0002] hover:underline"
-            >
-              <span>View All Properties</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-stretch">
-            {LOCATIONS.map((loc) => (
-              <Link
-                key={loc.name}
-                to={loc.link || `/properties?city=${encodeURIComponent(loc.name)}`}
-                data-testid={`location-card-${loc.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
-                className="group h-full flex flex-col rounded-xl overflow-hidden bg-white border border-[#DAC1BF] hover:bg-[#FDF2E7] hover:border-[#8A501C] transition-colors"
-              >
-                <div className="relative h-44 sm:h-52 overflow-hidden bg-[#F7ECE2]">
-                  <img
-                    loading="lazy"
-                    src={loc.img}
-                    alt={loc.name}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-                </div>
-                <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold text-[#8A501C]">{loc.tag}</span>
-                    <h3 className="font-serif-display text-[22px] leading-snug font-semibold text-[#201B15]">
-                      {loc.name}
-                    </h3>
-                    <p className="text-sm text-[#544341] leading-relaxed">{loc.blurb}</p>
-                  </div>
-                  <div className="flex items-center justify-between pt-3 border-t border-[#DAC1BF]">
-                    <span className="text-base font-semibold text-[#2C0002] tabular-nums">
-                      Starting {loc.starting}
-                    </span>
-                    <span className="text-sm font-semibold text-[#2C0002] group-hover:underline">
-                      Explore Locality
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -648,6 +542,113 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* ===================== FEATURED LOCATIONS ===================== */}
+      <section id="locations" data-testid="locations-section" className="py-10 sm:py-14 lg:py-16 bg-[#FFF8F4] border-b border-[#DAC1BF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-10">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
+                Featured Locations
+              </span>
+              <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-[#201B15]">
+                Where Kolkata&apos;s future is being built.
+              </h2>
+            </div>
+            <Link
+              to="/properties"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#2C0002] hover:underline"
+            >
+              <span>View All Properties</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-stretch">
+            {LOCATIONS.map((loc) => (
+              <Link
+                key={loc.name}
+                to={loc.link || `/properties?city=${encodeURIComponent(loc.name)}`}
+                data-testid={`location-card-${loc.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
+                className="group h-full flex flex-col rounded-xl overflow-hidden bg-white border border-[#DAC1BF] hover:bg-[#FDF2E7] hover:border-[#8A501C] transition-colors"
+              >
+                <div className="relative h-44 sm:h-52 overflow-hidden bg-[#F7ECE2]">
+                  <img
+                    loading="lazy"
+                    src={loc.img}
+                    alt={loc.name}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                </div>
+                <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#8A501C]">{loc.tag}</span>
+                    <h3 className="font-serif-display text-[22px] leading-snug font-semibold text-[#201B15]">
+                      {loc.name}
+                    </h3>
+                    <p className="text-sm text-[#544341] leading-relaxed">{loc.blurb}</p>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-[#DAC1BF]">
+                    <span className="text-base font-semibold text-[#2C0002] tabular-nums">
+                      Starting {loc.starting}
+                    </span>
+                    <span className="text-sm font-semibold text-[#2C0002] group-hover:underline">
+                      Explore Locality
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ===================== DOCUMENT-FIRST ADVISORY SCOPE ===================== */}
+      <section data-testid="services-section" className="py-10 sm:py-14 lg:py-16 bg-[#FDF2E7] border-b border-[#DAC1BF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-10">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 lg:gap-8">
+            <div className="flex flex-col gap-1.5 max-w-2xl">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
+                Agent &amp; Advisory Scope
+              </span>
+              <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-[#201B15] text-balance">
+                Document-first property checks before you book.
+              </h2>
+            </div>
+            <p className="text-sm text-[#544341] max-w-md leading-relaxed">
+              From Acquisition to Ownership: verifiable data and transparent legal guidance at every stage.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch">
+            {SERVICES.map((srv) => (
+              <article
+                key={srv.title}
+                className="h-full flex flex-col justify-between gap-3 p-5 sm:p-6 rounded-xl bg-white border border-[#DAC1BF] hover:border-[#8A501C] transition-colors"
+              >
+                <div className="flex flex-col gap-2.5">
+                  <header className="flex items-center gap-2.5">
+                    <srv.icon className="w-5 h-5 text-[#2C0002] shrink-0" strokeWidth={1.75} />
+                    <h3 className="font-serif-display text-xl font-semibold text-[#201B15] leading-snug">
+                      {srv.title}
+                    </h3>
+                  </header>
+                  <p className="text-sm text-[#544341] leading-relaxed">{srv.desc}</p>
+                </div>
+                <div className="pt-3 border-t border-[#DAC1BF]/60">
+                  <Link
+                    to="/properties"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8A501C] hover:text-[#2C0002] uppercase tracking-wider"
+                  >
+                    <span>Explore Portfolio</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ===================== WHY ASTITTVA (6 PILLARS) ===================== */}
       <section data-testid="why-astitva-section" className="py-10 sm:py-14 lg:py-16 bg-[#FFF8F4] border-b border-[#DAC1BF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8">
@@ -791,9 +792,8 @@ export default function HomePage() {
                         {faq.q}
                       </span>
                       <ChevronDown
-                        className={`w-5 h-5 text-[#2C0002] shrink-0 transition-transform duration-150 ${
-                          isOpen ? "rotate-180" : ""
-                        }`}
+                        className={`w-5 h-5 text-[#2C0002] shrink-0 transition-transform duration-150 ${isOpen ? "rotate-180" : ""
+                          }`}
                       />
                     </button>
                     {isOpen && (
@@ -844,6 +844,73 @@ export default function HomePage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ===================== REAL ESTATE GUIDANCE ===================== */}
+      <section id="guidance" data-testid="guidance-section" className="py-10 sm:py-14 lg:py-16 bg-white border-b border-[#DAC1BF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div {...fadeUp} className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
+                Buyer &amp; Investor Guidance
+              </span>
+              <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-3xl font-semibold text-[#201B15] mt-1">
+                Clarity before every signature.
+              </h2>
+            </div>
+            <Link
+              to="/guides"
+              data-testid="view-all-guidance-link"
+              className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4B0F0F] hover:text-[#8A501C] transition-colors shrink-0"
+            >
+              <span>Explore All Guidance</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {GUIDE_CATEGORIES.map((cat) => {
+              const catGuides = GUIDES.filter((g) => g.category === cat.id).slice(0, 3);
+              return (
+                <div
+                  key={cat.id}
+                  className="p-6 rounded-xl bg-[#FFF8F4] border border-[#DAC1BF] flex flex-col justify-between gap-5"
+                >
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8A501C] mb-1.5">
+                      {cat.name}
+                    </div>
+                    <p className="text-sm text-[#544341] leading-relaxed mb-5">
+                      {cat.description}
+                    </p>
+                    <ul className="space-y-2.5">
+                      {catGuides.map((guide) => (
+                        <li key={guide.id}>
+                          <Link
+                            to={guide.path}
+                            className="group flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-[#DAC1BF]/80 hover:border-[#C9854C] transition-colors"
+                          >
+                            <span className="text-sm font-medium text-[#201B15] group-hover:text-[#8A501C] transition-colors truncate">
+                              {guide.shortName}
+                            </span>
+                            <ChevronRight className="w-4 h-4 text-[#8A501C] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <Link
+                    to="/guides"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#4B0F0F] hover:text-[#8A501C] transition-colors pt-2 border-t border-[#DAC1BF]/60"
+                  >
+                    <span>Browse {cat.name}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

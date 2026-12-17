@@ -1,7 +1,20 @@
 import { useEffect, useState } from "react";
-import { MessageCircle, Phone, X } from "lucide-react";
+import { Phone, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { whatsappLink, PHONE_E164 } from "@/lib/site";
+
+function WhatsAppIcon({ className = "w-5 h-5" }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M16.004 2.667C8.64 2.667 2.667 8.64 2.667 16c0 2.347.613 4.64 1.773 6.667L2.667 29.333l6.84-1.747A13.28 13.28 0 0 0 16.004 29.333C23.36 29.333 29.333 23.36 29.333 16S23.36 2.667 16.004 2.667zm0 24.346a10.97 10.97 0 0 1-5.6-1.533l-.4-.24-4.16 1.067 1.107-4.053-.267-.413A10.95 10.95 0 0 1 4.987 16c0-6.08 4.933-11.013 11.017-11.013 6.08 0 11.013 4.933 11.013 11.013 0 6.08-4.933 11.013-11.013 11.013zm6.04-8.253c-.333-.16-1.96-.96-2.267-1.067-.307-.12-.52-.16-.747.16-.227.333-.853 1.067-1.053 1.293-.187.227-.387.253-.72.093-.333-.173-1.4-.52-2.667-1.653-.987-.88-1.653-1.96-1.84-2.293-.187-.333-.027-.507.147-.68.147-.147.333-.387.493-.587.173-.187.227-.333.333-.547.12-.227.053-.427-.027-.587-.08-.16-.747-1.8-1.027-2.467-.267-.64-.547-.56-.747-.56h-.64c-.227 0-.587.08-.893.413-.307.333-1.173 1.147-1.173 2.8s1.2 3.24 1.373 3.467c.16.227 2.36 3.6 5.72 5.053.8.347 1.427.547 1.907.707.8.253 1.533.213 2.107.133.64-.093 1.96-.8 2.24-1.573.28-.773.28-1.44.2-1.573-.08-.147-.307-.227-.64-.387z" />
+    </svg>
+  );
+}
 
 export default function FloatingWhatsApp() {
   const [open, setOpen] = useState(false);
@@ -29,7 +42,7 @@ export default function FloatingWhatsApp() {
           >
             <div className="p-4 sm:p-5 bg-gradient-to-r from-[#2A080C] to-[#470E16] text-white flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
-                <MessageCircle className="w-5 h-5 text-emerald-400" strokeWidth={1.8} />
+                <WhatsAppIcon className="w-5 h-5 text-emerald-400" />
               </div>
               <div className="min-w-0">
                 <div className="text-white text-sm font-semibold tracking-wide">Astittva Concierge</div>
@@ -55,7 +68,7 @@ export default function FloatingWhatsApp() {
                 data-testid="whatsapp-start-chat"
                 className="mt-4 w-full inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1EBE5D] text-slate-950 text-[11.5px] tracking-[0.14em] uppercase py-3.5 rounded-[8px] transition-all font-semibold shadow-md shadow-emerald-500/20"
               >
-                <MessageCircle className="w-4 h-4" strokeWidth={2.2} /> Start WhatsApp Chat
+                <WhatsAppIcon className="w-4 h-4" /> Start WhatsApp Chat
               </a>
             </div>
           </motion.div>
@@ -86,7 +99,7 @@ export default function FloatingWhatsApp() {
         {open ? (
           <X className="w-5 h-5 text-white" strokeWidth={2.2} />
         ) : (
-          <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6 text-white" strokeWidth={2} />
+          <WhatsAppIcon className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
         )}
       </motion.button>
     </div>

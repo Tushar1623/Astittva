@@ -472,6 +472,23 @@ const STATIC_PAGES = [
     ],
   },
   {
+    path: "/guides",
+    rawTitle: "Kolkata Real Estate Guides | Buyer, WBRERA & Location Hubs",
+    description: "Explore curated Kolkata real estate guides covering EM Bypass, New Town, Rajarhat, New Alipore, WBRERA checks, West Bengal stamp duty, and homebuyer checklists.",
+    h1: "Kolkata Real Estate Guides",
+    lead: "Practical micro-market handbooks, WBRERA verification steps, West Bengal stamp duty breakdowns, and buyer checklists curated for informed property decisions.",
+    sections: [
+      {
+        h2: "Kolkata Location Hubs & Advisory",
+        content: "Explore residential corridors across EM Bypass, New Town, Rajarhat, New Alipore, and Salt Lake with verified connectivity and price benchmarks.",
+      },
+      {
+        h2: "Legal, WBRERA & Stamp Duty Checklists",
+        content: "Verify WBRERA project registration, calculate West Bengal stamp duty and registration charges, and review essential property purchase documents.",
+      },
+    ],
+  },
+  {
     path: "/calculators",
     rawTitle: "Real Estate Financial Calculators",
     description: "Free real estate and home loan calculators by Astittva Marketing. Calculate EMI, affordability, property ROI, rental yield, and West Bengal stamp duty.",

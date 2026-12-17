@@ -16,6 +16,7 @@ const STATIC_URLS = [
   { path: "/", changefreq: "daily", priority: "1.0" },
   { path: "/properties", changefreq: "daily", priority: "0.9" },
   { path: "/resale", changefreq: "daily", priority: "0.9" },
+  { path: "/guides", changefreq: "weekly", priority: "0.85" },
   { path: "/calculators", changefreq: "weekly", priority: "0.85" },
   { path: "/blogs", changefreq: "daily", priority: "0.8" },
   { path: "/news", changefreq: "daily", priority: "0.8" },

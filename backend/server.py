@@ -512,6 +512,7 @@ STATIC_SITEMAP_URLS = [
     ("/", "daily", "1.0"),
     ("/properties", "daily", "0.9"),
     ("/resale", "daily", "0.9"),
+    ("/guides", "weekly", "0.85"),
     ("/calculators", "weekly", "0.85"),
     ("/blogs", "daily", "0.8"),
     ("/news", "daily", "0.8"),

@@ -711,6 +711,7 @@ const STATIC_SITEMAP_ENTRIES = [
   { path: "/", changefreq: "daily", priority: "1.0" },
   { path: "/properties", changefreq: "daily", priority: "0.9" },
   { path: "/resale", changefreq: "daily", priority: "0.9" },
+  { path: "/guides", changefreq: "weekly", priority: "0.85" },
   { path: "/calculators", changefreq: "weekly", priority: "0.85" },
   { path: "/blogs", changefreq: "daily", priority: "0.8" },
   { path: "/news", changefreq: "daily", priority: "0.8" },
@@ -4277,7 +4278,7 @@ if (activeBuildPath) {
   }
 
   // Route allowlist for legitimate application routes
-  const VALID_APP_ROUTE_REGEX = /^\/(properties|resale|blogs|news|market-intelligence|calculators|about|contact|careers?|admin|locations|new-town-real-estate-agent|rajarhat-property-consultant|salt-lake-real-estate-agent)($|\/.*)/i;
+  const VALID_APP_ROUTE_REGEX = /^\/(properties|resale|blogs|news|market-intelligence|guides|calculators|about|contact|careers?|admin|locations|new-town-real-estate-agent|rajarhat-property-consultant|salt-lake-real-estate-agent)($|\/.*)/i;
 
   // SPA Route Handler: return index.html (200 OK) for valid routes, or 404 for unknown routes
   app.get("*", async (req, res, next) => {
