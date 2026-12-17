@@ -24,6 +24,7 @@ import {
   Phone,
   Mail,
   Clock,
+  Calendar,
 } from "lucide-react";
 import api, { formatApiErrorDetail, isGoogleDriveImage } from "@/lib/api";
 import { pickPropertyFallback } from "@/components/PropertyCard";
@@ -298,88 +299,177 @@ export default function HomePage() {
       <section
         id="top"
         data-testid="hero-section"
-        className="relative min-h-[580px] lg:min-h-[720px] flex flex-col justify-end lg:justify-center overflow-hidden bg-[#2C0002] pt-24 pb-12 lg:pt-32 lg:pb-20"
+        className="relative overflow-hidden bg-gradient-to-br from-[#31070C] via-[#450C13] to-[#260508] pt-24 lg:pt-28"
       >
-        <div className="absolute inset-0">
+        {/* Desktop Right-Side Photography + Curved Champagne-Gold Divider */}
+        <div className="hidden lg:block absolute inset-y-0 right-0 left-[38%] z-0">
           <CinematicHero />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#31070C]/75 via-transparent to-[#31070C]/30"
+          />
         </div>
-        {/* Deep Burgundy Directional Scrim (Stitch Design) */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#2C0002]/95 via-[#2C0002]/82 to-[#2C0002]/95 lg:bg-gradient-to-r lg:from-[#2C0002]/95 lg:via-[#2C0002]/80 lg:to-[#2C0002]/45"
-        />
 
-        <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Desktop Curved Burgundy Sweep + Gold Rim */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 760"
+          preserveAspectRatio="none"
+          className="hidden lg:block absolute inset-0 w-full h-full z-10 pointer-events-none"
+        >
+          <defs>
+            <linearGradient id="heroBurgundySweep" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#31070C" />
+              <stop offset="55%" stopColor="#450C13" />
+              <stop offset="100%" stopColor="#5B1119" />
+            </linearGradient>
+            <linearGradient id="heroGoldEdge" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#FFE1A3" stopOpacity="0.2" />
+              <stop offset="45%" stopColor="#D9B36C" stopOpacity="0.9" />
+              <stop offset="100%" stopColor="#B9873E" stopOpacity="0.45" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M0 0 H 780 C 660 220, 680 480, 990 760 H 0 Z"
+            fill="url(#heroBurgundySweep)"
+          />
+          <path
+            d="M780 0 C 660 220, 680 480, 990 760"
+            fill="none"
+            stroke="url(#heroGoldEdge)"
+            strokeWidth="2.5"
+          />
+        </svg>
+
+        {/* Subtle Kolkata Skyline Line Art (Desktop Bottom-Left) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 640 90"
+          fill="none"
+          className="hidden lg:block absolute left-4 bottom-20 w-[520px] h-[72px] text-[#D9B36C] opacity-[0.16] z-10 pointer-events-none"
+        >
+          <path
+            d="M10 86 L40 86 L95 40 L150 86 L205 40 L260 86 L310 86 M95 40 L95 86 M205 40 L205 86 M65 65 L235 65 M340 86 V56 H375 V86 M385 86 V42 L415 24 L445 42 V86 M415 24 V12 M455 86 V52 H495 V86 M505 86 V60 H545 V86"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        {/* Main Hero Content */}
+        <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8 lg:pt-12 lg:pb-10">
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col gap-5 sm:gap-6 max-w-2xl"
+            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col gap-5 sm:gap-6 max-w-xl"
           >
             <div className="flex items-center gap-2.5 sm:gap-3" data-testid="hero-overline">
-              <span className="w-6 sm:w-8 h-0.5 bg-[#C9854C] shrink-0" aria-hidden="true" />
-              <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-white">
-                WBRERA-Registered Real Estate Agents · Est. 2026
+              <span className="w-6 sm:w-8 h-[2px] bg-[#D9B36C] shrink-0" aria-hidden="true" />
+              <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-[#FFF8EF]/95">
+                WBRERA-Registered Real Estate Consultant · Est. 2026
               </span>
             </div>
 
-            <h1 className="font-serif-display text-[2rem] leading-[1.15] sm:text-5xl lg:text-[52px] lg:leading-[1.12] font-semibold tracking-[-0.015em] text-white text-balance">
-              Real Estate Agents in New Town &amp; Rajarhat, Kolkata
+            <h1 className="font-serif-display text-[2.1rem] leading-[1.12] sm:text-5xl lg:text-[54px] lg:leading-[1.1] font-semibold tracking-[-0.015em] text-[#FFF8EF] text-balance">
+              Real Estate Consultant in{" "}
+              <span className="relative inline-block italic text-[#F2D49A] font-semibold">
+                Kolkata
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 180 12"
+                  className="absolute -bottom-1.5 left-0 w-full h-2.5 text-[#D9B36C]"
+                  fill="none"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M2 9 C 48 2, 125 2, 178 7"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
             </h1>
 
-            <p className="text-sm sm:text-base text-[#FAEFE5] leading-relaxed max-w-xl text-pretty">
+            <p className="text-sm sm:text-base text-[#FAEFE5]/95 leading-relaxed max-w-xl text-pretty">
               Headquartered at PS IXL Building in New Town, Astittva Marketing is a WBRERA-registered real estate agent (Reg. WBRERA/A/NOR/2026/001132). Our advisors handle accompanied site visits, 30-year title and encumbrance certificate (EC) checks, WBRERA project verification, and resale property transactions across New Town, Rajarhat, EM Bypass, New Alipore, and Salt Lake.
             </p>
 
-            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-2">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-1">
               <Link
                 to="/properties"
                 data-testid="explore-properties-btn"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-[#8A501C] hover:bg-[#C9854C] text-white text-xs sm:text-sm font-semibold uppercase tracking-wider transition-colors"
+                className="astittva-navbar-cta inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-[10px] text-xs sm:text-sm font-extrabold uppercase tracking-wider"
               >
+                <Building2 className="w-4 h-4 text-[#31070C]" strokeWidth={2} />
                 <span>Explore Properties</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 text-[#31070C]" strokeWidth={2.2} />
               </Link>
 
               <a
                 href="#consultation"
                 data-testid="book-consultation-btn"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded border border-white/70 bg-[#2C0002]/75 hover:bg-[#4B0F0F] text-white text-xs sm:text-sm font-semibold uppercase tracking-wider transition-colors"
+                className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-[10px] border border-[#FFF8EF]/55 bg-[#31070C]/75 hover:bg-[#5B1119] text-[#FFF8EF] text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors"
               >
+                <Calendar className="w-4 h-4 text-[#F2D49A]" strokeWidth={1.85} />
                 <span>Book a Consultation</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4" strokeWidth={2} />
               </a>
 
               <ShareButton
-                title="Astittva | Real Estate Agents in New Town, Kolkata"
-                description="WBRERA-registered real estate agents in New Town & Rajarhat, Kolkata. Site visits, EC & title checks, and resale handling."
+                title="Astittva | Real Estate Consultant in Kolkata"
+                description="WBRERA-registered real estate consultant in New Town & Rajarhat, Kolkata. Site visits, EC & title checks, and resale handling."
                 url="https://astittva.in"
                 image="https://astittva.in/og-image.png"
                 contentType="generic"
                 variant="glass"
                 label="Share Astittva"
-                className="px-5 py-3.5 rounded border border-white/60 bg-[#2C0002]/75 hover:bg-[#4B0F0F] text-white text-xs sm:text-sm font-semibold uppercase tracking-wider"
+                className="px-5 py-3 rounded-[10px] border border-[#D9B36C]/45 bg-[#31070C]/75 hover:bg-[#5B1119] text-[#FFF8EF] text-xs font-semibold uppercase tracking-wider"
               />
             </div>
           </motion.div>
-        </div>
-      </section>
 
-      {/* ===================== TRUST STRIP ===================== */}
-      <section data-testid="trust-strip" className="bg-[#FFF8F4] py-6 sm:py-8 border-b border-[#DAC1BF]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-          {TRUST_SIGNALS.map((t) => (
-            <div
-              key={t.label}
-              className="p-3 sm:p-0 rounded-sm sm:rounded-none bg-[#FDF2E7] sm:bg-transparent border border-[#DAC1BF] sm:border-0 flex items-center gap-2.5 sm:gap-3"
-            >
-              <t.icon className="w-5 h-5 text-[#2C0002] shrink-0" strokeWidth={1.75} />
-              <span className="text-xs sm:text-sm font-semibold text-[#201B15] leading-snug">
-                <span className="sm:hidden">{t.shortLabel}</span>
-                <span className="hidden sm:inline">{t.label}</span>
-              </span>
+          {/* Integrated Gold-Bordered Trust Bar */}
+          <div
+            data-testid="trust-strip"
+            className="mt-8 lg:mt-12 rounded-[14px] border border-[#D9B36C]/50 bg-[#31070C]/85 backdrop-blur-md shadow-[0_12px_36px_rgba(0,0,0,0.42)] px-4 py-4 sm:px-6 sm:py-5"
+          >
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0 lg:divide-x lg:divide-[#D9B36C]/25">
+              {TRUST_SIGNALS.map((t) => (
+                <div
+                  key={t.label}
+                  className="flex flex-col sm:flex-row items-center sm:items-center text-center sm:text-left gap-2 sm:gap-3 lg:px-5 first:lg:pl-2 last:lg:pr-2"
+                >
+                  <t.icon className="w-5 h-5 text-[#D9B36C] shrink-0" strokeWidth={1.75} />
+                  <span className="text-[11.5px] sm:text-[13px] font-semibold text-[#FFF8EF] leading-snug">
+                    <span className="sm:hidden">{t.shortLabel}</span>
+                    <span className="hidden sm:inline">{t.label}</span>
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
+        </div>
+
+        {/* Mobile Bottom Villa Photography + Curved Gold Arch */}
+        <div className="lg:hidden relative h-[270px] sm:h-[340px] w-full overflow-hidden">
+          <CinematicHero />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 600 44"
+            preserveAspectRatio="none"
+            className="absolute top-0 left-0 right-0 w-full h-9 z-10 pointer-events-none"
+          >
+            <path d="M0 0 H600 V10 C 420 44, 180 44, 0 10 Z" fill="#31070C" />
+            <path
+              d="M0 10 C 180 44, 420 44, 600 10"
+              fill="none"
+              stroke="#D9B36C"
+              strokeWidth="2"
+            />
+          </svg>
         </div>
       </section>
 

@@ -339,30 +339,40 @@ export default function Header() {
               </Link>
             </div>
 
-            {/* Mobile Menu Toggle Button */}
-            <button
-              data-testid="mobile-menu-toggle"
-              className="xl:hidden text-white hover:text-[#C89A55] relative w-11 h-11 min-w-[44px] min-h-[44px] rounded-[6px] flex items-center justify-center transition-colors duration-200 hover:bg-white/[0.06] border border-transparent hover:border-white/10"
-              onClick={() => setMobileOpen(!mobileOpen)}
-              aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={mobileOpen ? "x" : "menu"}
-                  initial={{ opacity: 0, rotate: -90 }}
-                  animate={{ opacity: 1, rotate: 0 }}
-                  exit={{ opacity: 0, rotate: 90 }}
-                  transition={{ duration: 0.2 }}
-                  className="absolute text-white"
-                >
-                  {mobileOpen ? (
-                    <X className="w-5 h-5" strokeWidth={1.75} />
-                  ) : (
-                    <Menu className="w-5 h-5" strokeWidth={1.75} />
-                  )}
-                </motion.span>
-              </AnimatePresence>
-            </button>
+            {/* Mobile Actions: Compact Book Consultation CTA + Hamburger Toggle */}
+            <div className="flex xl:hidden items-center gap-2 shrink-0">
+              <Link
+                to="/contact"
+                data-testid="mobile-bar-cta"
+                className="astittva-navbar-cta inline-flex items-center justify-center gap-1 h-[34px] sm:h-[38px] px-2.5 sm:px-3.5 font-sans text-[10px] sm:text-[11px] font-extrabold tracking-[0.04em] rounded-[8px] whitespace-nowrap"
+              >
+                <span>Book Consultation</span>
+                <ArrowRight className="w-3 h-3 text-[#31070C] shrink-0" strokeWidth={2.25} />
+              </Link>
+              <button
+                data-testid="mobile-menu-toggle"
+                className="text-white hover:text-[#F2D49A] relative w-10 h-10 min-w-[40px] min-h-[40px] rounded-[8px] flex items-center justify-center transition-colors duration-200 hover:bg-white/[0.06] border border-transparent hover:border-white/10"
+                onClick={() => setMobileOpen(!mobileOpen)}
+                aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={mobileOpen ? "x" : "menu"}
+                    initial={{ opacity: 0, rotate: -90 }}
+                    animate={{ opacity: 1, rotate: 0 }}
+                    exit={{ opacity: 0, rotate: 90 }}
+                    transition={{ duration: 0.2 }}
+                    className="absolute text-white"
+                  >
+                    {mobileOpen ? (
+                      <X className="w-5 h-5" strokeWidth={1.75} />
+                    ) : (
+                      <Menu className="w-5 h-5" strokeWidth={1.75} />
+                    )}
+                  </motion.span>
+                </AnimatePresence>
+              </button>
+            </div>
           </div>
 
           {/* ============================================================== */}
