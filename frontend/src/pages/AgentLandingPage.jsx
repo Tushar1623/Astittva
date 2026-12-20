@@ -131,7 +131,7 @@ export default function AgentLandingPage({ pageKey }) {
       {/* Hero */}
       <section className="pt-28 pb-16 sm:pt-36 sm:pb-20 bg-[#FDF2E7] border-b border-[#DAC1BF]">
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <nav aria-label="Breadcrumb" className="text-xs text-[#544341] mb-6 flex items-center gap-2">
+          <nav data-nosnippet="" aria-label="Breadcrumb" className="text-xs text-[#544341] mb-6 flex items-center gap-2">
             <Link to="/" className="hover:text-copper transition-colors">
               Home
             </Link>

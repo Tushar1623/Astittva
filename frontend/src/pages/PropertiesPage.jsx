@@ -215,8 +215,8 @@ export default function PropertiesPage() {
   );
 
   const pageTitle = location
-    ? `Properties in ${location} Kolkata | Astittva Marketing`
-    : "Properties in Kolkata | Flats & Homes | Astittva Marketing";
+    ? `Properties in ${location} Kolkata | Astittva`
+    : "Properties in Kolkata | Flats & Homes | Astittva";
 
   const pageDescription = location
     ? `Explore verified residential and commercial properties in ${location}, Kolkata with Astittva Marketing. Filter by builder, budget, and possession stage.`

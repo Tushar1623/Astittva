@@ -31,7 +31,7 @@ export default function AdminLoginPage() {
 
   return (
     <div data-testid="admin-login-page" className="min-h-screen relative flex items-center justify-center px-4 sm:px-6 py-12 overflow-hidden bg-gradient-to-br from-[#31070C] via-[#450C13] to-[#1E0407]">
-      <Seo title="Admin Console | Astittva Marketing" noIndex={true} path="/admin/login" />
+      <Seo title="Admin Console | Astittva" noIndex={true} path="/admin/login" />
 
       {/* Ambient luxury radial halos */}
       <div

@@ -81,7 +81,7 @@ export default function JobsListPage() {
   return (
     <div className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-28 pb-20">
       <Seo
-        title="Job Openings & Vacancies in Kolkata | Astittva Marketing"
+        title="Job Openings & Vacancies in Kolkata | Astittva"
         description="Explore published job openings in luxury real estate advisory, digital sales, and property consulting at Astittva Marketing Kolkata."
         path="/careers/jobs"
         keywords="real estate jobs Kolkata, property consultant vacancies New Town, real estate careers Salt Lake, Astittva Marketing hiring"

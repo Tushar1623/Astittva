@@ -32,6 +32,7 @@ export default function FloatingWhatsApp() {
 
   return (
     <div
+      data-nosnippet=""
       className={`fixed right-4 sm:right-7 z-40 flex flex-col items-end gap-3 sm:gap-4 ${
         hasMobileStickyBar
           ? "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-7"

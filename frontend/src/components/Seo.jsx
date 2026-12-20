@@ -1,6 +1,6 @@
 import React from "react";
 import { Helmet } from "react-helmet-async";
-import { SITE_URL, SITE_NAME, DEFAULT_OG_IMAGE } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, TITLE_BRAND, DEFAULT_OG_IMAGE } from "@/lib/seoConfig";
 
 /**
  * Universal SEO & OpenGraph Head Tag Component
@@ -49,20 +49,23 @@ export default function Seo({
     .replace(/&#39;/g, "'")
     .trim();
 
-  // Smart title suffix: avoid duplicate brand suffix
-  let fullTitle = cleanTitle.toLowerCase().includes("astittva")
-    ? cleanTitle
-    : `${cleanTitle} | ${SITE_NAME}`;
+  const brandSuffix = ` | ${TITLE_BRAND}`;
+  // Never append | Astittva onto titles that already include "|", mention Astittva, or sit near 60 chars (> 50).
+  const skipAutoSuffix =
+    cleanTitle.includes("|") ||
+    cleanTitle.length > 50 ||
+    cleanTitle.toLowerCase().includes("astittva");
 
-  // Strict Max 60 characters for SEO Title (PRD Requirement)
-  if (fullTitle.length > 60) {
-    const brandSuffix = ` | ${SITE_NAME}`;
+  let fullTitle = skipAutoSuffix ? cleanTitle : `${cleanTitle}${brandSuffix}`;
+
+  // Preserve custom ~60-65 char titles without truncating them; clamp overly long dynamic titles.
+  if (fullTitle.length > 65) {
     if (fullTitle.endsWith(brandSuffix)) {
       const prefix = fullTitle.slice(0, -brandSuffix.length);
-      const maxPrefixLen = 60 - brandSuffix.length; // 60 - 21 = 39
+      const maxPrefixLen = 60 - brandSuffix.length; // 60 - 11 = 49
       fullTitle = `${prefix.slice(0, maxPrefixLen - 3).trim()}...${brandSuffix}`;
     } else {
-      fullTitle = `${fullTitle.slice(0, 57).trim()}...`;
+      fullTitle = `${fullTitle.slice(0, 62).trim()}...`;
     }
   }
 

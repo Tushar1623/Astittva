@@ -142,7 +142,7 @@ export default function LocationDetailPage({ locationKey }) {
 
         <div className="relative z-10 max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16 py-20 w-full">
           {/* Breadcrumb row */}
-          <nav aria-label="Breadcrumbs" className="flex items-center gap-2 text-xs text-white/60 mb-6">
+          <nav data-nosnippet="" aria-label="Breadcrumbs" className="flex items-center gap-2 text-xs text-white/60 mb-6">
             <Link to="/" className="hover:text-copper transition">Home</Link>
             <span>/</span>
             <Link to="/properties" className="hover:text-copper transition">Locations</Link>

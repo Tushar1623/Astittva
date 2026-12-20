@@ -4333,7 +4333,7 @@ if (activeBuildPath) {
         }
         if (prop) {
           const loc = prop.location || prop.city || "Kolkata";
-          const title = `${prop.project_name} in ${loc} | Astittva Marketing`;
+          const title = `${prop.project_name} in ${loc} | Astittva`;
           const priceTxt = prop.price_label || (prop.starting_price ? `₹${Number(prop.starting_price).toLocaleString("en-IN")}` : "");
           const description = `Explore ${prop.project_name}${prop.location ? ` in ${prop.location}` : ""}, Kolkata by ${prop.builder || "Astittva Marketing"}. ${priceTxt ? `Starting ${priceTxt}. ` : ""}Verified details, floor plans, and site visits.`;
           
@@ -4366,8 +4366,23 @@ if (activeBuildPath) {
         const slug = blogMatch[1];
         const blog = await db.collection("blogs").findOne({ slug });
         if (blog) {
-          const title = `${blog.title} | Astittva Marketing`;
-          const description = blog.short_description || blog.seo_description || "Read this real estate editorial on Astittva Marketing.";
+          const BLOG_SOCIAL_SEO_OVERRIDES = {
+            "kolkata-metro-chinar-park-crossing-rajarhat-new-town-connectivity": {
+              title: "Chinar Park Metro Station: Route, Status & Nearby Flats (2026)",
+              description: "Latest update on Chinar Park Crossing Orange Line Metro—exact station location, New Town/Airport travel time & top flats within 10 mins.",
+            },
+            "wbrera-explained-kolkata-homebuyer-checklist": {
+              title: "WBRERA Check Online: Verify Any West Bengal Project in 2 Mins",
+              description: "Step-by-step WBRERA guide for Kolkata homebuyers. Verify builder registration, carpet area, possession date & complaint history before paying.",
+            },
+            "property-in-kolkata-prices-best-areas-investment-buying-guide-2026": {
+              title: "Kolkata Property Prices (2026): Best Areas & Sq.Ft. Rates",
+              description: "Compare 2026 flat prices across New Town, Rajarhat, EM Bypass & South Kolkata. Real per sq.ft. rates, rental yields & top RERA projects.",
+            },
+          };
+          const seoOverride = BLOG_SOCIAL_SEO_OVERRIDES[slug];
+          const title = seoOverride?.title || `${blog.title} | Astittva`;
+          const description = seoOverride?.description || blog.seo_description || blog.short_description || "Read this real estate editorial on Astittva Marketing.";
           
           let img = "https://astittva.in/og-image.png";
           const rawImg = blog.featured_image || "";
@@ -4407,7 +4422,7 @@ if (activeBuildPath) {
         }
         if (resale) {
           const loc = resale.locality || resale.location || "Kolkata";
-          const title = `${resale.title} in ${loc} | Astittva Marketing`;
+          const title = `${resale.title} in ${loc} | Astittva`;
           const description = resale.description ? resale.description.slice(0, 150) : "Verified resale flat in Kolkata.";
           let img = "https://astittva.in/og-image.png";
           const rawImg = (Array.isArray(resale.images) && resale.images[0]) || resale.featuredImage || "";

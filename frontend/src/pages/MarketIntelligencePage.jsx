@@ -246,7 +246,7 @@ function NewsGrid({ articles, loading, visibleCount = 12, onLoadMore }) {
 function SEO() {
   return (
     <Seo
-      title="Real Estate Market Intelligence | Astittva Marketing"
+      title="Real Estate Market Intelligence | Astittva"
       description="Stay informed with Kolkata real estate market intelligence, infrastructure milestones, and property trends across New Town, Rajarhat, and Salt Lake."
       path="/news"
       schema={buildBreadcrumbSchema([{ name: "Home", path: "/" }, { name: "Market Intelligence", path: "/news" }])}

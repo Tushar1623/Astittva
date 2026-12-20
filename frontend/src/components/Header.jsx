@@ -135,6 +135,7 @@ export default function Header() {
   return (
     <header
       data-testid="site-header"
+      data-nosnippet=""
       className="fixed top-0 left-0 right-0 z-[1000] pointer-events-none"
     >
       {/* Floating Luxury Wine-Burgundy Capsule Wrapper */}
@@ -223,7 +224,7 @@ export default function Header() {
             </div>
 
             {/* CENTER: Navigation Links */}
-            <nav className="hidden xl:flex items-center justify-center flex-1 px-1 2xl:px-3 min-w-0" aria-label="Primary Navigation">
+            <nav data-nosnippet="" className="hidden xl:flex items-center justify-center flex-1 px-1 2xl:px-3 min-w-0" aria-label="Primary Navigation">
               <div className="flex items-center gap-0.5 2xl:gap-1.5">
                 {primaryNav.map((n) => {
                   // Special Dropdown Items (GUIDES, TOOLS) with crawlable links
@@ -503,7 +504,7 @@ export default function Header() {
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               className="astittva-dropdown-panel xl:hidden max-w-[1600px] mx-auto mt-2 rounded-[12px] overflow-hidden max-h-[82vh] overflow-y-auto"
             >
-              <nav className="p-4 sm:p-5 flex flex-col gap-1.5">
+              <nav data-nosnippet="" className="p-4 sm:p-5 flex flex-col gap-1.5">
                 {primaryNav.map((n) => {
                   if (n.dropdownKey) {
                     const key = n.dropdownKey;

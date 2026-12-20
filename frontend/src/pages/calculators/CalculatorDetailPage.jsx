@@ -96,8 +96,11 @@ function CalculatorInner({ calculator }) {
   return (
     <div className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-24 sm:pt-28 pb-20">
       <Seo
-        title={`${calculator.name} | Astittva Marketing`}
-        description={`${calculator.description} Calculate online for free with real-time financial math for Kolkata properties.`}
+        title={calculator.seoTitle || `${calculator.name} | Astittva`}
+        description={
+          calculator.seoDescription ||
+          `${calculator.description} Calculate online for free with real-time financial math for Kolkata properties.`
+        }
         path={`/calculators/${calculator.slug}`}
         schema={[calcSchema, buildBreadcrumbSchema(breadcrumbItems)]}
       />
@@ -105,7 +108,7 @@ function CalculatorInner({ calculator }) {
       {/* Top Header & Breadcrumb */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8">
         {/* Breadcrumb Navigation */}
-        <div className="flex items-center gap-2 text-[12px] text-[#544341] mb-6">
+        <div data-nosnippet="" className="flex items-center gap-2 text-[12px] text-[#544341] mb-6">
           <Link to="/" className="hover:text-[#4B0F0F] transition-colors">
             Home
           </Link>
@@ -351,7 +354,7 @@ function CalculatorInner({ calculator }) {
           </div>
         )}
 
-        <footer className="mt-12 pt-6 border-t border-[#DAC1BF]">
+        <footer data-nosnippet="" className="mt-12 pt-6 border-t border-[#DAC1BF]">
           <p className="text-xs text-[#544341] text-center">
             Estimates for guidance only. Confirm with a registered professional.
           </p>

@@ -212,7 +212,7 @@ function AdminLayoutContent() {
         color: "var(--admin-text-primary)",
       }}
     >
-      <Seo title="Admin Console | Astittva Marketing" noIndex={true} path={location.pathname} />
+      <Seo title="Admin Console | Astittva" noIndex={true} path={location.pathname} />
 
       {/* Mobile top bar — visible < lg */}
       <div
@@ -309,7 +309,7 @@ function AdminLayoutContent() {
         </div>
 
         {/* Navigation Sections */}
-        <nav className="flex-1 p-3.5 space-y-4 overflow-y-auto">
+        <nav data-nosnippet="" className="flex-1 p-3.5 space-y-4 overflow-y-auto">
           {navSections.map((sec, sIdx) => (
             <div key={sIdx} className="space-y-1">
               {sec.title && (
@@ -399,6 +399,7 @@ function AdminLayoutContent() {
       >
         {/* Desktop Top Header Bar (≥ lg) */}
         <header
+          data-nosnippet=""
           className="hidden lg:flex items-center justify-between px-8 h-14 border-b sticky top-0 z-30 transition-colors backdrop-blur-md"
           style={{
             backgroundColor: "var(--admin-header-bg)",
@@ -406,7 +407,7 @@ function AdminLayoutContent() {
           }}
         >
           {/* Breadcrumbs */}
-          <nav aria-label="Breadcrumbs" className="flex items-center gap-2 text-xs">
+          <nav data-nosnippet="" aria-label="Breadcrumbs" className="flex items-center gap-2 text-xs">
             {breadcrumb.map((bc, idx) => (
               <span key={idx} className="flex items-center gap-2">
                 {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-[var(--admin-text-muted)] opacity-50" />}

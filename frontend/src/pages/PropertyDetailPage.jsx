@@ -45,7 +45,7 @@ function findInitialProperty(slugOrId) {
 // Per-property dynamic SEO: title/description/canonical/OG/Twitter + RealEstateListing JSON-LD.
 function PropertySeo({ property, id }) {
   const loc = property.location || property.city || "Kolkata";
-  const title = `${property.project_name} in ${loc} | Astittva Marketing`;
+  const title = `${property.project_name} in ${loc} | Astittva`;
   const priceTxt = property.price_label || (property.starting_price ? `₹${property.starting_price.toLocaleString("en-IN")}` : "");
   const description =
     `Explore ${property.project_name}${property.location ? ` in ${property.location}` : ""}, Kolkata by ${property.builder || "Astittva Marketing"}. ${priceTxt ? `Starting ${priceTxt}. ` : ""}Verified details, floor plans, and site visits.`;
@@ -265,7 +265,7 @@ export default function PropertyDetailPage() {
   if (!property) {
     return (
       <div className="pt-40 max-w-3xl mx-auto px-6 text-center">
-        <Seo title="Property Not Found | Astittva Marketing" noIndex={true} />
+        <Seo title="Property Not Found | Astittva" noIndex={true} />
         <h2 className="font-display text-3xl text-[#201B15] mb-4">Property not found</h2>
         <Link to="/properties" className="btn-outline mt-4">Back to Properties</Link>
       </div>
@@ -297,7 +297,7 @@ export default function PropertyDetailPage() {
       <PropertySeo property={property} id={canonicalSlug} />
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         {/* Breadcrumb Navigation */}
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#544341] mb-6">
+        <nav data-nosnippet="" aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#544341] mb-6">
           <Link to="/" className="hover:text-copper transition-colors">Home</Link>
           <span>/</span>
           <Link to="/properties" className="hover:text-copper transition-colors">Properties</Link>
@@ -572,7 +572,7 @@ export default function PropertyDetailPage() {
             </div>
 
             {/* Financial Planning & Corridor Cross-Linking Widget */}
-            <div className="bg-white rounded-2xl border border-[#DAC1BF] p-6 mt-6 space-y-4 shadow-xs">
+            <div data-nosnippet="" className="bg-white rounded-2xl border border-[#DAC1BF] p-6 mt-6 space-y-4 shadow-xs">
               <div className="text-[10px] tracking-[0.25em] uppercase text-[#8A501C] font-semibold">
                 Buyer Resources &amp; Advisory
               </div>
@@ -609,6 +609,7 @@ export default function PropertyDetailPage() {
 
       {/* Mobile Sticky Bottom Enquiry Bar */}
       <div
+        data-nosnippet=""
         data-testid="mobile-property-sticky-bar"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FFF8F4]/95 backdrop-blur-md border-t border-[#DAC1BF] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(44,0,2,0.12)]"
       >

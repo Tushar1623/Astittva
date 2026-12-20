@@ -10,7 +10,7 @@ export default function CalculatorsLandingPage() {
   return (
     <div className="min-h-screen bg-[#FFF8F4] text-[#201B15]">
       <Seo
-        title="Property Calculators | EMI & ROI Tools | Astittva Marketing"
+        title="Property Calculators | EMI & ROI Tools | Astittva"
         description="Free property calculators for Kolkata buyers: Home Loan EMI, Affordability, Rental Yield, ROI, West Bengal Stamp Duty and Area Converter by Astittva."
         path="/calculators"
         schema={buildBreadcrumbSchema([

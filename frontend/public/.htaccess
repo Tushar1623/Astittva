@@ -3,6 +3,10 @@
 # Hostinger Static React SPA Deployment with Real 404 & XML Delivery
 # ----------------------------------------------------------------------
 
+# Prevent Apache mod_dir from 301-redirecting /route to /route/ when prerendered
+# <route>/index.html directories exist (avoids redirect loop with trailing-slash removal).
+DirectorySlash Off
+
 # 1. Correct MIME Types
 <IfModule mod_mime.c>
   AddType application/xml .xml
@@ -56,6 +60,12 @@ ErrorDocument 404 /404.html
   # 3. Redirect legacy broken blog slugs to clean SEO slugs (301 Permanent Redirect)
   RewriteRule ^blogs/https-astittva-in-aramya-greens/?$ /blogs/plots-in-kolkata-aramya-greens-hatisala [R=301,L]
   RewriteRule ^blogs/https-astittva-in-properties-6a2bae6d21559a810744d29a/?$ /blogs/luxury-flats-rajarhat-new-town [R=301,L]
+
+  # 4. Strip trailing slashes site-wide via 301 Permanent Redirect (preserve root / and /api)
+  RewriteCond %{REQUEST_METHOD} =GET
+  RewriteCond %{REQUEST_URI} !^/api(/|$)
+  RewriteCond %{REQUEST_URI} ^(.+)/+$
+  RewriteRule ^(.+?)/+$ https://astittva.in/$1 [R=301,L]
 
   # Directly serve physical sitemap.xml without SPA index.html fallback
   RewriteRule ^sitemap\.xml$ sitemap.xml [L]

@@ -4,7 +4,7 @@ import { PHONE_DISPLAY, EMAIL, LOGO_URL, BRAND_NAME, SOCIAL_LINKS, openSocialLin
 
 export default function Footer() {
   return (
-    <footer data-testid="site-footer" className="relative">
+    <footer data-testid="site-footer" data-nosnippet="" className="relative">
       {/* ──────────────────────────────────────────────────────────────
        *  FOOTER PROPER — luxury merlot, Sotheby's/Knight Frank-grade contrast
        * ────────────────────────────────────────────────────────────── */}

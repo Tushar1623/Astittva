@@ -64,7 +64,7 @@ export default function JobDetailPage() {
     if (navigator.share) {
       navigator
         .share({
-          title: `${job?.title || "Career Opening"} | Astittva Marketing`,
+          title: `${job?.title || "Career Opening"} | Astittva`,
           text: `Explore this career opportunity at Astittva Marketing in Kolkata: ${job?.title}`,
           url: window.location.href,
         })
@@ -194,7 +194,7 @@ export default function JobDetailPage() {
   return (
     <div className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-28 pb-20">
       <Seo
-        title={`${job.title} | Career Openings | Astittva Marketing Kolkata`}
+        title={`${job.title} | Career Openings | Astittva Kolkata`}
         description={job.description ? job.description.slice(0, 160) : `Apply for ${job.title} at Astittva Marketing Kolkata.`}
         path={`/careers/jobs/${job.slug}`}
         jsonLd={jobSchema}

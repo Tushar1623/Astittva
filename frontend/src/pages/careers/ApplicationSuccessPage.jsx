@@ -19,7 +19,7 @@ export default function ApplicationSuccessPage() {
   return (
     <div className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-32 pb-20 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
       <Seo
-        title="Application Received | Astittva Marketing Careers"
+        title="Application Received | Astittva Careers"
         description="Your job application has been successfully received by Astittva Marketing in Kolkata."
         noIndex={true}
       />

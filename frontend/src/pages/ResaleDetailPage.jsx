@@ -115,7 +115,7 @@ export default function ResaleDetailPage() {
   if (!property) {
     return (
       <div className="min-h-screen bg-[#FFF8F4] pt-[140px] px-4 text-center">
-        <Seo title="Property Not Found | Astittva Marketing" noIndex={true} />
+        <Seo title="Property Not Found | Astittva" noIndex={true} />
         <h1 className="font-serif-display text-3xl text-[#201B15] mb-3">
           Property Not Found
         </h1>
@@ -177,7 +177,7 @@ export default function ResaleDetailPage() {
   return (
     <div className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-[90px] sm:pt-[105px] lg:pt-[115px]">
       <Seo
-        title={`${property.title} in ${property.locality || property.location || "Kolkata"} | Astittva Marketing`}
+        title={`${property.title} in ${property.locality || property.location || "Kolkata"} | Astittva`}
         description={`Explore ${property.title}, a verified ${property.bedrooms ? property.bedrooms + " BHK " : ""}${property.propertyType || "resale property"} in ${property.locality || property.location || "Kolkata"}, listed at ${formatPriceINR(property.price)} with title verification by Astittva Marketing.`}
         path={`/resale/${property.id}`}
         type="product"
@@ -186,7 +186,7 @@ export default function ResaleDetailPage() {
       />
 
       {/* Top Breadcrumb & Share Navigation */}
-      <div className="bg-white border-b border-[#DAC1BF]">
+      <div data-nosnippet="" className="bg-white border-b border-[#DAC1BF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs text-[#666] truncate font-sans">
             <Link to="/" className="hover:text-[#8A501C] transition-colors">Home</Link>

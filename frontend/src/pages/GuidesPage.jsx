@@ -72,7 +72,7 @@ export default function GuidesPage() {
       {/* Editorial Header */}
       <section className="pt-28 sm:pt-32 pb-10 sm:pb-12 border-b border-[#DAC1BF] bg-gradient-to-b from-[#FDF2E7] to-[#FFF8F4]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-4 text-xs font-semibold uppercase tracking-wider text-[#544341] flex items-center gap-2">
+          <nav data-nosnippet="" aria-label="Breadcrumb" className="mb-4 text-xs font-semibold uppercase tracking-wider text-[#544341] flex items-center gap-2">
             <Link to="/" className="hover:text-[#8A501C] transition-colors">Home</Link>
             <span aria-hidden="true">/</span>
             <span className="text-[#8A501C]">Guidance</span>

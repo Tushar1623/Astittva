@@ -10,7 +10,7 @@ export default function NotFoundPage() {
       className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-28 sm:pt-36 pb-20 flex flex-col justify-center"
     >
       <Seo
-        title="Page Not Found | Astittva Marketing"
+        title="Page Not Found | Astittva"
         description="The page you are looking for does not exist or has been moved. Explore luxury properties, financial calculators, and Kolkata real estate insights."
         noIndex={true}
         path="/404"

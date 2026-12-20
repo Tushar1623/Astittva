@@ -7,6 +7,7 @@ import { SOCIAL_LINKS } from "@/lib/site";
 
 export const SITE_URL = "https://astittva.in";
 export const SITE_NAME = "Astittva Marketing";
+export const TITLE_BRAND = "Astittva";
 export const SITE_TAGLINE = "Luxury Real Estate Advisory & Property Consultants in Kolkata";
 
 export const DEFAULT_OG_IMAGE = "https://astittva.in/og-image.png";

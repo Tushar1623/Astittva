@@ -269,7 +269,7 @@ export default function ResalePage() {
   return (
     <div className="min-h-screen bg-[#FFF8F4] text-[#201B15]">
       <Seo
-        title="Resale Properties in Kolkata | Astittva Marketing"
+        title="Resale Properties in Kolkata | Astittva"
         description="Discover verified resale flats in Kolkata, New Town and Rajarhat with Astittva Marketing. Transparent pricing, clear titles, and ready-to-move homes."
         path="/resale"
         schema={buildBreadcrumbSchema([

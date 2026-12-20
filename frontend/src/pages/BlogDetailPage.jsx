@@ -10,6 +10,7 @@ import { resolveBlogImage, pickBlogFallback } from "@/lib/blogImages";
 import ShareButton from "@/components/ShareButton";
 import SafeImage from "@/components/SafeImage";
 import seedBlogs from "@/data/seedBlogs.json";
+import { BLOG_SEO_OVERRIDES } from "@/data/seoOverrides";
 
 function findInitialBlog(slug) {
   if (!slug) return null;
@@ -81,7 +82,7 @@ export default function BlogDetailPage() {
         data-testid="blog-detail-not-found"
         className="pt-40 max-w-3xl mx-auto px-6 text-center"
       >
-        <Seo title="Story Not Found | Astittva Marketing" noIndex={true} />
+        <Seo title="Story Not Found | Astittva" noIndex={true} />
         <h2 className="font-serif-display text-3xl text-[#201B15] mb-4">
           Story not found
         </h2>
@@ -100,15 +101,22 @@ export default function BlogDetailPage() {
     `${blog.title} ${blog.short_description || ""}`.toLowerCase().includes(a.toLowerCase())
   ) || "Kolkata";
 
-  let rawTitle = (blog.seo_title || blog.title || "Real Estate Journal").trim();
-  rawTitle = rawTitle.replace(/\s*\|\s*Astittva.*$/i, "").trim();
+  const seoOverride = BLOG_SEO_OVERRIDES[blog.slug];
+  let formattedBlogTitle;
+  if (seoOverride?.title) {
+    formattedBlogTitle = seoOverride.title;
+  } else {
+    let rawTitle = (blog.seo_title || blog.title || "Real Estate Journal").trim();
+    rawTitle = rawTitle.replace(/\s*\|\s*Astittva.*$/i, "").trim();
 
-  const hasAreaMention = new RegExp(`\\bin\\s+(${matchedArea}|Kolkata)\\b`, "i").test(rawTitle);
-  const formattedBlogTitle = hasAreaMention
-    ? `${rawTitle} | Astittva Marketing`
-    : `${rawTitle} in ${matchedArea} | Astittva Marketing`;
+    const hasAreaMention = new RegExp(`\\bin\\s+(${matchedArea}|Kolkata)\\b`, "i").test(rawTitle);
+    formattedBlogTitle = hasAreaMention
+      ? `${rawTitle} | Astittva`
+      : `${rawTitle} in ${matchedArea} | Astittva`;
+  }
 
   const seoDesc =
+    seoOverride?.description ||
     blog.seo_description ||
     blog.short_description ||
     `${blog.title} — Astittva Marketing editorial.`;
@@ -173,7 +181,7 @@ export default function BlogDetailPage() {
             transition={{ duration: 0.7 }}
           >
             {/* Breadcrumb Navigation */}
-            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#544341] mb-6 font-sans">
+            <nav data-nosnippet="" aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#544341] mb-6 font-sans">
               <Link to="/" className="hover:text-copper transition-colors">Home</Link>
               <span>/</span>
               <Link to="/blogs" className="hover:text-copper transition-colors">The Journal</Link>
@@ -319,7 +327,7 @@ export default function BlogDetailPage() {
             </div>
           </div>
 
-          <footer className="mt-10 pt-6 border-t border-[#DAC1BF]">
+          <footer data-nosnippet="" className="mt-10 pt-6 border-t border-[#DAC1BF]">
             <p className="text-xs text-[#544341] text-center">
               Estimates for guidance only. Confirm with a registered professional.
             </p>

@@ -110,6 +110,9 @@ export const CALCULATORS = [
     path: "/calculators/property-affordability",
     name: "Property Affordability Calculator",
     shortName: "Property Affordability",
+    seoTitle: "How Much House Can I Afford? India Calculator (₹) | Astittva",
+    seoDescription:
+      "Enter your monthly salary & savings to see your exact home budget in India (2026). Check safe EMI limits + matching Kolkata flats instantly.",
     category: "buyers",
     categoryLabel: "For Buyers",
     targetAudience: "Buyers",
@@ -815,6 +818,9 @@ export const CALCULATORS = [
     path: "/calculators/price-per-sqft",
     name: "Price Per Sq. Ft. Calculator",
     shortName: "Price Per Sq. Ft.",
+    seoTitle: "Price Per Sq Ft Calculator: Carpet vs Super Built-Up Rate",
+    seoDescription:
+      "Calculate true price per sq.ft. & hidden builder loading % in seconds. Compare Carpet vs Super Built-up rates before booking any flat.",
     category: "construction",
     categoryLabel: "Property & Construction",
     targetAudience: "Buyers & Sellers",

@@ -138,8 +138,13 @@ function runSeoCheck() {
       const titleText = decodeHtmlEntities(titleMatches[0][1]).replace(/\s+/g, " ").trim();
       if (!titleText) {
         errors.push(`${rel}: Empty <title> tag`);
-      } else if (titleText.length > 60) {
-        errors.push(`${rel}: <title> exceeds 60 chars (${titleText.length}): "${titleText}"`);
+      } else {
+        if (titleText.length > 65) {
+          errors.push(`${rel}: <title> exceeds 65 chars (${titleText.length}): "${titleText}"`);
+        }
+        if (/\|\s*Astittva Marketing$/i.test(titleText)) {
+          errors.push(`${rel}: <title> still uses unshortened "| Astittva Marketing" suffix: "${titleText}"`);
+        }
       }
     }
 
@@ -191,12 +196,52 @@ function runSeoCheck() {
       }
     });
 
-    // 3f. Homepage must include a RealEstateAgent JSON-LD block
+    // 3f. Homepage must include a RealEstateAgent JSON-LD block & preserve full brand in schema/og:site_name
+    const ogSiteNameTag = metaTags.find((tag) => (extractTagAttr(tag, "property") || "").toLowerCase() === "og:site_name");
+    if (!ogSiteNameTag || (extractTagAttr(ogSiteNameTag, "content") || "").trim() !== "Astittva Marketing") {
+      errors.push(`${rel}: Missing or altered og:site_name (expected "Astittva Marketing")`);
+    }
     if (rel === "index.html") {
-      const hasRealEstateAgent = parsedSchemas.some((s) => s && s["@type"] === "RealEstateAgent");
-      if (!hasRealEstateAgent) {
+      const realEstateAgent = parsedSchemas.find((s) => s && s["@type"] === "RealEstateAgent");
+      if (!realEstateAgent) {
         errors.push(`${rel}: Missing RealEstateAgent JSON-LD schema block on homepage`);
+      } else if (realEstateAgent.name !== "Astittva Marketing") {
+        errors.push(`${rel}: RealEstateAgent JSON-LD name should remain "Astittva Marketing", found "${realEstateAgent.name}"`);
       }
+    }
+
+    // 3g. Prerendered chrome & noscript fallback use data-nosnippet while main content remains snippetable
+    const noscriptMatch = html.match(/<noscript>([\s\S]*?)<\/noscript>/i);
+    if (noscriptMatch && !/<div\b[^>]*\bdata-nosnippet\b/i.test(noscriptMatch[1])) {
+      errors.push(`${rel}: <noscript> fallback block is missing data-nosnippet`);
+    }
+    if (html.includes('class="prerender-shell"')) {
+      const shellMatch = html.match(/<div\b[^>]*class="prerender-shell"[^>]*>/i);
+      if (shellMatch && /\bdata-nosnippet\b/i.test(shellMatch[0])) {
+        errors.push(`${rel}: .prerender-shell wrapper must not carry data-nosnippet`);
+      }
+      if (!/<header\b[^>]*\bdata-nosnippet\b/i.test(html)) {
+        errors.push(`${rel}: Prerender <header> is missing data-nosnippet`);
+      }
+      if (!/<nav\b[^>]*\bdata-nosnippet\b/i.test(html)) {
+        errors.push(`${rel}: Prerender <nav> is missing data-nosnippet`);
+      }
+      if (!/<footer\b[^>]*\bdata-nosnippet\b/i.test(html)) {
+        errors.push(`${rel}: Prerender <footer> is missing data-nosnippet`);
+      }
+    }
+    const mainBlockMatch = html.match(/<main\b([^>]*)>([\s\S]*?)<\/main>/i);
+    if (mainBlockMatch) {
+      if (/\bdata-nosnippet\b/i.test(mainBlockMatch[1])) {
+        errors.push(`${rel}: <main> must not carry data-nosnippet`);
+      }
+      if (/\bdata-nosnippet\b/i.test(mainBlockMatch[2])) {
+        errors.push(`${rel}: Main content inside <main> must not carry data-nosnippet`);
+      }
+    }
+    const articleMatch = html.match(/<article\b([^>]*)>/i);
+    if (articleMatch && /\bdata-nosnippet\b/i.test(articleMatch[1])) {
+      errors.push(`${rel}: <article> must not carry data-nosnippet`);
     }
   }
 

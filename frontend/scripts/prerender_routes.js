@@ -13,7 +13,7 @@ const vm = require("vm");
 const { cleanupStaleHtml } = require("./cleanup_build_html");
 
 const SITE_DOMAIN = "https://astittva.in";
-const BRAND_SUFFIX = " | Astittva Marketing";
+const BRAND_SUFFIX = " | Astittva";
 const OG_IMAGE = "https://astittva.in/og-image.png";
 const BRAND_LOGO_URL = "https://astittva.in/images/brand-logo.png";
 
@@ -59,6 +59,8 @@ const HOMEPAGE_FAQS = [
 
 const LOCATIONS_DATA_PARSED = loadExportedData("../src/data/locationsData.js", "LOCATIONS_DATA") || {};
 const AGENT_PAGES_PARSED = loadExportedData("../src/data/agentPages.js", "AGENT_PAGE_LIST") || [];
+const SEO_OVERRIDES_BLOGS = loadExportedData("../src/data/seoOverrides.js", "BLOG_SEO_OVERRIDES") || {};
+const SEO_OVERRIDES_CALCS = loadExportedData("../src/data/seoOverrides.js", "CALCULATOR_SEO_OVERRIDES") || {};
 
 function getOrganizationSchema() {
   return {
@@ -665,8 +667,13 @@ const STATIC_PAGES = [
   },
   {
     path: "/locations/em-bypass",
+    title:
+      (LOCATIONS_DATA_PARSED["em-bypass"] && LOCATIONS_DATA_PARSED["em-bypass"].seoTitle) ||
+      "Flats in EM Bypass Kolkata (2026): Prices, Projects & Metro",
     rawTitle: "Flats & Properties in EM Bypass Kolkata",
-    description: "Explore luxury apartments & flats in EM Bypass Kolkata. Discover verified residential projects near Ruby, Science City & Kalikapur with Astittva Marketing.",
+    description:
+      (LOCATIONS_DATA_PARSED["em-bypass"] && LOCATIONS_DATA_PARSED["em-bypass"].seoDescription) ||
+      "Explore top luxury 3 & 4 BHK flats near EM Bypass & Orange Line Metro. Compare floor plans, possession dates & book a free site visit.",
     h1: "Luxury Properties & Flats on EM Bypass, Kolkata",
     lead: "The Eastern Metropolitan (EM) Bypass is Kolkata's premier high-velocity growth artery, connecting North, South, and Salt Lake with luxury high-rises, Orange Line Metro connectivity, and world-class healthcare corridors.",
     sections: [
@@ -715,8 +722,13 @@ const STATIC_PAGES = [
   },
   {
     path: "/locations/new-town-rajarhat",
+    title:
+      (LOCATIONS_DATA_PARSED["new-town-rajarhat"] && LOCATIONS_DATA_PARSED["new-town-rajarhat"].seoTitle) ||
+      "Flats in New Town & Rajarhat (₹55L–₹4.8Cr) | RERA Verified",
     rawTitle: "Properties in New Town & Rajarhat",
-    description: "Find verified luxury flats & properties in New Town & Rajarhat Kolkata. Explore top projects, RERA verified homes, price trends & metro connectivity.",
+    description:
+      (LOCATIONS_DATA_PARSED["new-town-rajarhat"] && LOCATIONS_DATA_PARSED["new-town-rajarhat"].seoDescription) ||
+      "Browse WBRERA-verified 2, 3 & 4 BHK flats in New Town & Rajarhat. Direct builder pricing, 0% buyer brokerage & free accompanied site visits.",
     h1: "Luxury Properties & Real Estate in New Town & Rajarhat, Kolkata",
     lead: "India's award-winning planned smart city and Eastern India's largest technology corridor, spanning Action Areas I, II, III and Rajarhat with Silicon Valley IT parks, 480-acre Eco Park, and Orange Line Metro connectivity.",
     sections: [
@@ -764,8 +776,13 @@ const CALCULATOR_PAGES = [
   },
   {
     path: "/calculators/property-affordability",
+    title:
+      (SEO_OVERRIDES_CALCS["property-affordability"] && SEO_OVERRIDES_CALCS["property-affordability"].title) ||
+      "How Much House Can I Afford? India Calculator (₹) | Astittva",
     rawTitle: "Affordability Calculator",
-    description: "Determine the maximum property price you can comfortably afford in Kolkata based on monthly income, existing debts, and down payment.",
+    description:
+      (SEO_OVERRIDES_CALCS["property-affordability"] && SEO_OVERRIDES_CALCS["property-affordability"].description) ||
+      "Enter your monthly salary & savings to see your exact home budget in India (2026). Check safe EMI limits + matching Kolkata flats instantly.",
     h1: "Property Affordability Calculator for Kolkata Real Estate",
     lead: "Determine the maximum property price and comfortable budget you can afford in Kolkata based on your monthly household income, existing loan obligations, and available upfront down payment.",
     sections: [
@@ -890,8 +907,13 @@ const CALCULATOR_PAGES = [
   },
   {
     path: "/calculators/price-per-sqft",
+    title:
+      (SEO_OVERRIDES_CALCS["price-per-sqft"] && SEO_OVERRIDES_CALCS["price-per-sqft"].title) ||
+      "Price Per Sq Ft Calculator: Carpet vs Super Built-Up Rate",
     rawTitle: "Price Per Sq Ft Calculator",
-    description: "Calculate price per square foot from total property price and carpet or super built-up area in Kolkata.",
+    description:
+      (SEO_OVERRIDES_CALCS["price-per-sqft"] && SEO_OVERRIDES_CALCS["price-per-sqft"].description) ||
+      "Calculate true price per sq.ft. & hidden builder loading % in seconds. Compare Carpet vs Super Built-up rates before booking any flat.",
     h1: "Price Per Square Foot Calculator: Kolkata Real Estate",
     lead: "Quickly determine the effective rate per square foot based on total property price and super built-up or carpet area for transparent comparison across residential developments in Kolkata.",
     sections: [
@@ -1272,7 +1294,7 @@ function buildCrawlableBody(page, context = {}) {
 
   return `
     <div class="prerender-shell" style="max-width:1140px;margin:0 auto;padding:40px 24px 60px;font-family:'Manrope',sans-serif;color:#1C1C1C;">
-      <header style="margin-bottom:32px;border-bottom:1px solid #EAE0D5;padding-bottom:20px;">
+      <header data-nosnippet style="margin-bottom:32px;border-bottom:1px solid #EAE0D5;padding-bottom:20px;">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
           <a href="/" style="text-decoration:none;font-family:'Cinzel',serif;font-size:22px;font-weight:700;letter-spacing:0.14em;color:#3B0A11;">
             ASTITTVA MARKETING
@@ -1281,7 +1303,7 @@ function buildCrawlableBody(page, context = {}) {
             Kolkata Luxury Real Estate Advisory
           </span>
         </div>
-        <nav aria-label="Main Navigation" style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;padding-top:12px;border-top:1px solid #F0E8DF;">
+        <nav data-nosnippet aria-label="Main Navigation" style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;padding-top:12px;border-top:1px solid #F0E8DF;">
           <a href="/" style="color:#3B0A11;text-decoration:none;">Home.</a>
           <a href="/properties" style="color:#3B0A11;text-decoration:none;">Properties.</a>
           <a href="/resale" style="color:#3B0A11;text-decoration:none;">Resale.</a>
@@ -1308,7 +1330,7 @@ function buildCrawlableBody(page, context = {}) {
         ${contextualLinksHtml}
       </main>
 
-      <footer style="margin-top:50px;padding-top:28px;border-top:1px solid #EAE0D5;font-size:13px;color:#555;line-height:1.8;">
+      <footer data-nosnippet style="margin-top:50px;padding-top:28px;border-top:1px solid #EAE0D5;font-size:13px;color:#555;line-height:1.8;">
         <div style="margin-bottom:20px;padding:16px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:6px;">
           <div style="font-family:'Cinzel',serif;font-size:15px;color:#3B0A11;margin-bottom:8px;font-weight:700;">
             Kolkata Real Estate Micro-Markets &amp; Advisory Portals
@@ -1560,13 +1582,19 @@ async function fetchDynamicPages() {
 
       const hasArea = new RegExp(`\\bin\\s+(${matchedArea}|Kolkata)\\b`, "i").test(b.title);
       const rawTitle = hasArea ? b.title : `${b.title} in ${matchedArea}`;
+      const seoOverride = SEO_OVERRIDES_BLOGS[b.slug];
 
       pages.push({
         type: "blog",
         blog: b,
         path: `/blogs/${b.slug}`,
+        ...(seoOverride && seoOverride.title ? { title: seoOverride.title } : {}),
         rawTitle,
-        description: b.short_description || `Read ${b.title} from the real estate editorial team at Astittva Marketing Kolkata.`,
+        description:
+          (seoOverride && seoOverride.description) ||
+          b.seo_description ||
+          b.short_description ||
+          `Read ${b.title} from the real estate editorial team at Astittva Marketing Kolkata.`,
         h1: b.title,
         lead: b.short_description || `Astittva Editorial analysis for Kolkata real estate buyers and investors examining micro-market trends in ${matchedArea}.`,
         sections: [
