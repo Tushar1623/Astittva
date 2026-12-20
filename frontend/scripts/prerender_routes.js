@@ -62,6 +62,22 @@ const AGENT_PAGES_PARSED = loadExportedData("../src/data/agentPages.js", "AGENT_
 const SEO_OVERRIDES_BLOGS = loadExportedData("../src/data/seoOverrides.js", "BLOG_SEO_OVERRIDES") || {};
 const SEO_OVERRIDES_CALCS = loadExportedData("../src/data/seoOverrides.js", "CALCULATOR_SEO_OVERRIDES") || {};
 
+function loadPropertySeoHelpers() {
+  const abs = path.resolve(__dirname, "../src/lib/propertySeo.js");
+  const raw = fs
+    .readFileSync(abs, "utf8")
+    .replace(/^\s*export\s+function\s+/gm, "function ")
+    .replace(/^\s*export\s+const\s+/gm, "const ");
+  const sandbox = { module: { exports: {} }, exports: {} };
+  vm.runInNewContext(
+    `${raw}\nmodule.exports = { isObjectIdHex, isCleanPropertySlug, buildPropertySlug, assignDeterministicPropertySlugs, formatPropertyTitleName, formatCleanAreaName, formatBhkSummary, formatTitlePriceToken, formatPropertySeoTitle, formatPropertySeoDescription, formatPropertyAreaDisplay, formatPropertyLocationDisplay, formatPropertyPriceDisplay };`,
+    sandbox
+  );
+  return sandbox.module.exports;
+}
+
+const PROPERTY_SEO = loadPropertySeoHelpers();
+
 function getOrganizationSchema() {
   return {
     "@context": "https://schema.org",
@@ -296,6 +312,58 @@ function buildSchemasForPage(page, canonicalUrl, finalDesc) {
         { name: "Home", path: "/" },
         { name: "Calculators", path: "/calculators" },
         { name: calcName, path: normPath },
+      ]),
+    ];
+  }
+
+  if (page.type === "property") {
+    const p = page.property || {};
+    const displayName = PROPERTY_SEO.formatPropertyTitleName(p.project_name || page.h1);
+    const displayLoc = PROPERTY_SEO.formatPropertyLocationDisplay(p);
+    const displayPrice = PROPERTY_SEO.formatPropertyPriceDisplay(p);
+    const displayArea = PROPERTY_SEO.formatPropertyAreaDisplay(p.area_sqft);
+    const propSchema = {
+      "@context": "https://schema.org",
+      "@type": "SingleFamilyResidence",
+      name: displayName,
+      description: finalDesc,
+      url: canonicalUrl,
+      image: [OG_IMAGE],
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: displayLoc,
+        addressLocality: p.city && !/^other$/i.test(p.city) ? p.city : "Kolkata",
+        addressRegion: "West Bengal",
+        addressCountry: "IN",
+      },
+      numberOfRooms: p.bedrooms || undefined,
+      floorSize: p.area_sqft
+        ? { "@type": "QuantitativeValue", value: displayArea, unitText: "SQFT" }
+        : undefined,
+      offers: {
+        "@type": "Offer",
+        url: canonicalUrl,
+        priceCurrency: "INR",
+        price: p.starting_price || undefined,
+        priceSpecification:
+          displayPrice && displayPrice !== "Price on Request"
+            ? { "@type": "PriceSpecification", price: displayPrice }
+            : undefined,
+        availability:
+          p.availability === "Sold Out" ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+        seller: {
+          "@type": "RealEstateAgent",
+          "@id": `${SITE_DOMAIN}/#organization`,
+          name: "Astittva Marketing",
+        },
+      },
+    };
+    return [
+      propSchema,
+      buildBreadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: "Properties", path: "/properties" },
+        { name: displayName, path: normPath },
       ]),
     ];
   }
@@ -1078,8 +1146,8 @@ function buildCrawlableBody(page, context = {}) {
     // Pick 3-4 other properties for cross-linking
     const otherProps = topProperties.filter(p => !page.path.includes(p.slug || p.id)).slice(0, 4);
     const otherPropsHtml = otherProps.map(p => `
-      <a href="/properties/${p.slug || p.id}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:5px 10px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;margin:4px 6px 4px 0;">
-        ${p.project_name} (${p.location || p.city || "Kolkata"})
+      <a href="/properties/${PROPERTY_SEO.buildPropertySlug(p)}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:5px 10px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;margin:4px 6px 4px 0;">
+        ${PROPERTY_SEO.formatPropertyTitleName(p.project_name)} (${PROPERTY_SEO.formatPropertyLocationDisplay(p)})
       </a>
     `).join("");
 
@@ -1138,8 +1206,8 @@ function buildCrawlableBody(page, context = {}) {
     `;
   } else if (page.path === "/properties") {
     const propLinks = topProperties.map(p => `
-      <a href="/properties/${p.slug || p.id}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:5px 10px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;margin:4px 6px 4px 0;font-size:12.5px;">
-        ${p.project_name} (${p.location || p.city || "Kolkata"})
+      <a href="/properties/${PROPERTY_SEO.buildPropertySlug(p)}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:5px 10px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;margin:4px 6px 4px 0;font-size:12.5px;">
+        ${PROPERTY_SEO.formatPropertyTitleName(p.project_name)} (${PROPERTY_SEO.formatPropertyLocationDisplay(p)})
       </a>
     `).join("");
 
@@ -1232,8 +1300,8 @@ function buildCrawlableBody(page, context = {}) {
     `;
   } else if (page.path === "/") {
     const featuredProps = topProperties.slice(0, 4).map(p => `
-      <a href="/properties/${p.slug || p.id}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:5px 10px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;margin:4px 6px 4px 0;font-size:12.5px;">
-        ${p.project_name} (${p.location || p.city || "Kolkata"}).
+      <a href="/properties/${PROPERTY_SEO.buildPropertySlug(p)}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:5px 10px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;margin:4px 6px 4px 0;font-size:12.5px;">
+        ${PROPERTY_SEO.formatPropertyTitleName(p.project_name)} (${PROPERTY_SEO.formatPropertyLocationDisplay(p)}).
       </a>
     `).join("");
 
@@ -1468,7 +1536,12 @@ function syncSitemapWithPrerenderedRoutes(baseBuildDir, allPages) {
   const sourcePath = fs.existsSync(buildSitemap) ? buildSitemap : publicSitemap;
   if (!fs.existsSync(sourcePath)) return;
 
-  let xml = fs.readFileSync(sourcePath, "utf8");
+  const rawXml = fs.readFileSync(sourcePath, "utf8");
+  // Remove any legacy 24-char ObjectID property URLs
+  let xml = rawXml.replace(
+    /\s*<url>\s*<loc>https:\/\/astittva\.in\/properties\/[a-f0-9]{24}\/?<\/loc>[\s\S]*?<\/url>/gi,
+    ""
+  );
   const existing = new Set(
     [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].trim())
   );
@@ -1491,59 +1564,171 @@ function syncSitemapWithPrerenderedRoutes(baseBuildDir, allPages) {
     }
   }
 
-  if (additions.length > 0) {
-    xml = xml.replace(/<\/urlset>\s*$/i, `${additions.join("\n")}\n</urlset>`);
+  if (additions.length > 0 || xml !== rawXml) {
+    if (additions.length > 0) {
+      xml = xml.replace(/<\/urlset>\s*$/i, `${additions.join("\n")}\n</urlset>`);
+    }
     for (const dest of [buildSitemap, publicSitemap]) {
       if (fs.existsSync(path.dirname(dest))) {
         fs.writeFileSync(dest, xml, "utf8");
       }
     }
-    console.log(`✓ Added ${additions.length} prerendered route(s) to sitemap.xml`);
+    if (additions.length > 0) {
+      console.log(`✓ Added ${additions.length} prerendered route(s) to sitemap.xml`);
+    }
   }
+}
+
+function updateHtaccessPropertyIdRedirects(baseBuildDir, idRedirects = []) {
+  const publicHtaccess = path.resolve(__dirname, "../public/.htaccess");
+  const buildHtaccess = path.join(baseBuildDir, ".htaccess");
+  if (!fs.existsSync(publicHtaccess)) {
+    console.warn(`⚠️ Missing .htaccess at ${publicHtaccess}`);
+    return 0;
+  }
+
+  const dedupedMap = new Map();
+  for (const entry of idRedirects) {
+    if (entry && PROPERTY_SEO.isObjectIdHex(entry.id) && entry.slug && !PROPERTY_SEO.isObjectIdHex(entry.slug)) {
+      dedupedMap.set(entry.id.toLowerCase(), entry.slug);
+    }
+  }
+  const sortedEntries = [...dedupedMap.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+
+  const lines = [
+    "  # BEGIN AUTO-GENERATED PROPERTY ID REDIRECTS",
+    ...sortedEntries.map(
+      ([id, slug]) => `  RewriteRule ^properties/${id}/?$ https://astittva.in/properties/${slug} [R=301,L]`
+    ),
+    "  # END AUTO-GENERATED PROPERTY ID REDIRECTS",
+  ];
+  const block = lines.join("\n");
+
+  const original = fs.readFileSync(publicHtaccess, "utf8");
+  const eol = original.includes("\r\n") ? "\r\n" : "\n";
+  const blockNormalized = block.replace(/\r?\n/g, eol);
+
+  const markerRegex = /[ \t]*# BEGIN AUTO-GENERATED PROPERTY ID REDIRECTS[\s\S]*?# END AUTO-GENERATED PROPERTY ID REDIRECTS/;
+  let updated;
+  if (markerRegex.test(original)) {
+    updated = original.replace(markerRegex, blockNormalized);
+  } else {
+    const trailingAnchor = /^([ \t]*# 4\. Strip trailing slashes site-wide.*)/m;
+    if (!trailingAnchor.test(original)) {
+      throw new Error("Could not find '# 4. Strip trailing slashes site-wide' anchor in .htaccess");
+    }
+    updated = original.replace(trailingAnchor, `${blockNormalized}${eol}${eol}  # Return real HTTP 404 for deleted/unknown 24-char property ObjectIDs not matched above${eol}  RewriteRule ^properties/[a-f0-9]{24}/?$ 404.html [R=404,L,NC]${eol}${eol}$1`);
+  }
+
+  // Ensure the unknown 24-char ObjectID 404 rule exists right after END marker
+  if (!/RewriteRule\s+\^properties\/\[a-f0-9\]\{24\}\/\?\$\s+404\.html\s+\[R=404,L,NC\]/i.test(updated)) {
+    updated = updated.replace(
+      /([ \t]*# END AUTO-GENERATED PROPERTY ID REDIRECTS)/,
+      `$1${eol}${eol}  # Return real HTTP 404 for deleted/unknown 24-char property ObjectIDs not matched above${eol}  RewriteRule ^properties/[a-f0-9]{24}/?$ 404.html [R=404,L,NC]`
+    );
+  }
+
+  if (updated !== original) {
+    fs.writeFileSync(publicHtaccess, updated, "utf8");
+  }
+  if (fs.existsSync(baseBuildDir)) {
+    fs.writeFileSync(buildHtaccess, updated, "utf8");
+  }
+  console.log(`✓ Synced ${sortedEntries.length} legacy property ID 301 redirect rule(s) into .htaccess`);
+  return sortedEntries.length;
+}
+
+async function fetchAllPropertiesReadOnlyFromMongo() {
+  try {
+    const dbModPath = path.resolve(__dirname, "../../backend/node/db.js");
+    if (!fs.existsSync(dbModPath)) return null;
+    const { connectToDatabase } = require(dbModPath);
+    if (!process.env.MONGODB_URI && !process.env.MONGO_URL) return null;
+    const { client, db } = await connectToDatabase();
+    if (!db) return null;
+    const allDocs = await db.collection("properties").find({}).toArray();
+    try {
+      await client.close();
+    } catch {}
+    if (Array.isArray(allDocs) && allDocs.length > 0) {
+      return allDocs.map((d) => ({ ...d, id: String(d._id) }));
+    }
+  } catch (err) {
+    // Graceful fallback when running without Mongo credentials (e.g. CI verify job)
+  }
+  return null;
 }
 
 async function fetchDynamicPages() {
   const pages = [];
 
-  // 1. Fetch properties (local first with 1.5s timeout, then Render with cold-start tolerance)
-  let properties = await fetchJson("http://localhost:8000/api/properties?limit=100", 1500);
-  if (!properties || !Array.isArray(properties) || properties.length === 0) {
-    properties = await fetchRenderJsonWithRetry("https://astittva-backend.onrender.com/api/properties?limit=100");
+  // 1. Fetch ALL properties read-only (including inactive/sold/archived for complete ID->slug 301 map)
+  const dbAllProperties = await fetchAllPropertiesReadOnlyFromMongo();
+  let apiProperties = await fetchJson("http://localhost:8000/api/properties?limit=500", 1500);
+  if (!apiProperties || !Array.isArray(apiProperties) || apiProperties.length === 0) {
+    apiProperties = await fetchRenderJsonWithRetry("https://astittva-backend.onrender.com/api/properties?limit=500");
   }
 
-  // Graceful fallback to bundled seed properties for instant offline/isolated builds
-  if (!properties || !Array.isArray(properties) || properties.length === 0) {
-    try {
-      const seedPropsPath = path.resolve(__dirname, "../src/data/seedProperties.json");
-      if (fs.existsSync(seedPropsPath)) {
-        properties = JSON.parse(fs.readFileSync(seedPropsPath, "utf8"));
-        console.log(`[Pre-renderer] Using local seedProperties.json (${properties.length} properties)`);
-      }
-    } catch (e) {
-      console.warn("[Pre-renderer] Could not read seedProperties:", e.message);
+  let seedProps = [];
+  try {
+    const seedPropsPath = path.resolve(__dirname, "../src/data/seedProperties.json");
+    if (fs.existsSync(seedPropsPath)) {
+      seedProps = JSON.parse(fs.readFileSync(seedPropsPath, "utf8"));
+    }
+  } catch (e) {
+    console.warn("[Pre-renderer] Could not read seedProperties:", e.message);
+  }
+
+  let properties = [];
+  if (Array.isArray(dbAllProperties) && dbAllProperties.length > 0) {
+    properties = dbAllProperties;
+    console.log(`[Pre-renderer] Loaded ${properties.length} property doc(s) read-only from MongoDB (all statuses)`);
+  } else if (Array.isArray(apiProperties) && apiProperties.length > 0) {
+    properties = apiProperties;
+  } else {
+    properties = seedProps;
+    if (properties.length > 0) {
+      console.log(`[Pre-renderer] Using local seedProperties.json (${properties.length} properties)`);
     }
   }
-  properties = properties || [];
+
+  // Resolve clean deterministic slugs once across the entire dataset (published + inactive/archived)
+  properties = PROPERTY_SEO.assignDeterministicPropertySlugs(properties || []);
+  const idRedirects = [];
+  const publishedProperties = [];
 
   for (const p of properties) {
-    if (p.id && (p.status === "published" || !p.status)) {
-      const loc = p.location || p.city || "Kolkata";
-      const rawTitle = `${p.project_name} in ${loc}`;
+    const rawId = String(p.id || p._id || "").trim();
+    const slug = p.slug;
+    if (PROPERTY_SEO.isObjectIdHex(rawId) && slug && !PROPERTY_SEO.isObjectIdHex(slug)) {
+      idRedirects.push({ id: rawId, slug });
+    }
+    if ((p.id || p._id) && (p.status === "published" || !p.status)) {
+      publishedProperties.push(p);
+      const displayName = PROPERTY_SEO.formatPropertyTitleName(p.project_name);
+      const displayLoc = PROPERTY_SEO.formatPropertyLocationDisplay(p);
+      const displayPrice = PROPERTY_SEO.formatPropertyPriceDisplay(p);
+      const displayArea = PROPERTY_SEO.formatPropertyAreaDisplay(p.area_sqft);
+      const title = PROPERTY_SEO.formatPropertySeoTitle(p);
+      const description = PROPERTY_SEO.formatPropertySeoDescription(p);
+
       pages.push({
         type: "property",
-        path: `/properties/${p.slug || p.id}`,
-        rawTitle,
-        description: `Explore ${p.project_name} in ${loc}, Kolkata by ${p.builder || "Astittva Marketing"}. RERA-verified luxury homes with detailed floor plans.`,
-        h1: `${p.project_name} in ${loc}, Kolkata`,
-        lead: p.description || `Luxury residential project in ${loc}, Kolkata represented by ${p.builder || "Astittva Marketing"}. Features verified architectural master planning and premier lifestyle amenities.`,
+        property: p,
+        path: `/properties/${slug}`,
+        title,
+        rawTitle: title,
+        description,
+        h1: `${displayName} in ${displayLoc}`,
+        lead: p.description || `Luxury residential project in ${displayLoc} represented by ${p.builder || "Astittva Marketing"}. Features verified architectural master planning and premier lifestyle amenities.`,
         sections: [
           {
             h2: "Property Specifications & Configuration",
-            content: `Bedrooms: ${p.bedrooms || "Luxury configurations"} | Price: ${p.price_label || "Price on Request"} | Possession: ${p.possession_date || "Contact Advisor"} | RERA Registration: ${p.rera_number || "Verified"}. Designed for modern discerning living with premium finishes.`,
+            content: `Bedrooms: ${p.bedrooms || "Luxury configurations"} | Area: ${displayArea} | Price: ${displayPrice} | Possession: ${p.possession_date || "Contact Advisor"} | RERA Registration: ${p.rera_number || "Verified"}. Designed for modern discerning living with premium finishes.`,
           },
           {
             h2: "Prime Location & Transit Connectivity",
-            content: `Strategically positioned in ${loc}, Kolkata, offering rapid connectivity to major arterial corridors, Kolkata Metro networks, premier IT SEZ parks in Salt Lake Sector V and New Town, and Netaji Subhash Chandra Bose International Airport.`,
+            content: `Strategically positioned in ${displayLoc}, offering rapid connectivity to major arterial corridors, Kolkata Metro networks, premier IT SEZ parks in Salt Lake Sector V and New Town, and Netaji Subhash Chandra Bose International Airport.`,
           },
           {
             h2: "Regulatory Compliance & Advisory Representation",
@@ -1615,7 +1800,7 @@ async function fetchDynamicPages() {
     }
   }
 
-  return { pages, rawProperties: properties, rawBlogs: blogs };
+  return { pages, rawProperties: publishedProperties, rawBlogs: blogs, idRedirects };
 }
 
 async function main() {
@@ -1648,7 +1833,7 @@ async function main() {
 
   console.log(`✓ Loaded and sanitized base template (${templateHtml.length} bytes)`);
 
-  const { pages: dynamicPages, rawProperties, rawBlogs } = await fetchDynamicPages();
+  const { pages: dynamicPages, rawProperties, rawBlogs, idRedirects } = await fetchDynamicPages();
   console.log(`✓ Loaded ${dynamicPages.length} dynamic property & blog pages`);
 
   const agentStaticPages = AGENT_PAGES_PARSED.map((ap) => ({
@@ -1729,6 +1914,7 @@ async function main() {
   }
 
   syncSitemapWithPrerenderedRoutes(baseBuildDir, allPages);
+  updateHtaccessPropertyIdRedirects(baseBuildDir, idRedirects);
 
   console.log(`✅ Successfully generated ${generatedCount} static pre-rendered routes.`);
   console.log("==========================================================");

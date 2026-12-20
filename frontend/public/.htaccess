@@ -28,6 +28,10 @@ AddDefaultCharset UTF-8
     Header set Cache-Control "public, max-age=3600, stale-while-revalidate=86400"
   </FilesMatch>
 
+  # Block filtered properties/resale query URLs from Google indexing at HTTP header level
+  Header set X-Robots-Tag "noindex, follow" env=NOINDEX_FILTER
+  Header set X-Robots-Tag "noindex, follow" env=REDIRECT_NOINDEX_FILTER
+
   # Allow search engines and social platforms to access preview images
   <FilesMatch "\.(png|jpg|jpeg|webp|ico|svg)$">
     Header set Access-Control-Allow-Origin "*"
@@ -61,11 +65,70 @@ ErrorDocument 404 /404.html
   RewriteRule ^blogs/https-astittva-in-aramya-greens/?$ /blogs/plots-in-kolkata-aramya-greens-hatisala [R=301,L]
   RewriteRule ^blogs/https-astittva-in-properties-6a2bae6d21559a810744d29a/?$ /blogs/luxury-flats-rajarhat-new-town [R=301,L]
 
+  # BEGIN AUTO-GENERATED PROPERTY ID REDIRECTS
+  RewriteRule ^properties/6a2af266bf126a1a4a588d74/?$ https://astittva.in/properties/newtown-villa-new-town [R=301,L]
+  RewriteRule ^properties/6a2ba5ddca2067a06a1b2379/?$ https://astittva.in/properties/sattvik-gateway-new-town [R=301,L]
+  RewriteRule ^properties/6a2bab3621559a810744d297/?$ https://astittva.in/properties/vinayak-amara-new-town [R=301,L]
+  RewriteRule ^properties/6a2bae6d21559a810744d29a/?$ https://astittva.in/properties/vinayak-21-acres-action-area-iii [R=301,L]
+  RewriteRule ^properties/6a2bb1d521559a810744d29f/?$ https://astittva.in/properties/town-square-new-town [R=301,L]
+  RewriteRule ^properties/6a2bbdab07f39cd1be5a2fff/?$ https://astittva.in/properties/the-v-new-town [R=301,L]
+  RewriteRule ^properties/6a2bc11807f39cd1be5a3006/?$ https://astittva.in/properties/prabha-aikyam-new-town [R=301,L]
+  RewriteRule ^properties/6a2bc33b7e855ae969cddf20/?$ https://astittva.in/properties/orbit-urban-park-new-town [R=301,L]
+  RewriteRule ^properties/6a2bc5577e855ae969cddf22/?$ https://astittva.in/properties/one-victoria-new-town [R=301,L]
+  RewriteRule ^properties/6a2bc76b7e855ae969cddf26/?$ https://astittva.in/properties/one-10-new-town [R=301,L]
+  RewriteRule ^properties/6a2bca767e855ae969cddf2b/?$ https://astittva.in/properties/natural-aqua-waves-new-town [R=301,L]
+  RewriteRule ^properties/6a2bccaec3936e83b92fb6fa/?$ https://astittva.in/properties/merlin-lakescape-new-town [R=301,L]
+  RewriteRule ^properties/6a2bcf2bc3936e83b92fb6ff/?$ https://astittva.in/properties/forum-estates-aranya-innovative-township-new-town [R=301,L]
+  RewriteRule ^properties/6a2d43f028098575e6acb2d5/?$ https://astittva.in/properties/bhawani-inara-rajarhat [R=301,L]
+  RewriteRule ^properties/6a2d459b28098575e6acb2da/?$ https://astittva.in/properties/dtc-still-waters-action-area-iii [R=301,L]
+  RewriteRule ^properties/6a2fb39f94210b0eb0ac8ba1/?$ https://astittva.in/properties/trayam-action-area-i [R=301,L]
+  RewriteRule ^properties/6a2fb4f894210b0eb0ac8ba4/?$ https://astittva.in/properties/mani-casa-2-action-area-iii [R=301,L]
+  RewriteRule ^properties/6a2fb67194210b0eb0ac8ba9/?$ https://astittva.in/properties/shree-miraya-rajarhat [R=301,L]
+  RewriteRule ^properties/6a2fb81b94210b0eb0ac8bab/?$ https://astittva.in/properties/gurukul-heights-rajarhat [R=301,L]
+  RewriteRule ^properties/6a2fb97d94210b0eb0ac8bae/?$ https://astittva.in/properties/dtc-downtown-rajarhat [R=301,L]
+  RewriteRule ^properties/6a2fbae994210b0eb0ac8bb3/?$ https://astittva.in/properties/purti-tatsam-rajarhat [R=301,L]
+  RewriteRule ^properties/6a43681c5e91f0c61252f432/?$ https://astittva.in/properties/bhawani-paraiso-jogardanga-rajarhat-road [R=301,L]
+  RewriteRule ^properties/6a4373b65e91f0c61252f436/?$ https://astittva.in/properties/crown-at-aquaview-sector-v [R=301,L]
+  RewriteRule ^properties/6a4377db5e91f0c61252f438/?$ https://astittva.in/properties/salarpuria-inspire-new-town-action-area-iid [R=301,L]
+  RewriteRule ^properties/6a521b729a89214d39a18c45/?$ https://astittva.in/properties/optima-rajarhat [R=301,L]
+  RewriteRule ^properties/6a521eae9a89214d39a18c48/?$ https://astittva.in/properties/merlin-rise-rajarhat [R=301,L]
+  RewriteRule ^properties/6a5220c69a89214d39a18c4a/?$ https://astittva.in/properties/merlin-f-residences-rajarhat [R=301,L]
+  RewriteRule ^properties/6a5223999a89214d39a18c4c/?$ https://astittva.in/properties/dtc-capital-city-near-rajarhat-chowmatha [R=301,L]
+  RewriteRule ^properties/6a5231449a89214d39a18c4e/?$ https://astittva.in/properties/benchmark-aspire-sector-v [R=301,L]
+  RewriteRule ^properties/6a5233259a89214d39a18c50/?$ https://astittva.in/properties/the-varanda-jessore-road-laketown [R=301,L]
+  RewriteRule ^properties/6a743a64f5f434f4403f5899/?$ https://astittva.in/properties/vinayak-amara-newtown [R=301,L]
+  RewriteRule ^properties/6a743e56f5f434f4403f589b/?$ https://astittva.in/properties/ps-quintessa-kankurgachi [R=301,L]
+  RewriteRule ^properties/6a744005f5f434f4403f589d/?$ https://astittva.in/properties/ps-sansara-howrah [R=301,L]
+  RewriteRule ^properties/6a7441e5f5f434f4403f589f/?$ https://astittva.in/properties/ambuja-utpalaa-off-em-bypass-near-ruby [R=301,L]
+  RewriteRule ^properties/6a744390f5f434f4403f58a1/?$ https://astittva.in/properties/trayam-newtown-action-area-1 [R=301,L]
+  RewriteRule ^properties/6a7450c3f5f434f4403f58a3/?$ https://astittva.in/properties/marina-s-edge-sec-v-saltlake [R=301,L]
+  RewriteRule ^properties/6a74536bf5f434f4403f58a5/?$ https://astittva.in/properties/vaanya-new-town [R=301,L]
+  RewriteRule ^properties/6a745537f5f434f4403f58a7/?$ https://astittva.in/properties/niyasa-ruby [R=301,L]
+  RewriteRule ^properties/6a7457aef5f434f4403f58a9/?$ https://astittva.in/properties/siddha-serena-newtown [R=301,L]
+  RewriteRule ^properties/6a745a8ef5f434f4403f58ab/?$ https://astittva.in/properties/merlin-serenia-bonhooghly-near-baranagar-metro-bt-road [R=301,L]
+  RewriteRule ^properties/6af42af16700a4dc7255d258/?$ https://astittva.in/properties/merlin-arama-new-alipore [R=301,L]
+  RewriteRule ^properties/6af433336700a4dc7255d259/?$ https://astittva.in/properties/emami-aamod-new-alipore [R=301,L]
+  RewriteRule ^properties/6b014894be004124da94fc72/?$ https://astittva.in/properties/skdj-nirdhara-new-alipore [R=301,L]
+  RewriteRule ^properties/6b0155563a82f42f1c4a2756/?$ https://astittva.in/properties/godrej-blue-new-alipore [R=301,L]
+  RewriteRule ^properties/6b015b616d638821eb4a2756/?$ https://astittva.in/properties/ps-antares-rashbehari [R=301,L]
+  RewriteRule ^properties/6b1275fc7991cd7598e65ae1/?$ https://astittva.in/properties/godrej-zen-estate-diamond-harbour-road [R=301,L]
+  RewriteRule ^properties/6b127e5a7991cd7598e65ae2/?$ https://astittva.in/properties/emami-aastha-diamond-harbour-road-uttar-kazirhat-joka [R=301,L]
+  RewriteRule ^properties/6b1283eeea45510dd3e65ae1/?$ https://astittva.in/properties/mirania-evara-em-bypass [R=301,L]
+  # END AUTO-GENERATED PROPERTY ID REDIRECTS
+
+  # Return real HTTP 404 for deleted/unknown 24-char property ObjectIDs not matched above
+  RewriteRule ^properties/[a-f0-9]{24}/?$ 404.html [R=404,L,NC]
+
   # 4. Strip trailing slashes site-wide via 301 Permanent Redirect (preserve root / and /api)
   RewriteCond %{REQUEST_METHOD} =GET
   RewriteCond %{REQUEST_URI} !^/api(/|$)
   RewriteCond %{REQUEST_URI} ^(.+)/+$
   RewriteRule ^(.+?)/+$ https://astittva.in/$1 [R=301,L]
+
+  # 5. Tag filtered /properties and /resale query-parameter URLs for X-Robots-Tag: noindex, follow
+  RewriteCond %{REQUEST_URI} ^/(properties|resale)/?$ [NC]
+  RewriteCond %{QUERY_STRING} .+
+  RewriteRule ^ - [E=NOINDEX_FILTER:1]
 
   # Directly serve physical sitemap.xml without SPA index.html fallback
   RewriteRule ^sitemap\.xml$ sitemap.xml [L]

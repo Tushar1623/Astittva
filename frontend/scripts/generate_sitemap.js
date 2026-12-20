@@ -9,8 +9,25 @@ const fs = require("fs");
 const path = require("path");
 const http = require("http");
 const https = require("https");
+const vm = require("vm");
 
 const SITE_DOMAIN = "https://astittva.in";
+
+function loadPropertySeoHelpers() {
+  const abs = path.resolve(__dirname, "../src/lib/propertySeo.js");
+  const raw = fs
+    .readFileSync(abs, "utf8")
+    .replace(/^\s*export\s+function\s+/gm, "function ")
+    .replace(/^\s*export\s+const\s+/gm, "const ");
+  const sandbox = { module: { exports: {} }, exports: {} };
+  vm.runInNewContext(
+    `${raw}\nmodule.exports = { isObjectIdHex, isCleanPropertySlug, buildPropertySlug, assignDeterministicPropertySlugs };`,
+    sandbox
+  );
+  return sandbox.module.exports;
+}
+
+const PROPERTY_SEO = loadPropertySeoHelpers();
 
 const STATIC_URLS = [
   { path: "/", changefreq: "daily", priority: "1.0" },
@@ -87,8 +104,13 @@ function fetchUrl(targetUrl, timeoutMs = 2500) {
 }
 
 function ensureStaticUrlsInSitemap(xml) {
+  // Strip any legacy 24-char hex ObjectID property URLs before merging static entries
+  const sanitizedXml = xml.replace(
+    /\s*<url>\s*<loc>https:\/\/astittva\.in\/properties\/[a-f0-9]{24}\/?<\/loc>[\s\S]*?<\/url>/gi,
+    ""
+  );
   const existingLocs = new Set(
-    [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].trim())
+    [...sanitizedXml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].trim())
   );
   const today = new Date().toISOString().split("T")[0];
   const missingEntries = [];
@@ -105,8 +127,8 @@ function ensureStaticUrlsInSitemap(xml) {
     }
   }
 
-  if (missingEntries.length === 0) return xml;
-  return xml.replace(/<\/urlset>\s*$/i, `${missingEntries.join("\n")}\n</urlset>`);
+  if (missingEntries.length === 0) return sanitizedXml;
+  return sanitizedXml.replace(/<\/urlset>\s*$/i, `${missingEntries.join("\n")}\n</urlset>`);
 }
 
 async function getSitemapXml() {
@@ -149,16 +171,18 @@ async function getSitemapXml() {
   </url>`
   );
 
-  // Add seed properties
+  // Add seed properties (using deterministic slugs, never ObjectIDs)
   try {
     const seedPropsPath = path.resolve(__dirname, "../src/data/seedProperties.json");
     if (fs.existsSync(seedPropsPath)) {
-      const properties = JSON.parse(fs.readFileSync(seedPropsPath, "utf8"));
+      const properties = PROPERTY_SEO.assignDeterministicPropertySlugs(
+        JSON.parse(fs.readFileSync(seedPropsPath, "utf8"))
+      );
       for (const p of properties) {
-        const propSlugOrId = p.slug || p.id;
-        if (propSlugOrId) {
+        const propSlug = p.slug;
+        if (propSlug && !PROPERTY_SEO.isObjectIdHex(propSlug)) {
           urlEntries.push(`  <url>
-    <loc>${SITE_DOMAIN}/properties/${propSlugOrId}</loc>
+    <loc>${SITE_DOMAIN}/properties/${propSlug}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>

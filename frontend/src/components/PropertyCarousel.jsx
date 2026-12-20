@@ -5,6 +5,12 @@ import SafeImage from "@/components/SafeImage";
 import ShareButton from "@/components/ShareButton";
 import { pickPropertyFallback } from "@/components/PropertyCard";
 import { isGoogleDriveImage, driveImageUrl, fileUrl } from "@/lib/api";
+import {
+  buildPropertySlug,
+  formatPropertyTitleName,
+  formatPropertyLocationDisplay,
+  formatPropertyPriceDisplay,
+} from "@/lib/propertySeo";
 
 function resolveProjectImage(p) {
   const fallback = pickPropertyFallback(p.id);
@@ -29,9 +35,7 @@ function resolveProjectImage(p) {
 }
 
 function formatProjectPrice(p) {
-  if (p.price_label) return p.price_label;
-  if (p.starting_price) return `₹${Number(p.starting_price).toLocaleString("en-IN")}`;
-  return "Price on Request";
+  return formatPropertyPriceDisplay(p);
 }
 
 function getVisibleCardsCount(width) {
@@ -286,12 +290,11 @@ export default function PropertyCarousel({ projects = [] }) {
           }}
         >
           {projects.map((p, idx) => {
-            const href = `/properties/${p.slug || p.id}`;
+            const href = `/properties/${buildPropertySlug(p) || p.slug || p.id}`;
             const { src, fallback } = resolveProjectImage(p);
             const price = formatProjectPrice(p);
-            const locText = p.location
-              ? `${p.location}${p.city ? `, ${p.city}` : ""}`
-              : p.city || "Kolkata";
+            const locText = formatPropertyLocationDisplay(p);
+            const displayName = formatPropertyTitleName(p.project_name);
             const configStatus = [p.bedrooms, p.availability].filter(Boolean).join(" · ");
 
             return (
@@ -308,7 +311,7 @@ export default function PropertyCarousel({ projects = [] }) {
                   >
                     <SafeImage
                       src={src}
-                      alt={`${p.project_name} - ${p.bedrooms || p.property_type || "Luxury Property"} in ${p.location || p.city || "Kolkata"}`}
+                      alt={`${displayName} - ${p.bedrooms || p.property_type || "Luxury Property"} in ${locText}`}
                       type="property"
                       seed={p.id}
                       fallbackSrc={fallback}
@@ -327,7 +330,7 @@ export default function PropertyCarousel({ projects = [] }) {
                       </span>
                       <Link to={href}>
                         <h3 className="font-serif-display max-[374px]:text-[18px] text-[20px] sm:text-[26px] leading-snug font-semibold text-[#201B15] group-hover:text-[#8A501C] transition-colors">
-                          {p.project_name}
+                          {displayName}
                         </h3>
                       </Link>
                       {configStatus && (

@@ -28,6 +28,12 @@ import { pickBlogFallback } from "@/lib/blogImages";
 import SafeImage from "@/components/SafeImage";
 import { generateQrSvgString, generateBrandedQrPng } from "@/lib/qrCode";
 import { renderShareCardToCanvas, downloadShareCard, generateShareCardDataUrl, shareCardFile } from "@/lib/shareCardGenerator";
+import {
+  formatPropertyTitleName,
+  formatPropertyLocationDisplay,
+  formatPropertyPriceDisplay,
+  formatPropertyAreaDisplay,
+} from "@/lib/propertySeo";
 
 // Brand Platform Icons (Official Vectors)
 function WhatsAppIcon({ className = "w-5 h-5" }) {
@@ -124,9 +130,16 @@ export default function ShareModal({
   }, [url]);
 
   // Derived Title & Details
-  const displayTitle = item?.project_name || item?.title || title || "Astittva Listing";
-  const displayLocation = item?.location || item?.locality || item?.city || location || "Kolkata, WB";
-  const displayPrice = item?.price_label || price || (item?.starting_price ? `₹${Number(item.starting_price).toLocaleString("en-IN")}` : "");
+  const rawDisplayTitle = item?.project_name || item?.title || title || "Astittva Listing";
+  const displayTitle = contentType === "property" ? formatPropertyTitleName(rawDisplayTitle) : rawDisplayTitle;
+  const displayLocation =
+    contentType === "property"
+      ? formatPropertyLocationDisplay(item || { location })
+      : item?.location || item?.locality || item?.city || location || "Kolkata, WB";
+  const displayPrice =
+    contentType === "property"
+      ? formatPropertyPriceDisplay(item || price)
+      : item?.price_label || price || (item?.starting_price ? `₹${Number(item.starting_price).toLocaleString("en-IN")}` : "");
   const displayCategory = item?.property_type || item?.category || category || propertyType || (contentType === "blog" ? "Market Insights" : "Residential");
 
   // Dynamic Property Highlights
@@ -136,7 +149,7 @@ export default function ShareModal({
     if (item?.bedrooms) list.push({ icon: Bed, label: `${item.bedrooms}` });
     if (item?.bathrooms) list.push({ icon: Droplets, label: `${item.bathrooms} Baths` });
     if (item?.area_sqft) {
-      const areaVal = typeof item.area_sqft === "number" ? `${item.area_sqft} sq.ft.` : `${item.area_sqft}`;
+      const areaVal = formatPropertyAreaDisplay(item.area_sqft);
       list.push({ icon: Maximize2, label: areaVal });
     }
     if (item?.possession_date) list.push({ icon: Calendar, label: `Possession: ${item.possession_date}` });

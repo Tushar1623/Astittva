@@ -13,6 +13,7 @@ import {
 
 import Seo from "@/components/Seo";
 import PropertyCard from "@/components/PropertyCard";
+import { buildPropertySlug, formatPropertyTitleName } from "@/lib/propertySeo";
 import { AGENT_PAGES } from "@/data/agentPages";
 import seedProperties from "@/data/seedProperties.json";
 import {
@@ -419,10 +420,10 @@ export default function AgentLandingPage({ pageKey }) {
               {featuredProperties.map((p) => (
                 <li key={p.slug || p.id}>
                   <Link
-                    to={`/properties/${p.slug || p.id}`}
+                    to={`/properties/${buildPropertySlug(p) || p.slug || p.id}`}
                     className="btn-outline text-xs py-2 px-4 inline-flex items-center gap-1.5"
                   >
-                    {p.project_name} <ArrowRight className="w-3.5 h-3.5" />
+                    {formatPropertyTitleName(p.project_name)} <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </li>
               ))}

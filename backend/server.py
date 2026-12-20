@@ -289,6 +289,252 @@ class UserOut(BaseModel):
     created_at: Optional[str] = None
 
 
+CANONICAL_MAIN_LOCALITIES = [
+    "New Town",
+    "Action Area I",
+    "Action Area II",
+    "Action Area III",
+    "Rajarhat",
+    "Salt Lake",
+    "Sector V",
+    "EM Bypass",
+    "New Alipore",
+    "South Kolkata",
+    "Joka",
+    "Lake Town",
+    "Kankurgachi",
+    "BT Road",
+    "Howrah",
+]
+
+
+def _clean_loc_str(val) -> str:
+    if val is None:
+        return ""
+    return re.sub(r"\s+", " ", str(val).replace("+", " ").strip())
+
+
+def _norm_loc_key(raw) -> str:
+    text = _clean_loc_str(raw)
+    try:
+        text = urllib.parse.unquote(text)
+    except Exception:
+        pass
+    text = _clean_loc_str(text)
+    text = re.sub(r"[-_]+", " ", text)
+    text = re.sub(r"[.,/]+", " ", text)
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def canonicalize_filter_location(raw: Optional[str]) -> str:
+    cleaned = _clean_loc_str(raw)
+    if not cleaned:
+        return ""
+    key = _norm_loc_key(cleaned)
+
+    if re.match(r"^(new\s*town|newtown)\s*(&|and)\s*rajarhat$", key):
+        return "New Town & Rajarhat"
+    if re.match(r"^(new\s*town|newtown)(\s+kolkata)?$", key):
+        return "New Town"
+    if re.match(r"^(new\s*town\s+|newtown\s+)?action\s*area\s*(i|1)$", key):
+        return "Action Area I"
+    if re.match(r"^(new\s*town\s+|newtown\s+)?action\s*area\s*(ii|iid|2)$", key):
+        return "Action Area II"
+    if re.match(r"^(new\s*town\s+|newtown\s+)?action\s*area\s*(iii|3)$", key):
+        return "Action Area III"
+    if re.match(r"^rajarhat(\s+kolkata)?$", key):
+        return "Rajarhat"
+    if re.match(r"^(near\s+)?rajarhat\s*chowmatha$", key):
+        return "Rajarhat Chowmatha"
+    if re.match(r"^jogardanga(\s+rajarhat\s*road)?$", key):
+        return "Jogardanga"
+    if re.match(r"^(salt\s*lake|saltlake)(\s+city)?(\s+kolkata)?$", key):
+        return "Salt Lake"
+    if re.match(r"^(salt\s*lake\s+|saltlake\s+)?sec(?:tor)?\s*(v|5)(\s+salt\s*lake|\s+saltlake)?$", key):
+        return "Sector V"
+    if re.match(r"^(off\s+)?em\s*bypass(\s+near\s+ruby)?$", key):
+        return "EM Bypass"
+    if re.match(r"^(near\s+)?ruby$", key):
+        return "Ruby"
+    if re.match(r"^new\s*alipore$", key):
+        return "New Alipore"
+    if re.match(r"^south\s*kolkata$", key):
+        return "South Kolkata"
+    if re.match(r"^rashbehari$", key):
+        return "Rashbehari"
+    if re.search(r"\bjoka\b", key):
+        return "Joka"
+    if re.match(r"^(diamond\s*harbour\s*road|dh\s*road)$", key):
+        return "Diamond Harbour Road"
+    if re.match(r"^(jessore\s*road\s+)?(lake\s*town|laketown)$", key):
+        return "Lake Town"
+    if re.match(r"^jessore\s*road$", key):
+        return "Jessore Road"
+    if re.match(r"^kankurgachi$", key):
+        return "Kankurgachi"
+    if re.match(r"^(bonhooghly.*)?bt\s*road$|^bonhooghly$", key):
+        return "BT Road"
+    if re.match(r"^howrah$", key):
+        return "Howrah"
+    if re.match(r"^alipore$", key):
+        return "Alipore"
+    if re.match(r"^ballygunge$", key):
+        return "Ballygunge"
+    if re.match(r"^park\s*street$", key):
+        return "Park Street"
+    if re.match(r"^kolkata$", key):
+        return "Kolkata"
+    return cleaned
+
+
+_LOCATION_EXPANSION_RULES = {
+    "Kolkata": {
+        "exact": [
+            "Kolkata", "New Town", "Newtown", "New Town & Rajarhat", "NewTown & Rajarhat",
+            "Rajarhat", "Salt Lake", "EM Bypass", "New Alipore", "South Kolkata", "Joka",
+            "Lake Town", "Kankurgachi", "BT Road", "Action Area I", "Action Area II",
+            "Action Area III", "Sector V",
+        ],
+        "regex": r"(kolkata|new\s*town|newtown|rajarhat|salt\s*lake|saltlake|sec(?:tor)?\s*v|em\s*bypass|ruby|alipore|joka|lake\s*town|laketown|kankurgachi|bt\s*road|action\s*area|rashbehari|diamond\s*harbour)",
+        "include_city": True,
+    },
+    "New Town": {
+        "exact": [
+            "New Town", "Newtown", "New Town & Rajarhat", "NewTown & Rajarhat",
+            "Action Area I", "Action Area II", "Action Area III",
+            "Action Area 1", "Action Area 2", "Action Area 3",
+        ],
+        "regex": r"\b(new\s*town|newtown)\b|action\s*area\s*(i{1,3}|iid|[123])\b",
+    },
+    "New Town & Rajarhat": {
+        "exact": [
+            "New Town", "Newtown", "New Town & Rajarhat", "NewTown & Rajarhat", "Rajarhat",
+            "Action Area I", "Action Area II", "Action Area III",
+            "Rajarhat Chowmatha", "Jogardanga",
+        ],
+        "regex": r"(new\s*town|newtown|rajarhat|action\s*area|chowmatha|jogardanga)",
+    },
+    "Action Area I": {
+        "exact": ["Action Area I", "Action Area 1", "Newtown, Action Area 1"],
+        "regex": r"action\s*area\s*(i|1)\b",
+    },
+    "Action Area II": {
+        "exact": ["Action Area II", "Action Area 2", "Action Area IID", "New Town Action Area - IID"],
+        "regex": r"action\s*area\s*(ii|iid|2)\b",
+    },
+    "Action Area III": {
+        "exact": ["Action Area III", "Action Area 3"],
+        "regex": r"action\s*area\s*(iii|3)\b",
+    },
+    "Rajarhat": {
+        "exact": [
+            "Rajarhat", "New Town & Rajarhat", "NewTown & Rajarhat",
+            "Rajarhat Chowmatha", "Near Rajarhat Chowmatha", "Jogardanga", "Jogardanga, Rajarhat Road",
+        ],
+        "regex": r"(rajarhat|chowmatha|jogardanga)",
+    },
+    "Rajarhat Chowmatha": {
+        "exact": ["Rajarhat Chowmatha", "Near Rajarhat Chowmatha"],
+        "regex": r"rajarhat\s*chowmatha",
+    },
+    "Jogardanga": {
+        "exact": ["Jogardanga", "Jogardanga, Rajarhat Road"],
+        "regex": r"jogardanga",
+    },
+    "Salt Lake": {
+        "exact": ["Salt Lake", "Saltlake", "Sector V", "Sec V", "Sec V, Saltlake"],
+        "regex": r"(salt\s*lake|saltlake|sec(?:tor)?\s*(v|5)\b)",
+    },
+    "Sector V": {
+        "exact": ["Sector V", "Sec V", "Sec V, Saltlake"],
+        "regex": r"sec(?:tor)?\s*(v|5)\b",
+    },
+    "EM Bypass": {
+        "exact": ["EM Bypass", "Ruby", "Off Em Bypass, Near Ruby"],
+        "regex": r"(em\s*bypass|\bruby\b)",
+    },
+    "Ruby": {
+        "exact": ["Ruby", "Off Em Bypass, Near Ruby"],
+        "regex": r"\bruby\b",
+    },
+    "New Alipore": {
+        "exact": ["New Alipore"],
+        "regex": r"\bnew\s*alipore\b",
+    },
+    "South Kolkata": {
+        "exact": [
+            "South Kolkata", "New Alipore", "Rashbehari", "Joka",
+            "Diamond Harbour Road", "Alipore", "Ballygunge",
+        ],
+        "regex": r"(south\s*kolkata|new\s*alipore|rashbehari|\bjoka\b|diamond\s*harbour\s*road|alipore|ballygunge)",
+    },
+    "Rashbehari": {
+        "exact": ["Rashbehari"],
+        "regex": r"rashbehari",
+    },
+    "Joka": {
+        "exact": ["Joka", " Diamond Harbour Road / Uttar Kazirhat, Joka"],
+        "regex": r"\bjoka\b",
+    },
+    "Diamond Harbour Road": {
+        "exact": ["Diamond Harbour Road", " Diamond Harbour Road / Uttar Kazirhat, Joka"],
+        "regex": r"diamond\s*harbour\s*road|dh\s*road",
+    },
+    "Lake Town": {
+        "exact": ["Lake Town", "Jessore Road, Laketown"],
+        "regex": r"lake\s*town|laketown|jessore\s*road",
+    },
+    "Jessore Road": {
+        "exact": ["Jessore Road", "Jessore Road, Laketown"],
+        "regex": r"jessore\s*road",
+    },
+    "Kankurgachi": {
+        "exact": ["Kankurgachi"],
+        "regex": r"kankurgachi",
+    },
+    "BT Road": {
+        "exact": ["BT Road", "Bonhooghly", "Bonhooghly (Near Baranagar Metro),BT Road"],
+        "regex": r"bt\s*road|bonhooghly",
+    },
+    "Howrah": {
+        "exact": ["Howrah"],
+        "regex": r"howrah",
+        "include_city": True,
+    },
+}
+
+
+def build_mongo_location_filter(raw_loc: Optional[str], include_address: bool = False) -> Optional[dict]:
+    canonical = canonicalize_filter_location(raw_loc)
+    if not canonical:
+        return None
+    rule = _LOCATION_EXPANSION_RULES.get(canonical)
+    if rule:
+        clauses = [
+            {"location": {"$in": rule["exact"]}},
+            {"locality": {"$in": rule["exact"]}},
+            {"location": {"$regex": rule["regex"], "$options": "i"}},
+            {"locality": {"$regex": rule["regex"], "$options": "i"}},
+        ]
+        if include_address:
+            clauses.append({"address": {"$regex": rule["regex"], "$options": "i"}})
+        if rule.get("include_city"):
+            clauses.append({"city": {"$in": rule["exact"]}})
+            clauses.append({"city": {"$regex": rule["regex"], "$options": "i"}})
+        return {"$or": clauses}
+
+    escaped = re.escape(canonical)
+    rx = {"$regex": escaped, "$options": "i"}
+    clauses = [
+        {"location": rx},
+        {"locality": rx},
+        {"city": rx},
+    ]
+    if include_address:
+        clauses.append({"address": rx})
+    return {"$or": clauses}
+
+
 class PropertyIn(BaseModel):
     project_name: str
     slug: Optional[str] = ""
@@ -568,11 +814,13 @@ async def sitemap_xml():
     try:
         cursor = db.properties.find(
             {"status": "published"},
-            {"_id": 1, "slug": 1, "updated_at": 1, "created_at": 1},
+            {"_id": 1, "slug": 1, "project_name": 1, "location": 1, "city": 1, "updated_at": 1, "created_at": 1},
         )
         async for p in cursor:
             pid = str(p["_id"])
-            prop_path = p.get("slug") or pid
+            prop_path = resolve_property_slug(p)
+            if not prop_path or re.fullmatch(r"[a-fA-F0-9]{24}", prop_path):
+                continue
             lastmod = (p.get("updated_at") or p.get("created_at") or today)
             if isinstance(lastmod, str) and "T" in lastmod:
                 lastmod = lastmod.split("T", 1)[0]
@@ -960,6 +1208,31 @@ def _check_brochure_rate_limit(client_ip: str, max_requests: int = 10, window_se
     _BROCHURE_RATE_BUCKETS[client_ip] = bucket
 
 
+def _kebab_slug(val: str) -> str:
+    txt = re.sub(r"['’]", "-", str(val or "").strip().lower())
+    txt = re.sub(r"&", " and ", txt)
+    txt = re.sub(r"[^a-z0-9]+", "-", txt).strip("-")
+    return re.sub(r"-{2,}", "-", txt)
+
+
+def resolve_property_slug(doc: dict) -> str:
+    existing = str(doc.get("slug") or "").strip()
+    if existing and not re.fullmatch(r"[a-fA-F0-9]{24}", existing) and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", existing.lower()):
+        return existing.lower()
+    proj = _kebab_slug(doc.get("project_name") or doc.get("title") or "property")
+    loc_raw = str(doc.get("location") or doc.get("locality") or doc.get("city") or "kolkata")
+    loc_raw = re.sub(r"\bNewtown\b", "New Town", loc_raw, flags=re.IGNORECASE)
+    loc_raw = re.sub(r"\bSaltlake\b", "Salt Lake", loc_raw, flags=re.IGNORECASE)
+    loc = _kebab_slug(loc_raw)
+    parts = [proj]
+    if loc and loc != proj and not proj.endswith(f"-{loc}"):
+        parts.append(loc)
+    base = re.sub(r"-{2,}", "-", "-".join(p for p in parts if p)).strip("-") or "property"
+    if base != "kolkata" and not base.endswith("-kolkata"):
+        base = f"{base}-kolkata"
+    return base
+
+
 def serialize_property(doc: dict, include_brochure_url: bool = False) -> dict:
     raw_featured = [doc.get("featured_image")] if doc.get("featured_image") else []
     raw_images = doc.get("images", []) if isinstance(doc.get("images"), list) else []
@@ -981,7 +1254,7 @@ def serialize_property(doc: dict, include_brochure_url: bool = False) -> dict:
         featured_candidate = ""
     return {
         "id": str(doc["_id"]),
-        "slug": doc.get("slug", ""),
+        "slug": resolve_property_slug(doc),
         "project_name": doc.get("project_name", ""),
         "builder": doc.get("builder", ""),
         "location": doc.get("location", ""),
@@ -1024,40 +1297,31 @@ async def list_properties(
 ):
     """Public endpoint - only returns published properties. All filters AND-combined."""
     query: dict = {"status": "published"}
+    and_clauses = []
     if city:
-        query["city"] = city
+        city_trimmed = city.strip()
+        city_norm = canonicalize_filter_location(city_trimmed)
+        if city_norm and city_norm not in {"Kolkata", "Howrah"}:
+            city_loc_filter = build_mongo_location_filter(city_trimmed)
+            if city_loc_filter and "$or" in city_loc_filter:
+                and_clauses.append({
+                    "$or": [
+                        {"city": {"$regex": f"^{re.escape(city_trimmed)}$", "$options": "i"}},
+                        *city_loc_filter["$or"],
+                    ]
+                })
+        elif city_norm:
+            city_filter = build_mongo_location_filter(city_norm)
+            if city_filter:
+                and_clauses.append(city_filter)
     if location:
-        # Hierarchical parent ↔ child expansion. Selecting a parent city/area should
-        # return all child sub-markets; selecting a child should also return the
-        # parent's properties (parents and children share natural overlap, e.g. a
-        # listing tagged simply "New Town" should appear for any Action Area buyer).
-        #
-        # Both Roman (I/II/III) and Arabic (1/2/3) Action Area spellings are mapped
-        # so the filter is resilient to how a property is tagged in the admin panel.
-        LOCATION_HIERARCHY = {
-            # City-level
-            "Kolkata": ["Kolkata", "New Town", "Rajarhat",
-                        "Action Area I", "Action Area II", "Action Area III",
-                        "Action Area 1", "Action Area 2", "Action Area 3"],
-            # New Town parent → all Action Areas
-            "New Town": ["New Town",
-                          "Action Area I", "Action Area II", "Action Area III",
-                          "Action Area 1", "Action Area 2", "Action Area 3"],
-            # Each Action Area → itself + parent New Town
-            "Action Area I":   ["Action Area I",   "Action Area 1", "New Town"],
-            "Action Area II":  ["Action Area II",  "Action Area 2", "New Town"],
-            "Action Area III": ["Action Area III", "Action Area 3", "New Town"],
-            "Action Area 1":   ["Action Area I",   "Action Area 1", "New Town"],
-            "Action Area 2":   ["Action Area II",  "Action Area 2", "New Town"],
-            "Action Area 3":   ["Action Area III", "Action Area 3", "New Town"],
-        }
-        location_values = LOCATION_HIERARCHY.get(location, [location])
-        # Match against the location field OR the city field — luxury micro-markets
-        # like "New Town" / "Action Area II" can live in either column historically.
-        query["$or"] = [
-            {"location": {"$in": location_values}},
-            {"city": {"$in": location_values}},
-        ]
+        loc_filter = build_mongo_location_filter(location)
+        if loc_filter:
+            and_clauses.append(loc_filter)
+    if len(and_clauses) == 1:
+        query.update(and_clauses[0])
+    elif len(and_clauses) > 1:
+        query["$and"] = and_clauses
     if property_type:
         # Case-insensitive exact match — guards against historic data variants
         # like "RESIDENTIAL" vs "Residential".
@@ -1123,10 +1387,17 @@ async def ensure_unique_property_slug(base: str, exclude_id: Optional[str] = Non
 
 @api_router.get("/properties/{prop_id}")
 async def get_property(prop_id: str):
+    doc = None
     if ObjectId.is_valid(prop_id):
         doc = await db.properties.find_one({"_id": ObjectId(prop_id)})
     else:
         doc = await db.properties.find_one({"slug": prop_id})
+        if not doc:
+            cursor = db.properties.find({"status": "published"})
+            async for candidate in cursor:
+                if resolve_property_slug(candidate) == prop_id:
+                    doc = candidate
+                    break
     if not doc or doc.get("status") != "published":
         raise HTTPException(status_code=404, detail="Property not found")
     return serialize_property(doc)
@@ -1317,16 +1588,25 @@ async def list_resale_properties(
     page: int = 1,
 ):
     query = {"status": {"$regex": "^published$", "$options": "i"}}
+    and_clauses = []
     if city:
-        query["city"] = {"$regex": re.escape(city.strip()), "$options": "i"}
+        city_trimmed = city.strip()
+        city_norm = canonicalize_filter_location(city_trimmed)
+        if city_norm and city_norm not in {"Kolkata", "Howrah"}:
+            city_loc_filter = build_mongo_location_filter(city_trimmed)
+            if city_loc_filter and "$or" in city_loc_filter:
+                and_clauses.append({
+                    "$or": [
+                        {"city": {"$regex": re.escape(city_trimmed), "$options": "i"}},
+                        *city_loc_filter["$or"],
+                    ]
+                })
+        else:
+            query["city"] = {"$regex": re.escape(city_trimmed), "$options": "i"}
     if location:
-        loc_esc = re.escape(location.strip())
-        query["$or"] = [
-            {"location": {"$regex": loc_esc, "$options": "i"}},
-            {"locality": {"$regex": loc_esc, "$options": "i"}},
-            {"city": {"$regex": loc_esc, "$options": "i"}},
-            {"address": {"$regex": loc_esc, "$options": "i"}},
-        ]
+        loc_filter = build_mongo_location_filter(location.strip(), include_address=True)
+        if loc_filter:
+            and_clauses.append(loc_filter)
     if propertyType:
         query["propertyType"] = {"$regex": f"^{re.escape(propertyType.strip())}$", "$options": "i"}
     if furnishingStatus:
@@ -1334,9 +1614,13 @@ async def list_resale_properties(
     if bedrooms:
         try:
             nb = int(bedrooms.strip())
-            query["$or"] = [{"bedrooms": nb}, {"bedrooms": str(nb)}, {"bedrooms": {"$regex": str(nb)}}]
+            and_clauses.append({"$or": [{"bedrooms": nb}, {"bedrooms": str(nb)}, {"bedrooms": {"$regex": str(nb)}}]})
         except ValueError:
             query["bedrooms"] = {"$regex": re.escape(bedrooms.strip()), "$options": "i"}
+    if len(and_clauses) == 1:
+        query.update(and_clauses[0])
+    elif len(and_clauses) > 1:
+        query["$and"] = and_clauses
     if featured is not None:
         query["featured"] = featured
     if minPrice is not None or maxPrice is not None:

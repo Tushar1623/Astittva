@@ -9,6 +9,7 @@ import { drawQrToCanvas } from "./qrCode";
 import { isGoogleDriveImage, driveProxyUrl, driveImageUrl } from "@/lib/api";
 import { pickPropertyFallback } from "@/components/PropertyCard";
 import { pickBlogFallback } from "@/lib/blogImages";
+import { formatPropertyAreaDisplay, formatPropertyPriceDisplay } from "@/lib/propertySeo";
 
 function setLetterSpacing(ctx, val) {
   try {
@@ -390,7 +391,7 @@ export async function renderShareCardToCanvas(options) {
   if (contentType === "property") {
     if (item.bedrooms) highlights.push(`${item.bedrooms}`);
     if (item.bathrooms) highlights.push(`${item.bathrooms} Baths`);
-    if (item.area_sqft) highlights.push(typeof item.area_sqft === "number" ? `${item.area_sqft} sq.ft.` : `${item.area_sqft}`);
+    if (item.area_sqft) highlights.push(formatPropertyAreaDisplay(item.area_sqft));
     if (item.possession_date) highlights.push(`Possession: ${item.possession_date}`);
   } else {
     if (item.publish_date || item.created_at) {
@@ -429,9 +430,13 @@ export async function renderShareCardToCanvas(options) {
 
   // Price Banner (for properties) or Excerpt (for blogs)
   if (contentType === "property") {
+    const formattedPrice = formatPropertyPriceDisplay(item);
     const priceText =
-      item.price_label ||
-      (item.starting_price ? `Starting ₹${Number(item.starting_price).toLocaleString("en-IN")}` : "Price on Request");
+      formattedPrice === "Price on Request"
+        ? "Price on Request"
+        : /^₹/.test(formattedPrice)
+        ? `Starting ${formattedPrice}`
+        : formattedPrice;
 
     ctx.save();
     const bannerH = 74;

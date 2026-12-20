@@ -26,6 +26,7 @@ export default function Seo({
   image = DEFAULT_OG_IMAGE,
   type = "website",
   noIndex = false,
+  robots,
   jsonLd,
   schema,
   publishedTime,
@@ -105,9 +106,10 @@ export default function Seo({
       <meta
         name="robots"
         content={
-          noIndex
+          robots ||
+          (noIndex
             ? "noindex, nofollow"
-            : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+            : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1")
         }
       />
 

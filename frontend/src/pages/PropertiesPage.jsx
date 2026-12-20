@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, MapPin, Filter, X, SlidersHorizontal, Search } from "lucide-react";
 import api, { isGoogleDriveImage, driveImageUrl, driveDirectFallbackUrl, fileUrl } from "@/lib/api";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema } from "@/lib/seoConfig";
+import {
+  canonicalizeFilterLocation,
+  getCleanFilterLocationOptions,
+  matchesLocationFilter,
+} from "@/lib/locations";
 import SafeImage from "@/components/SafeImage";
 import PropertyCard from "@/components/PropertyCard";
 import seedProperties from "@/data/seedProperties.json";
-
-// ---------- Filter option catalogues (per Astittva brand brief) ----------
-const LOCATIONS = [
-  "New Town", "Rajarhat", "Salt Lake", "Alipore", "EM Bypass",
-  "Ballygunge", "Park Street", "Action Area I", "Action Area II", "Action Area III",
-];
 
 const TYPES = [
   "Residential", "Commercial", "Retail", "Office Space",
@@ -91,9 +90,15 @@ export default function PropertiesPage() {
   const [loading, setLoading] = useState(() => properties.length === 0);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const routerLocation = useLocation();
+  const hasQueryParams = Boolean(
+    routerLocation.search && routerLocation.search.replace(/^\?/, "").trim().length > 0
+  );
+
   // Current filter values from URL — single source of truth, shareable links work
   const search = params.get("q") || "";
-  const location = params.get("location") || "";
+  const rawLocation = params.get("location") || params.get("city") || "";
+  const location = canonicalizeFilterLocation(rawLocation);
   const property_type = params.get("type") || "";
   const budget = params.get("budget") || "";
   const builder = params.get("builder") || "";
@@ -144,13 +149,25 @@ export default function PropertiesPage() {
         }
       })
       .catch(() => {
-        if (hasFilter) setProperties([]);
+        if (hasFilter) {
+          setProperties(
+            (seedProperties || []).filter((p) => {
+              if (location && !matchesLocationFilter(p, location)) return false;
+              if (property_type && String(p.property_type || "").toLowerCase() !== property_type.toLowerCase()) return false;
+              if (category && String(p.property_category || "").toLowerCase() !== category.toLowerCase()) return false;
+              if (builder && !String(p.builder || "").toLowerCase().includes(builder.toLowerCase())) return false;
+              if (availability && String(p.availability || "").toLowerCase() !== availability.toLowerCase()) return false;
+              return true;
+            })
+          );
+        }
       })
       .finally(() => setLoading(false));
   }, [location, property_type, budget, builder, availability, category]);
 
   const setParam = (k, v) => {
     const next = new URLSearchParams(params);
+    if (k === "location") next.delete("city");
     if (v) next.set(k, v); else next.delete(k);
     setParams(next, { replace: true });
   };
@@ -158,8 +175,9 @@ export default function PropertiesPage() {
 
   const filteredProperties = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return properties;
     return properties.filter((p) => {
+      if (location && !matchesLocationFilter(p, location)) return false;
+      if (!q) return true;
       const haystack = [
         p.project_name,
         p.builder,
@@ -176,7 +194,9 @@ export default function PropertiesPage() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [properties, search]);
+  }, [properties, location, search]);
+
+  const locationOptions = useMemo(() => getCleanFilterLocationOptions(properties), [properties]);
 
   const searchInput = (
     <div className="relative">
@@ -205,7 +225,7 @@ export default function PropertiesPage() {
 
   const filterRow = (
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-      <FilterSelect testId="filter-location" label="Location" value={location} onChange={(v) => setParam("location", v)} options={LOCATIONS} allLabel="All Locations" />
+      <FilterSelect testId="filter-location" label="Location" value={location} onChange={(v) => setParam("location", v)} options={locationOptions} allLabel="All Locations" />
       <FilterSelect testId="filter-type" label="Property Type" value={property_type} onChange={(v) => setParam("type", v)} options={TYPES} allLabel="All Types" />
       <FilterSelect testId="filter-budget" label="Budget" value={budget} onChange={(v) => setParam("budget", v)} options={BUDGETS} allLabel="Any Budget" />
       <FilterSelect testId="filter-builder" label="Builder" value={builder} onChange={(v) => setParam("builder", v)} options={BUILDERS} allLabel="All Builders" />
@@ -236,6 +256,7 @@ export default function PropertiesPage() {
         title={pageTitle}
         description={pageDescription}
         path="/properties"
+        robots={hasQueryParams ? "noindex, follow" : undefined}
         schema={buildBreadcrumbSchema(breadcrumbs)}
       />
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">

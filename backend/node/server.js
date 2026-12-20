@@ -23,6 +23,17 @@ const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
 const { connectToDatabase, getDb } = require("./db");
+const {
+  canonicalizeFilterLocation,
+  buildMongoLocationFilter,
+} = require("./lib/locationNormalizer");
+const {
+  isObjectIdHex,
+  buildPropertySlug,
+  assignDeterministicPropertySlugs,
+  formatPropertySeoTitle,
+  formatPropertySeoDescription,
+} = require("./lib/propertySeo");
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -337,6 +348,7 @@ function normalizeBrochureFields(doc) {
 
 function serializeProperty(doc, options = {}) {
   const includeBrochureUrl = Boolean(options.includeBrochureUrl);
+  const resolvedSlug = options.resolvedSlug || buildPropertySlug({ ...doc, id: doc._id ? String(doc._id) : doc.id });
   const rawImgs = [
     ...(doc.featured_image ? [doc.featured_image] : []),
     ...(Array.isArray(doc.images) ? doc.images : []),
@@ -362,7 +374,7 @@ function serializeProperty(doc, options = {}) {
 
   return {
     id: String(doc._id),
-    slug: doc.slug || "",
+    slug: resolvedSlug || doc.slug || "",
     project_name: doc.project_name || "",
     builder: doc.builder || "",
     location: doc.location || "",
@@ -803,6 +815,27 @@ const STATIC_SITEMAP_ENTRIES = [
   { path: "/calculators/brokerage", changefreq: "weekly", priority: "0.8" },
 ];
 
+async function getResolvedPropertySlugMap(db) {
+  const cacheKey = "prop:resolved-slug-map";
+  const cached = cacheGet(cacheKey);
+  if (cached) return cached;
+  const allDocs = await db
+    .collection("properties")
+    .find({}, { projection: { _id: 1, id: 1, slug: 1, project_name: 1, location: 1, city: 1 } })
+    .toArray();
+  const assigned = assignDeterministicPropertySlugs(allDocs);
+  const byId = new Map();
+  const bySlug = new Map();
+  for (const p of assigned) {
+    const pid = String(p._id);
+    byId.set(pid, p.slug);
+    if (p.slug) bySlug.set(p.slug, pid);
+  }
+  const mapObj = { byId, bySlug };
+  cacheSet(cacheKey, mapObj, 300);
+  return mapObj;
+}
+
 async function generateSitemapXml() {
   const cached = cacheGet("seo:sitemap:xml");
   if (cached) return cached;
@@ -824,14 +857,16 @@ async function generateSitemapXml() {
   if (db) {
     try {
       // 1. Published Primary Properties
+      const slugMap = await getResolvedPropertySlugMap(db);
       const props = await db
         .collection("properties")
-        .find({ status: "published" }, { projection: { _id: 1, slug: 1, updated_at: 1, created_at: 1 } })
+        .find({ status: "published" }, { projection: { _id: 1, slug: 1, project_name: 1, location: 1, city: 1, updated_at: 1, created_at: 1 } })
         .toArray();
 
       for (const p of props) {
         const pid = String(p._id);
-        const propSlugOrId = p.slug || pid;
+        const propSlug = slugMap.byId.get(pid) || buildPropertySlug({ ...p, id: pid });
+        if (!propSlug || isObjectIdHex(propSlug)) continue;
         let lastmod = p.updated_at || p.created_at || today;
         if (typeof lastmod === "string" && lastmod.includes("T")) {
           lastmod = lastmod.split("T")[0];
@@ -841,7 +876,7 @@ async function generateSitemapXml() {
           lastmod = today;
         }
         urls.push(`  <url>
-    <loc>${SITE_DOMAIN}/properties/${propSlugOrId}</loc>
+    <loc>${SITE_DOMAIN}/properties/${propSlug}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
@@ -1321,33 +1356,43 @@ app.get("/api/properties", async (req, res) => {
 
     const db = getDb();
     const query = { status: "published" };
+    const andClauses = [];
 
     if (req.query.city) {
-      query.city = req.query.city;
+      const cityTrimmed = String(req.query.city).trim();
+      const cityNorm = canonicalizeFilterLocation(cityTrimmed);
+      if (cityNorm && !["Kolkata", "Howrah"].includes(cityNorm)) {
+        const cityLocFilter = buildMongoLocationFilter(cityTrimmed);
+        if (cityLocFilter && cityLocFilter.$or) {
+          andClauses.push({
+            $or: [
+              {
+                city: {
+                  $regex: new RegExp(
+                    `^${cityTrimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+                    "i"
+                  ),
+                },
+              },
+              ...cityLocFilter.$or,
+            ],
+          });
+        }
+      } else if (cityNorm) {
+        const cityFilter = buildMongoLocationFilter(cityNorm);
+        if (cityFilter) andClauses.push(cityFilter);
+      }
     }
 
     if (req.query.location) {
-      const LOCATION_HIERARCHY = {
-        Kolkata: [
-          "Kolkata", "New Town", "Rajarhat",
-          "Action Area I", "Action Area II", "Action Area III",
-          "Action Area 1", "Action Area 2", "Action Area 3",
-        ],
-        "New Town": [
-          "New Town",
-          "Action Area I", "Action Area II", "Action Area III",
-          "Action Area 1", "Action Area 2", "Action Area 3",
-        ],
-        "Action Area I": ["Action Area I", "Action Area 1", "New Town"],
-        "Action Area II": ["Action Area II", "Action Area 2", "New Town"],
-        "Action Area III": ["Action Area III", "Action Area 3", "New Town"],
-        "Action Area 1": ["Action Area I", "Action Area 1", "New Town"],
-        "Action Area 2": ["Action Area II", "Action Area 2", "New Town"],
-        "Action Area 3": ["Action Area III", "Action Area 3", "New Town"],
-      };
-      const loc = req.query.location;
-      const values = LOCATION_HIERARCHY[loc] || [loc];
-      query.$or = [{ location: { $in: values } }, { city: { $in: values } }];
+      const locFilter = buildMongoLocationFilter(req.query.location);
+      if (locFilter) andClauses.push(locFilter);
+    }
+
+    if (andClauses.length === 1) {
+      Object.assign(query, andClauses[0]);
+    } else if (andClauses.length > 1) {
+      query.$and = andClauses;
     }
 
     if (req.query.property_type) {
@@ -1404,7 +1449,10 @@ app.get("/api/properties", async (req, res) => {
       });
     }
 
-    const result = docs.map(serializeProperty);
+    const slugMap = await getResolvedPropertySlugMap(db);
+    const result = docs.map((d) =>
+      serializeProperty(d, { resolvedSlug: slugMap.byId.get(String(d._id)) })
+    );
     cacheSet(cacheKey, result, 300); // 5 min TTL
     res.set({
       "X-Cache": "MISS",
@@ -1431,20 +1479,27 @@ app.get("/api/properties/:id", async (req, res) => {
 
     const db = getDb();
     const param = String(req.params.id || "").trim();
-    let query = null;
-    if (/^[a-f0-9]{24}$/i.test(param)) {
+    const slugMap = await getResolvedPropertySlugMap(db);
+    let doc = null;
+    if (isObjectIdHex(param)) {
       try {
-        query = { _id: new ObjectId(param) };
+        doc = await db.collection("properties").findOne({ _id: new ObjectId(param) });
       } catch {}
+    } else {
+      doc = await db.collection("properties").findOne({ $or: [{ slug: param }, { id: param }] });
+      if (!doc) {
+        const mappedId = slugMap.bySlug.get(param.toLowerCase()) || slugMap.bySlug.get(param);
+        if (mappedId && isObjectIdHex(mappedId)) {
+          try {
+            doc = await db.collection("properties").findOne({ _id: new ObjectId(mappedId) });
+          } catch {}
+        }
+      }
     }
-    if (!query) {
-      query = { $or: [{ slug: param }, { id: param }] };
-    }
-    const doc = await db.collection("properties").findOne(query);
     if (!doc || doc.status !== "published") {
       return res.status(404).json({ detail: "Property not found" });
     }
-    const result = serializeProperty(doc);
+    const result = serializeProperty(doc, { resolvedSlug: slugMap.byId.get(String(doc._id)) });
     cacheSet(cacheKey, result, 600); // 10 min TTL
     res.set({
       "X-Cache": "MISS",
@@ -1474,22 +1529,37 @@ app.get("/api/resale", async (req, res) => {
     const db = getDb();
     // Requirement 5: Only Published resale properties appear on public page
     const query = { status: { $regex: /^published$/i } };
+    const andClauses = [];
 
     if (req.query.city && req.query.city.trim() !== "") {
-      query.city = {
-        $regex: new RegExp(req.query.city.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"),
-      };
+      const cityTrimmed = req.query.city.trim();
+      const cityNorm = canonicalizeFilterLocation(cityTrimmed);
+      if (cityNorm && !["Kolkata", "Howrah"].includes(cityNorm)) {
+        const cityLocFilter = buildMongoLocationFilter(cityTrimmed);
+        if (cityLocFilter && cityLocFilter.$or) {
+          andClauses.push({
+            $or: [
+              {
+                city: {
+                  $regex: new RegExp(cityTrimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"),
+                },
+              },
+              ...cityLocFilter.$or,
+            ],
+          });
+        }
+      } else {
+        query.city = {
+          $regex: new RegExp(cityTrimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"),
+        };
+      }
     }
 
     if (req.query.location && req.query.location.trim() !== "") {
-      const loc = req.query.location.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const locRegex = { $regex: loc, $options: "i" };
-      query.$or = [
-        { location: locRegex },
-        { locality: locRegex },
-        { city: locRegex },
-        { address: locRegex },
-      ];
+      const locFilter = buildMongoLocationFilter(req.query.location, { includeAddress: true });
+      if (locFilter && locFilter.$or) {
+        andClauses.push(locFilter);
+      }
     }
 
     if (req.query.propertyType && req.query.propertyType.trim() !== "") {
@@ -1510,12 +1580,20 @@ app.get("/api/resale", async (req, res) => {
       const bhk = req.query.bedrooms.trim();
       const numBhk = parseInt(bhk, 10);
       if (!isNaN(numBhk)) {
-        query.$or = [
-          { bedrooms: numBhk },
-          { bedrooms: String(numBhk) },
-          { bedrooms: { $regex: `${numBhk}`, $options: "i" } },
-        ];
+        andClauses.push({
+          $or: [
+            { bedrooms: numBhk },
+            { bedrooms: String(numBhk) },
+            { bedrooms: { $regex: `${numBhk}`, $options: "i" } },
+          ],
+        });
       }
+    }
+
+    if (andClauses.length === 1) {
+      Object.assign(query, andClauses[0]);
+    } else if (andClauses.length > 1) {
+      query.$and = andClauses;
     }
 
     if (req.query.featured === "true" || req.query.featured === true) {
@@ -4251,28 +4329,6 @@ app.get("/blogs/https-astittva-in-properties-6a2bae6d21559a810744d29a", (req, re
   return res.redirect(301, "/blogs/luxury-flats-rajarhat-new-town");
 });
 
-// 301 Permanent Redirect for legacy 24-hex property ID URLs -> SEO slug URL
-app.get("/properties/:idOrSlug", async (req, res, next) => {
-  const param = (req.params.idOrSlug || "").trim();
-  if (/^[a-f0-9]{24}$/i.test(param)) {
-    try {
-      const db = getDb();
-      if (db) {
-        const prop = await db
-          .collection("properties")
-          .findOne({ _id: new ObjectId(param) }, { projection: { slug: 1 } });
-        if (prop && prop.slug) {
-          return res.redirect(301, `/properties/${prop.slug}`);
-        }
-      }
-    } catch {}
-  }
-  return next();
-});
-
-// ---------------------------------------------------------------------------
-// Static Frontend Serving (React SPA)
-// ---------------------------------------------------------------------------
 const buildPaths = [
   path.join(__dirname, "..", "..", "frontend", "build"),
   path.join(__dirname, "frontend", "build"),
@@ -4287,6 +4343,42 @@ for (const p of buildPaths) {
     break;
   }
 }
+
+// 301 Permanent Redirect for legacy 24-hex property ID URLs -> SEO slug URL (real 404 if unknown)
+app.get("/properties/:idOrSlug", async (req, res, next) => {
+  const param = (req.params.idOrSlug || "").trim();
+  if (isObjectIdHex(param)) {
+    try {
+      const db = getDb();
+      if (db) {
+        const slugMap = await getResolvedPropertySlugMap(db);
+        const mappedSlug = slugMap.byId.get(param);
+        if (mappedSlug && !isObjectIdHex(mappedSlug)) {
+          return res.redirect(301, `/properties/${mappedSlug}`);
+        }
+        const prop = await db
+          .collection("properties")
+          .findOne({ _id: new ObjectId(param) }, { projection: { slug: 1, project_name: 1, location: 1, city: 1 } });
+        if (prop) {
+          const fallbackSlug = buildPropertySlug({ ...prop, id: String(prop._id) });
+          if (fallbackSlug && !isObjectIdHex(fallbackSlug)) {
+            return res.redirect(301, `/properties/${fallbackSlug}`);
+          }
+        }
+        // Deleted or non-existent 24-char ObjectID -> real HTTP 404 (not soft-404 SPA shell)
+        res.status(404);
+        if (activeBuildPath) {
+          const notFoundPath = path.join(activeBuildPath, "404.html");
+          if (fs.existsSync(notFoundPath)) {
+            return res.sendFile(notFoundPath);
+          }
+        }
+        return res.send("<!doctype html><html><head><title>404 Not Found</title></head><body><h1>404 - Property Not Found</h1></body></html>");
+      }
+    } catch {}
+  }
+  return next();
+});
 
 // Reject legacy ?token= query parameter on auth bridge routes
 app.get(["/admin/bridge", "/admin_auth_bridge.html"], (req, res, next) => {
@@ -4322,23 +4414,31 @@ if (activeBuildPath) {
       const propMatch = reqPath.match(/^\/properties\/([a-zA-Z0-9_-]+)\/?$/i);
       if (propMatch) {
         const id = propMatch[1];
+        const slugMap = await getResolvedPropertySlugMap(db);
         let prop = null;
-        if (/^[a-f0-9]{24}$/i.test(id)) {
+        if (isObjectIdHex(id)) {
           try {
             prop = await db.collection("properties").findOne({ _id: new ObjectId(id) });
           } catch {}
         }
         if (!prop) {
           prop = await db.collection("properties").findOne({ $or: [{ slug: id }, { id }] });
+          if (!prop) {
+            const mappedId = slugMap.bySlug.get(id.toLowerCase()) || slugMap.bySlug.get(id);
+            if (mappedId && isObjectIdHex(mappedId)) {
+              try {
+                prop = await db.collection("properties").findOne({ _id: new ObjectId(mappedId) });
+              } catch {}
+            }
+          }
         }
         if (prop) {
-          const loc = prop.location || prop.city || "Kolkata";
-          const title = `${prop.project_name} in ${loc} | Astittva`;
-          const priceTxt = prop.price_label || (prop.starting_price ? `₹${Number(prop.starting_price).toLocaleString("en-IN")}` : "");
-          const description = `Explore ${prop.project_name}${prop.location ? ` in ${prop.location}` : ""}, Kolkata by ${prop.builder || "Astittva Marketing"}. ${priceTxt ? `Starting ${priceTxt}. ` : ""}Verified details, floor plans, and site visits.`;
-          
+          const resolvedSlug = slugMap.byId.get(String(prop._id)) || buildPropertySlug({ ...prop, id: String(prop._id) });
+          const title = formatPropertySeoTitle(prop);
+          const description = formatPropertySeoDescription(prop);
+
           let img = "https://astittva.in/og-image.png";
-          const rawImg = Array.isArray(prop.images) && prop.images[0] ? prop.images[0] : "";
+          const rawImg = prop.featured_image || (Array.isArray(prop.images) && prop.images[0] ? prop.images[0] : "");
           if (rawImg) {
             const driveMatch = String(rawImg).match(/\/d\/([a-zA-Z0-9_-]{20,})/) || String(rawImg).match(/\/file\/d\/([a-zA-Z0-9_-]{20,})/);
             if (driveMatch) {
@@ -4354,7 +4454,7 @@ if (activeBuildPath) {
             title,
             description,
             image: img,
-            url: `https://astittva.in/properties/${prop.slug || id}`,
+            url: `https://astittva.in/properties/${resolvedSlug}`,
             type: "website",
           };
         }
@@ -4468,6 +4568,11 @@ if (activeBuildPath) {
     const isValidRoute = isRoot || VALID_APP_ROUTE_REGEX.test(req.path);
 
     if (isValidRoute) {
+      const hasQuery = Object.keys(req.query || {}).length > 0;
+      if (hasQuery && /^\/(properties|resale)\/?$/i.test(req.path)) {
+        res.setHeader("X-Robots-Tag", "noindex, follow");
+      }
+
       const userAgent = req.headers["user-agent"] || "";
       const isSocialCrawler = SOCIAL_BOT_REGEX.test(userAgent);
 

@@ -78,7 +78,13 @@ function runSeoCheck() {
     sitemapUrls.add(loc);
     try {
       const u = new URL(loc);
+      if (loc.includes("?") || u.search) {
+        errors.push(`Sitemap URL must not contain query parameters (?): ${loc}`);
+      }
       const pathname = u.pathname || "/";
+      if (/^\/properties\/[a-f0-9]{24}\/?$/i.test(pathname)) {
+        errors.push(`Sitemap URL still uses a 24-char ObjectID instead of clean slug: ${loc}`);
+      }
       if (pathname.toLowerCase().includes("http")) {
         errors.push(`Sitemap URL contains "http" in path: ${loc}`);
       }
@@ -87,6 +93,33 @@ function runSeoCheck() {
       }
     } catch {
       errors.push(`Invalid URL in sitemap.xml: ${loc}`);
+    }
+  }
+
+  // 1c. Validate built .htaccess preserves DirectorySlash Off, 301 trailing-slash redirect, property ID 301s, and filter X-Robots-Tag rules
+  const buildHtaccessPath = path.join(BUILD_DIR, ".htaccess");
+  if (!fs.existsSync(buildHtaccessPath)) {
+    errors.push(`Missing .htaccess in build directory: ${buildHtaccessPath}`);
+  } else {
+    const htaccess = fs.readFileSync(buildHtaccessPath, "utf8");
+    if (!/DirectorySlash\s+Off/i.test(htaccess)) {
+      errors.push("build/.htaccess is missing DirectorySlash Off");
+    }
+    if (!/RewriteRule\s+\^\(\.\+\?\)\/\+\$\s+https:\/\/astittva\.in\/\$1\s+\[R=301,L\]/i.test(htaccess)) {
+      errors.push("build/.htaccess is missing trailing-slash 301 redirect rule");
+    }
+    if (!/E=NOINDEX_FILTER:1/i.test(htaccess) || !/env=NOINDEX_FILTER/i.test(htaccess) || !/env=REDIRECT_NOINDEX_FILTER/i.test(htaccess)) {
+      errors.push("build/.htaccess is missing filtered URL NOINDEX_FILTER X-Robots-Tag rules");
+    }
+    if (
+      !/# BEGIN AUTO-GENERATED PROPERTY ID REDIRECTS/.test(htaccess) ||
+      !/# END AUTO-GENERATED PROPERTY ID REDIRECTS/.test(htaccess) ||
+      !/RewriteRule\s+\^properties\/[a-f0-9]{24}\/\?\$\s+https:\/\/astittva\.in\/properties\/[a-z0-9-]+\s+\[R=301,L\]/i.test(htaccess)
+    ) {
+      errors.push("build/.htaccess is missing auto-generated property ObjectID 301 redirect block");
+    }
+    if (!/RewriteRule\s+\^properties\/\[a-f0-9\]\{24\}\/\?\$\s+404\.html\s+\[R=404,L,NC\]/i.test(htaccess)) {
+      errors.push("build/.htaccess is missing HTTP 404 rule for unknown 24-char property ObjectIDs");
     }
   }
 
@@ -145,6 +178,12 @@ function runSeoCheck() {
         if (/\|\s*Astittva Marketing$/i.test(titleText)) {
           errors.push(`${rel}: <title> still uses unshortened "| Astittva Marketing" suffix: "${titleText}"`);
         }
+        if (rel.startsWith("properties/") && /\.\.\./.test(titleText)) {
+          errors.push(`${rel}: Property <title> must not contain ellipsis ("..."): "${titleText}"`);
+        }
+        if (rel.startsWith("properties/") && (/\bundefined\b/i.test(titleText) || /₹₹|₹On\s*Request/i.test(titleText))) {
+          errors.push(`${rel}: Property <title> contains malformed placeholder: "${titleText}"`);
+        }
       }
     }
 
@@ -159,6 +198,8 @@ function runSeoCheck() {
         errors.push(`${rel}: Empty <meta name="description"> content`);
       } else if (content.length > 155) {
         errors.push(`${rel}: Meta description exceeds 155 chars (${content.length}): "${content}"`);
+      } else if (rel.startsWith("properties/") && (/\bundefined\b/i.test(content) || /₹₹|₹On\s*Request/i.test(content))) {
+        errors.push(`${rel}: Property description contains malformed placeholder: "${content}"`);
       }
     }
 
@@ -242,6 +283,14 @@ function runSeoCheck() {
     const articleMatch = html.match(/<article\b([^>]*)>/i);
     if (articleMatch && /\bdata-nosnippet\b/i.test(articleMatch[1])) {
       errors.push(`${rel}: <article> must not carry data-nosnippet`);
+    }
+
+    // 3h. Built HTML must not exhibit live display glitches ("sqftsqft" or "New Town, New Town")
+    if (/sqftsqft/i.test(html)) {
+      errors.push(`${rel}: Built HTML contains duplicate unit glitch "sqftsqft"`);
+    }
+    if (/New\s*Town,\s*New\s*Town/i.test(html)) {
+      errors.push(`${rel}: Built HTML contains repeated locality glitch "New Town, New Town"`);
     }
   }
 

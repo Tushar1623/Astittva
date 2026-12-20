@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   Building2,
   ShieldCheck,
@@ -15,23 +15,15 @@ import {
 } from "lucide-react";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema } from "@/lib/seoConfig";
+import {
+  canonicalizeFilterLocation,
+  getCleanFilterLocationOptions,
+  formatPropertyLocation,
+} from "@/lib/locations";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import SafeImage from "@/components/SafeImage";
 import { toast } from "sonner";
 import { PHONE_DISPLAY, EMAIL } from "@/lib/site";
-
-const LOCATIONS = [
-  "New Town",
-  "Rajarhat",
-  "Salt Lake",
-  "Action Area I",
-  "Action Area II",
-  "Action Area III",
-  "EM Bypass",
-  "Alipore",
-  "Ballygunge",
-  "Park Street",
-];
 
 const PROPERTY_TYPES = [
   "Apartment",
@@ -88,7 +80,7 @@ function formatPriceINR(val) {
 
 function ResaleListingCard({ property: p, isFeatured = false }) {
   const img = p.featuredImage || (Array.isArray(p.images) && p.images[0]) || "";
-  const locationLabel = [p.locality, p.city].filter(Boolean).join(", ") || "Kolkata";
+  const locationLabel = formatPropertyLocation(p);
 
   return (
     <Link
@@ -98,7 +90,7 @@ function ResaleListingCard({ property: p, isFeatured = false }) {
       <div className="relative aspect-[16/10] bg-[#FDF2E7] overflow-hidden">
         <SafeImage
           src={img}
-          alt={`${p.title} - ${p.bedrooms ? p.bedrooms + " BHK " : ""}${p.propertyType || "Resale Property"} in ${p.locality || p.location || "Kolkata"}`}
+          alt={`${p.title} - ${p.bedrooms ? p.bedrooms + " BHK " : ""}${p.propertyType || "Resale Property"} in ${locationLabel}`}
           type="resale"
           seed={p.id}
           width={600}
@@ -173,14 +165,58 @@ function ResaleListingCard({ property: p, isFeatured = false }) {
 }
 
 export default function ResalePage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const routerLocation = useLocation();
+  const hasQueryParams = Boolean(
+    routerLocation.search && routerLocation.search.replace(/^\?/, "").trim().length > 0
+  );
 
-  const [location, setLocation] = useState(searchParams.get("location") || "");
-  const [propertyType, setPropertyType] = useState(searchParams.get("propertyType") || "");
-  const [bedroom, setBedroom] = useState(searchParams.get("bedrooms") || "");
-  const [budgetIdx, setBudgetIdx] = useState(searchParams.get("budget") || "all");
-  const [furnishing, setFurnishing] = useState(searchParams.get("furnishing") || "Any Furnishing");
+  const [location, setLocationState] = useState(
+    canonicalizeFilterLocation(searchParams.get("location") || searchParams.get("city") || "")
+  );
+  const [propertyType, setPropertyTypeState] = useState(
+    searchParams.get("propertyType") || searchParams.get("type") || ""
+  );
+  const [bedroom, setBedroomState] = useState(
+    searchParams.get("bedrooms") || searchParams.get("bhk") || ""
+  );
+  const [budgetIdx, setBudgetIdxState] = useState(
+    searchParams.get("budget") || searchParams.get("price") || "all"
+  );
+  const [furnishing, setFurnishing] = useState(
+    searchParams.get("furnishing") || "Any Furnishing"
+  );
   const [sort, setSort] = useState("newest");
+
+  useEffect(() => {
+    setLocationState(
+      canonicalizeFilterLocation(searchParams.get("location") || searchParams.get("city") || "")
+    );
+    setPropertyTypeState(searchParams.get("propertyType") || searchParams.get("type") || "");
+    setBedroomState(searchParams.get("bedrooms") || searchParams.get("bhk") || "");
+    setBudgetIdxState(searchParams.get("budget") || searchParams.get("price") || "all");
+    setFurnishing(searchParams.get("furnishing") || "Any Furnishing");
+  }, [routerLocation.search, searchParams]);
+
+  const updateFilterParam = (key, value, setter) => {
+    setter(value);
+    const next = new URLSearchParams(searchParams);
+    if (key === "location") next.delete("city");
+    if (key === "propertyType") next.delete("type");
+    if (key === "bedrooms") next.delete("bhk");
+    if (key === "budget") next.delete("price");
+    if (value && value !== "all" && value !== "Any Furnishing") {
+      next.set(key, value);
+    } else {
+      next.delete(key);
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const setLocation = (v) => updateFilterParam("location", v, setLocationState);
+  const setPropertyType = (v) => updateFilterParam("propertyType", v, setPropertyTypeState);
+  const setBedroom = (v) => updateFilterParam("bedrooms", v, setBedroomState);
+  const setBudgetIdx = (v) => updateFilterParam("budget", v, setBudgetIdxState);
 
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -227,12 +263,13 @@ export default function ResalePage() {
   }, [fetchResaleListings]);
 
   const handleResetFilters = () => {
-    setLocation("");
-    setPropertyType("");
-    setBedroom("");
-    setBudgetIdx("all");
+    setLocationState("");
+    setPropertyTypeState("");
+    setBedroomState("");
+    setBudgetIdxState("all");
     setFurnishing("Any Furnishing");
     setSort("newest");
+    setSearchParams({}, { replace: true });
   };
 
   const handleSellerSubmit = async (e) => {
@@ -263,6 +300,7 @@ export default function ResalePage() {
   };
 
   const featuredProperties = properties.filter((p) => p.featured);
+  const locationOptions = getCleanFilterLocationOptions(properties);
   const hasActiveFilters =
     Boolean(location || propertyType || bedroom || budgetIdx !== "all" || furnishing !== "Any Furnishing");
 
@@ -272,6 +310,7 @@ export default function ResalePage() {
         title="Resale Properties in Kolkata | Astittva"
         description="Discover verified resale flats in Kolkata, New Town and Rajarhat with Astittva Marketing. Transparent pricing, clear titles, and ready-to-move homes."
         path="/resale"
+        robots={hasQueryParams ? "noindex, follow" : undefined}
         schema={buildBreadcrumbSchema([
           { name: "Home", path: "/" },
           { name: "Resale", path: "/resale" },
@@ -318,7 +357,7 @@ export default function ResalePage() {
                   className="w-full h-11 px-3 bg-white border border-[#877270] rounded-sm text-sm text-[#201B15] focus:outline-none focus:border-[#2C0002]"
                 >
                   <option value="">All Locations</option>
-                  {LOCATIONS.map((loc) => (
+                  {locationOptions.map((loc) => (
                     <option key={loc} value={loc}>
                       {loc}
                     </option>

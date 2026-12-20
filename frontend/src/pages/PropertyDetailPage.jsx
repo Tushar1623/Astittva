@@ -8,6 +8,16 @@ import { toast } from "sonner";
 import { whatsappLink, PHONE_DISPLAY } from "@/lib/site";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema } from "@/lib/seoConfig";
+import {
+  isObjectIdHex,
+  buildPropertySlug,
+  formatPropertyTitleName,
+  formatPropertySeoTitle,
+  formatPropertySeoDescription,
+  formatPropertyAreaDisplay,
+  formatPropertyLocationDisplay,
+  formatPropertyPriceDisplay,
+} from "@/lib/propertySeo";
 import ShareButton from "@/components/ShareButton";
 import SafeImage from "@/components/SafeImage";
 import seedProperties from "@/data/seedProperties.json";
@@ -23,6 +33,7 @@ function findInitialProperty(slugOrId) {
         const found = list.find(
           (p) =>
             String(p.slug || "") === key ||
+            buildPropertySlug(p) === key ||
             String(p.id || "") === key ||
             String(p._id || "") === key
         );
@@ -34,6 +45,7 @@ function findInitialProperty(slugOrId) {
     const found = seedProperties.find(
       (p) =>
         String(p.slug || "") === key ||
+        buildPropertySlug(p) === key ||
         String(p.id || "") === key ||
         String(p._id || "") === key
     );
@@ -42,15 +54,17 @@ function findInitialProperty(slugOrId) {
   return null;
 }
 
-// Per-property dynamic SEO: title/description/canonical/OG/Twitter + RealEstateListing JSON-LD.
+// Per-property dynamic SEO: buyer-magnet title/description/canonical/OG/Twitter + SingleFamilyResidence JSON-LD.
 function PropertySeo({ property, id }) {
-  const loc = property.location || property.city || "Kolkata";
-  const title = `${property.project_name} in ${loc} | Astittva`;
-  const priceTxt = property.price_label || (property.starting_price ? `₹${property.starting_price.toLocaleString("en-IN")}` : "");
-  const description =
-    `Explore ${property.project_name}${property.location ? ` in ${property.location}` : ""}, Kolkata by ${property.builder || "Astittva Marketing"}. ${priceTxt ? `Starting ${priceTxt}. ` : ""}Verified details, floor plans, and site visits.`;
+  const canonicalSlug = buildPropertySlug(property) || id;
+  const displayName = formatPropertyTitleName(property.project_name);
+  const title = formatPropertySeoTitle(property);
+  const description = formatPropertySeoDescription(property);
+  const displayLoc = formatPropertyLocationDisplay(property);
+  const priceTxt = formatPropertyPriceDisplay(property);
+  const areaTxt = formatPropertyAreaDisplay(property.area_sqft);
 
-  const primaryFallback = pickPropertyFallback(property.id || id);
+  const primaryFallback = pickPropertyFallback(property.id || canonicalSlug);
   const rawList = [
     ...(property.featured_image ? [property.featured_image] : []),
     ...(Array.isArray(property.images) ? property.images : []),
@@ -75,34 +89,34 @@ function PropertySeo({ property, id }) {
     });
   }
   breadcrumbs.push({
-    name: property.project_name,
-    path: `/properties/${id}`,
+    name: displayName,
+    path: `/properties/${canonicalSlug}`,
   });
 
   const listingJsonLd = {
     "@context": "https://schema.org",
     "@type": "SingleFamilyResidence",
-    name: property.project_name,
+    name: displayName,
     description,
-    url: `https://astittva.in/properties/${id}`,
+    url: `https://astittva.in/properties/${canonicalSlug}`,
     image: image ? [image] : undefined,
     address: {
       "@type": "PostalAddress",
-      streetAddress: property.location || "",
-      addressLocality: property.city || "Kolkata",
+      streetAddress: displayLoc,
+      addressLocality: property.city && !/^other$/i.test(property.city) ? property.city : "Kolkata",
       addressRegion: "West Bengal",
       addressCountry: "IN",
     },
     numberOfRooms: property.bedrooms || undefined,
     floorSize: property.area_sqft
-      ? { "@type": "QuantitativeValue", value: property.area_sqft, unitText: "SQFT" }
+      ? { "@type": "QuantitativeValue", value: areaTxt, unitText: "SQFT" }
       : undefined,
     offers: {
       "@type": "Offer",
-      url: `https://astittva.in/properties/${id}`,
+      url: `https://astittva.in/properties/${canonicalSlug}`,
       priceCurrency: "INR",
       price: property.starting_price || undefined,
-      priceSpecification: priceTxt
+      priceSpecification: priceTxt && priceTxt !== "Price on Request"
         ? { "@type": "PriceSpecification", price: priceTxt }
         : undefined,
       availability:
@@ -133,7 +147,7 @@ function PropertySeo({ property, id }) {
     <Seo
       title={title}
       description={description}
-      path={`/properties/${id}`}
+      path={`/properties/${canonicalSlug}`}
       type="product"
       image={image}
       schema={[listingJsonLd, buildBreadcrumbSchema(breadcrumbs)]}
@@ -157,15 +171,19 @@ export default function PropertyDetailPage() {
 
   useEffect(() => {
     const initial = findInitialProperty(slug);
-    if (initial && /^[a-f0-9]{24}$/i.test(slug || "") && initial.slug) {
-      navigate(`/properties/${initial.slug}`, { replace: true });
-      return;
+    if (initial && isObjectIdHex(slug)) {
+      const targetSlug = buildPropertySlug(initial);
+      if (targetSlug && targetSlug !== slug) {
+        navigate(`/properties/${targetSlug}`, { replace: true });
+        return;
+      }
     }
     if (!initial) setLoading(true);
     api.get(`/properties/${slug}`)
       .then(({ data }) => {
-        if (/^[a-f0-9]{24}$/i.test(slug || "") && data?.slug && data.slug !== slug) {
-          navigate(`/properties/${data.slug}`, { replace: true });
+        const resolvedSlug = data?.slug || buildPropertySlug(data);
+        if (isObjectIdHex(slug) && resolvedSlug && resolvedSlug !== slug) {
+          navigate(`/properties/${resolvedSlug}`, { replace: true });
           return;
         }
         setProperty(data);
@@ -176,7 +194,7 @@ export default function PropertyDetailPage() {
       .finally(() => setLoading(false));
   }, [slug, navigate]);
 
-  const canonicalSlug = property?.slug || property?.id || slug;
+  const canonicalSlug = (property && buildPropertySlug(property)) || slug;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -334,9 +352,9 @@ export default function PropertyDetailPage() {
             )}
             <ShareButton
               item={property}
-              title={property.project_name}
-              location={property.location ? `${property.location}, ${property.city || "Kolkata"}` : (property.city || "Kolkata")}
-              price={property.price_label || (property.starting_price ? `₹${property.starting_price.toLocaleString("en-IN")}` : "Price on Request")}
+              title={formatPropertyTitleName(property.project_name)}
+              location={formatPropertyLocationDisplay(property)}
+              price={formatPropertyPriceDisplay(property)}
               propertyType={property.bedrooms ? `${property.bedrooms} ${property.property_type || "Apartment"}` : (property.property_type || "Luxury Property")}
               category={property.property_category || ""}
               description={property.description}
@@ -409,9 +427,9 @@ export default function PropertyDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
           <div className="lg:col-span-2">
             <div className="overline mb-3">{property.property_category || property.property_type}</div>
-            <h1 className="font-serif-display font-medium text-4xl sm:text-5xl text-[#201B15]">{property.project_name}</h1>
+            <h1 className="font-serif-display font-medium text-4xl sm:text-5xl text-[#201B15]">{formatPropertyTitleName(property.project_name)}</h1>
             <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[#544341] text-sm">
-              <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-copper" /> {property.location}, {property.city}</span>
+              <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-copper" /> {formatPropertyLocationDisplay(property)}</span>
               {property.builder && <span className="flex items-center gap-2"><Building2 className="w-4 h-4 text-copper" /> {property.builder}</span>}
               {property.rera_number && <span className="flex items-center gap-2"><BadgeCheck className="w-4 h-4 text-copper" /> RERA: {property.rera_number}</span>}
               {property.availability && (
@@ -432,9 +450,9 @@ export default function PropertyDetailPage() {
                 ["Type", property.property_type],
                 ["Category", property.property_category || "—"],
                 ["Bedrooms", property.bedrooms || "—"],
-                ["Area", property.area_sqft ? `${property.area_sqft} sqft` : "—"],
+                ["Area", formatPropertyAreaDisplay(property.area_sqft)],
                 ["Possession", property.possession_date || "—"],
-                ["Starting Price", property.price_label || (property.starting_price ? `₹${property.starting_price}` : "On request")],
+                ["Starting Price", formatPropertyPriceDisplay(property)],
               ].map(([k, v]) => (
                 <div key={k} className="bg-white border border-[#DAC1BF] rounded-xl p-5 shadow-2xs">
                   <div className="text-[10px] text-[#544341] tracking-[0.25em] uppercase mb-2">{k}</div>
@@ -554,9 +572,9 @@ export default function PropertyDetailPage() {
                   )}
                   <ShareButton
                     item={property}
-                    title={property.project_name}
-                    location={property.location ? `${property.location}, ${property.city || "Kolkata"}` : (property.city || "Kolkata")}
-                    price={property.price_label || (property.starting_price ? `₹${property.starting_price.toLocaleString("en-IN")}` : "Price on Request")}
+                    title={formatPropertyTitleName(property.project_name)}
+                    location={formatPropertyLocationDisplay(property)}
+                    price={formatPropertyPriceDisplay(property)}
                     propertyType={property.bedrooms ? `${property.bedrooms} ${property.property_type || "Apartment"}` : (property.property_type || "Luxury Property")}
                     category={property.property_category || ""}
                     description={property.description}

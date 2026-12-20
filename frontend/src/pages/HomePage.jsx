@@ -33,6 +33,7 @@ import { whatsappLink, PHONE_DISPLAY } from "@/lib/site";
 import CinematicHero from "@/components/CinematicHero";
 import Seo from "@/components/Seo";
 import { getOrganizationSchema, getWebSiteSchema, buildFaqSchema } from "@/lib/seoConfig";
+import { formatPropertyPriceDisplay } from "@/lib/propertySeo";
 import ShareButton from "@/components/ShareButton";
 import seedProperties from "@/data/seedProperties.json";
 import { GUIDE_CATEGORIES, GUIDES } from "@/data/guidesData";
@@ -200,10 +201,7 @@ function resolveProjectImage(p) {
 }
 
 function formatProjectPrice(p) {
-  return (
-    p.price_label ||
-    (p.starting_price ? `₹${Number(p.starting_price).toLocaleString("en-IN")}` : "Price on request")
-  );
+  return formatPropertyPriceDisplay(p);
 }
 
 export default function HomePage() {

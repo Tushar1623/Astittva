@@ -2,6 +2,12 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight, MapPin } from "lucide-react";
 import { isGoogleDriveImage, driveImageUrl, driveDirectFallbackUrl, fileUrl } from "@/lib/api";
+import {
+  buildPropertySlug,
+  formatPropertyTitleName,
+  formatPropertyLocationDisplay,
+  formatPropertyPriceDisplay,
+} from "@/lib/propertySeo";
 import SafeImage from "@/components/SafeImage";
 import ShareButton from "@/components/ShareButton";
 
@@ -26,7 +32,7 @@ export default function PropertyCard({
   testId,
 }) {
   const p = property;
-  const propIdentifier = p.slug || p.id;
+  const propIdentifier = buildPropertySlug(p) || p.slug || p.id;
   const propHref = `/properties/${propIdentifier}`;
   const cardTestId =
     testId ||
@@ -46,9 +52,9 @@ export default function PropertyCard({
   );
   const primaryCandidate = driveImg || anyHttpImg || candidateImages[0] || fallback;
 
-  const price =
-    p.price_label ||
-    (p.starting_price ? `₹${Number(p.starting_price).toLocaleString("en-IN")}` : "Price on request");
+  const price = formatPropertyPriceDisplay(p);
+  const displayLoc = formatPropertyLocationDisplay(p);
+  const displayName = formatPropertyTitleName(p.project_name);
 
   return (
     <motion.article
@@ -62,7 +68,7 @@ export default function PropertyCard({
       <Link to={propHref} className="block relative aspect-[4/3] overflow-hidden bg-[#FDF2E7]">
         <SafeImage
           src={primaryCandidate}
-          alt={`${p.project_name} - ${p.bedrooms || p.property_type || "Luxury Property"} in ${p.location ? `${p.location}, ${p.city}` : p.city || "Kolkata"}`}
+          alt={`${displayName} - ${p.bedrooms || p.property_type || "Luxury Property"} in ${displayLoc}`}
           type="property"
           seed={p.id}
           fallbackSrc={fallback}
@@ -89,12 +95,12 @@ export default function PropertyCard({
       <div className="p-5 sm:p-6 flex flex-col flex-1">
         <div className="text-[#544341] text-[11px] tracking-[0.14em] uppercase mb-1.5 flex items-center gap-1.5 font-semibold">
           <MapPin className="w-3.5 h-3.5 text-[#8A501C]" />
-          <span>{p.location ? `${p.location}, ${p.city}` : p.city}</span>
+          <span>{displayLoc}</span>
         </div>
 
         <Link to={propHref} className="block">
           <h3 className="font-serif-display text-2xl text-[#201B15] mb-1 group-hover:text-[#8A501C] transition-colors duration-200 leading-snug">
-            {p.project_name}
+            {displayName}
           </h3>
         </Link>
 
