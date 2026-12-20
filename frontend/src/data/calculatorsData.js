@@ -1,8 +1,10 @@
 /**
  * Astittva Real Estate - Calculators Master Data & Configuration
- * Defines metadata, input parameters, calculation logic, and categorization
- * for all 12 property, investment, and construction calculators.
+ * Defines metadata, input parameters, calculation logic, educational guides,
+ * and categorization for all property, investment, and construction calculators.
  */
+
+import { CALCULATOR_GUIDES } from "./calculatorGuides";
 
 export const CALCULATOR_CATEGORIES = [
   {
@@ -25,7 +27,7 @@ export const CALCULATOR_CATEGORIES = [
   },
 ];
 
-export const CALCULATORS = [
+const RAW_CALCULATORS = [
   // --- FOR BUYERS ---
   {
     id: "home-loan-emi",
@@ -1032,15 +1034,48 @@ export const CALCULATORS = [
   },
 ];
 
+export const CALCULATORS = RAW_CALCULATORS.map((calc) => {
+  const g = CALCULATOR_GUIDES[calc.slug] || CALCULATOR_GUIDES[calc.id] || null;
+  return {
+    ...calc,
+    guide: g,
+    faqs: g && Array.isArray(g.faqs) ? g.faqs : [],
+  };
+});
+
 export function getCalculatorBySlug(slug) {
   if (!slug) return undefined;
   const normalized = String(slug).toLowerCase().trim();
-  // Alias mappings for historical sitemap & SEO URL compatibility
+  // Alias mappings for historical sitemap & SEO URL compatibility (with dedicated guide & FAQ data)
   if (normalized === "stamp-duty-registration" || normalized === "stamp-duty" || normalized === "registration") {
-    return CALCULATORS.find((c) => c.id === "registration-cost");
+    const base = CALCULATORS.find((c) => c.id === "registration-cost");
+    const g = CALCULATOR_GUIDES["stamp-duty-registration"];
+    return base
+      ? {
+          ...base,
+          slug: "stamp-duty-registration",
+          path: "/calculators/stamp-duty-registration",
+          name: "West Bengal Stamp Duty & Registration Calculator",
+          shortName: "Stamp Duty & Registration",
+          guide: g || base.guide,
+          faqs: (g && g.faqs) || base.faqs,
+        }
+      : undefined;
   }
   if (normalized === "capital-gains-tax" || normalized === "capital-gains") {
-    return CALCULATORS.find((c) => c.id === "property-roi");
+    const base = CALCULATORS.find((c) => c.id === "property-roi");
+    const g = CALCULATOR_GUIDES["capital-gains-tax"];
+    return base
+      ? {
+          ...base,
+          slug: "capital-gains-tax",
+          path: "/calculators/capital-gains-tax",
+          name: "Capital Gains & Property ROI Calculator",
+          shortName: "Capital Gains Tax",
+          guide: g || base.guide,
+          faqs: (g && g.faqs) || base.faqs,
+        }
+      : undefined;
   }
   return CALCULATORS.find((c) => c.slug === normalized || c.id === normalized);
 }

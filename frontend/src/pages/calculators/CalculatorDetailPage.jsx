@@ -1,11 +1,43 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
 import Seo from "@/components/Seo";
-import { buildBreadcrumbSchema } from "@/lib/seoConfig";
-import { ArrowLeft, ArrowRight, Share2, Sparkles, CheckCircle2 } from "lucide-react";
+import { buildBreadcrumbSchema, buildFaqSchema } from "@/lib/seoConfig";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Share2,
+  Sparkles,
+  CheckCircle2,
+  Download,
+  MessageCircle,
+  Mail,
+  ChevronDown,
+  X,
+  MapPin,
+  Home,
+  BadgeCheck,
+  FileText,
+} from "lucide-react";
 import { toast } from "sonner";
+import api, { fileUrl } from "@/lib/api";
+import { whatsappLink } from "@/lib/site";
 import { CALCULATORS, getCalculatorBySlug } from "@/data/calculatorsData";
+import seedProperties from "@/data/seedProperties.json";
 import CalculatorIcon from "@/components/calculators/CalculatorIcon";
+import {
+  buildPropertySlug,
+  formatPropertyTitleName,
+  formatPropertyLocationDisplay,
+  formatPropertyPriceDisplay,
+  formatBhkSummary,
+  formatPropertyAreaDisplay,
+} from "@/lib/propertySeo";
+import {
+  getTargetBudgetFromCalculator,
+  getMatchingFlatsForBudget,
+  buildCalculationSummaryLines,
+  downloadCalculationPdf,
+} from "@/lib/calculatorPdf";
 
 // Format helper for Indian Rupee amounts
 function formatIndianCurrency(amount) {
@@ -36,6 +68,42 @@ export default function CalculatorDetailPage() {
 
 function CalculatorInner({ calculator }) {
   const [inputs, setInputs] = useState(calculator.defaultValues || {});
+  const [properties, setProperties] = useState(() =>
+    Array.isArray(seedProperties) ? seedProperties : []
+  );
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
+
+  // PDF lead capture drawer state
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const [pdfTab, setPdfTab] = useState("whatsapp");
+  const [leadName, setLeadName] = useState("");
+  const [leadPhone, setLeadPhone] = useState("");
+  const [leadEmail, setLeadEmail] = useState("");
+  const [leadSubmitting, setLeadSubmitting] = useState(false);
+  const [leadSubmitted, setLeadSubmitted] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get("/properties?limit=100")
+      .then((res) => {
+        if (!active) return;
+        const rows = Array.isArray(res?.data?.items)
+          ? res.data.items
+          : Array.isArray(res?.data)
+            ? res.data
+            : [];
+        if (rows.length > 0) {
+          setProperties(rows);
+        }
+      })
+      .catch(() => {
+        // Keep bundled seed catalog fallback
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Real-time calculation
   const results = useMemo(() => {
@@ -45,6 +113,16 @@ function CalculatorInner({ calculator }) {
       return {};
     }
   }, [calculator, inputs]);
+
+  const targetBudget = useMemo(
+    () => getTargetBudgetFromCalculator(calculator, inputs, results),
+    [calculator, inputs, results]
+  );
+
+  const matchedFlats = useMemo(
+    () => getMatchingFlatsForBudget(properties, targetBudget.budgetInr, 3),
+    [properties, targetBudget.budgetInr]
+  );
 
   const handleInputChange = (key, value) => {
     setInputs((prev) => ({
@@ -66,6 +144,141 @@ function CalculatorInner({ calculator }) {
       (c) => c.category === calculator.category && c.id !== calculator.id
     ).slice(0, 3);
   }, [calculator]);
+
+  const matchedFlatsMessage = useMemo(() => {
+    const names = matchedFlats
+      .map((flat) => formatPropertyTitleName(flat.project_name || flat.title))
+      .filter(Boolean)
+      .join(", ");
+    return `Hi Astittva Team, I used the ${calculator.shortName || calculator.name} (target budget: ${targetBudget.budgetLabel}). Please share the full price sheet & floor plans for ${names || "matching Kolkata flats"}.`;
+  }, [calculator.name, calculator.shortName, matchedFlats, targetBudget.budgetLabel]);
+
+  const handlePdfSubmit = async (e) => {
+    e.preventDefault();
+    const cleanName = leadName.trim();
+    if (!cleanName) {
+      toast.error("Please enter your name to generate the PDF.");
+      return;
+    }
+
+    const summary = buildCalculationSummaryLines({
+      calculator,
+      inputs,
+      results,
+      targetBudgetLabel: targetBudget.budgetLabel,
+      matchedFlats,
+      formatCurrency: formatIndianCurrency,
+    });
+
+    if (pdfTab === "whatsapp") {
+      let digits = leadPhone.replace(/\D/g, "");
+      if (digits.length === 12 && digits.startsWith("91")) {
+        digits = digits.slice(2);
+      }
+      if (digits.length !== 10) {
+        toast.error("Please enter a valid 10-digit WhatsApp number.");
+        return;
+      }
+
+      setLeadSubmitting(true);
+      try {
+        downloadCalculationPdf({
+          calculatorName: calculator.name,
+          calculatorSlug: calculator.slug,
+          targetBudgetLabel: targetBudget.budgetLabel,
+          ...summary,
+        });
+
+        const keyResults = summary.resultRows
+          .slice(0, 3)
+          .map((r) => `${r.label}: ${r.value}`)
+          .join(" | ");
+        const flatNames = summary.flatRows.map((f) => f.name).join(", ");
+        const waSummaryText = `Hi Astittva Team, I'm ${cleanName}. Here is my ${calculator.shortName || calculator.name} breakdown: ${keyResults || `Budget ${targetBudget.budgetLabel}`}. Matching Kolkata projects: ${flatNames}. Please share floor plans & unit availability.`;
+        const waUrl = whatsappLink(waSummaryText);
+
+        try {
+          await api.post("/leads/property", {
+            name: cleanName,
+            phone: digits,
+            project_name: summary.flatRows[0]?.name || calculator.name,
+            property_id: matchedFlats[0]?.id || matchedFlats[0]?._id || null,
+            location: formatPropertyLocationDisplay(
+              matchedFlats[0] || { location: "Kolkata" }
+            ),
+            budget_range: targetBudget.budgetLabel,
+            source: "calculator_pdf_whatsapp",
+            message: `[PDF Breakdown] ${calculator.name} | ${keyResults} | Matches: ${flatNames}`,
+          });
+        } catch {
+          // Non-blocking: PDF download and WhatsApp handoff still succeed
+        }
+
+        if (typeof window !== "undefined") {
+          window.open(waUrl, "_blank", "noopener,noreferrer");
+        }
+        setLeadSubmitted({
+          mode: "whatsapp",
+          waUrl,
+          message:
+            "Your calculation PDF is downloaded. Tap below if WhatsApp didn't open automatically.",
+        });
+        toast.success("PDF downloaded! Opening WhatsApp summary.");
+      } finally {
+        setLeadSubmitting(false);
+      }
+      return;
+    }
+
+    const cleanEmail = leadEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+
+    setLeadSubmitting(true);
+    try {
+      downloadCalculationPdf({
+        calculatorName: calculator.name,
+        calculatorSlug: calculator.slug,
+        targetBudgetLabel: targetBudget.budgetLabel,
+        ...summary,
+      });
+
+      const keyResults = summary.resultRows
+        .slice(0, 3)
+        .map((r) => `${r.label}: ${r.value}`)
+        .join(" | ");
+      const flatNames = summary.flatRows.map((f) => f.name).join(", ");
+
+      try {
+        await api.post("/leads", {
+          name: cleanName,
+          email: cleanEmail,
+          phone: "",
+          project_name: summary.flatRows[0]?.name || calculator.name,
+          property_id: matchedFlats[0]?.id || matchedFlats[0]?._id || null,
+          property_title: `${calculator.name} (${targetBudget.budgetLabel})`,
+          location: formatPropertyLocationDisplay(
+            matchedFlats[0] || { location: "Kolkata" }
+          ),
+          source: "calculator_pdf_email",
+          message: `[PDF Breakdown] ${calculator.name} | Budget: ${targetBudget.budgetLabel} | ${keyResults} | Matched Flats: ${flatNames}`,
+        });
+      } catch {
+        // Non-blocking: PDF download still completes cleanly
+      }
+
+      setLeadSubmitted({
+        mode: "email",
+        message:
+          "Your PDF breakdown has downloaded and your request is saved with our Kolkata advisory desk.",
+      });
+      toast.success("PDF downloaded & request saved!");
+    } finally {
+      setLeadSubmitting(false);
+    }
+  };
 
   const breadcrumbItems = [
     { name: "Home", path: "/" },
@@ -93,6 +306,11 @@ function CalculatorInner({ calculator }) {
     },
   };
 
+  const pageSchemas = [calcSchema, buildBreadcrumbSchema(breadcrumbItems)];
+  if (Array.isArray(calculator.faqs) && calculator.faqs.length > 0) {
+    pageSchemas.push(buildFaqSchema(calculator.faqs));
+  }
+
   return (
     <div className="min-h-screen bg-[#FFF8F4] text-[#201B15] pt-24 sm:pt-28 pb-20">
       <Seo
@@ -102,7 +320,7 @@ function CalculatorInner({ calculator }) {
           `${calculator.description} Calculate online for free with real-time financial math for Kolkata properties.`
         }
         path={`/calculators/${calculator.slug}`}
-        schema={[calcSchema, buildBreadcrumbSchema(breadcrumbItems)]}
+        schema={pageSchemas}
       />
 
       {/* Top Header & Breadcrumb */}
@@ -295,32 +513,420 @@ function CalculatorInner({ calculator }) {
               {/* Dynamic Result Views Based on Calculator ID */}
               {renderCalculatorResults(calculator.id, results, inputs)}
 
-              {/* Bottom Advisory CTA */}
+              {/* Warm Lead Capture: WhatsApp / Email Calculation PDF */}
               <div className="mt-6 pt-5 border-t border-[#DAC1BF]">
-                <div className="p-4 rounded-[8px] bg-[#FFF8F4] border border-[#DAC1BF]">
-                  <div className="flex items-start gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-[#8A501C] shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="text-[13px] font-bold text-[#201B15]">
-                        Verify with an Astittva Property Advisor
-                      </h4>
-                      <p className="mt-1 text-[12px] text-[#544341] leading-relaxed">
-                        Bank eligibility, stamp duty rates, and exact returns depend on micro-market registration rules and your financial profile.
-                      </p>
-                      <Link
-                        to="/contact"
-                        className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-bold text-[#4B0F0F] hover:text-[#8A501C] transition-colors"
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPdfOpen((prev) => !prev);
+                    setLeadSubmitted(null);
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-[8px] bg-[#4B0F0F] hover:bg-[#3A0B0B] text-white text-[13px] sm:text-[14px] font-semibold shadow-sm transition-colors"
+                >
+                  <Download className="w-4 h-4 shrink-0" />
+                  <span>Email / WhatsApp My Calculation PDF</span>
+                </button>
+                <p className="mt-2 text-center text-[11px] font-medium text-[#544341]">
+                  Instant PDF breakdown • No spam calls
+                </p>
+
+                {pdfOpen && (
+                  <div className="mt-4 p-4 rounded-[8px] bg-[#FFF8F4] border border-[#DAC1BF] text-left">
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#201B15]">
+                        <FileText className="w-3.5 h-3.5 text-[#4B0F0F]" />
+                        <span>Get Branded PDF Report</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPdfOpen(false)}
+                        aria-label="Close PDF drawer"
+                        className="p-1 rounded text-[#544341] hover:text-[#201B15]"
                       >
-                        <span>Book 1-on-1 Advisory Session</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     </div>
+
+                    <div className="grid grid-cols-2 gap-1.5 p-1 rounded-[6px] bg-white border border-[#DAC1BF] mb-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPdfTab("whatsapp");
+                          setLeadSubmitted(null);
+                        }}
+                        className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] text-[12px] font-semibold transition-colors ${
+                          pdfTab === "whatsapp"
+                            ? "bg-[#15803D] text-white"
+                            : "text-[#544341] hover:text-[#201B15]"
+                        }`}
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>WhatsApp</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPdfTab("email");
+                          setLeadSubmitted(null);
+                        }}
+                        className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] text-[12px] font-semibold transition-colors ${
+                          pdfTab === "email"
+                            ? "bg-[#4B0F0F] text-white"
+                            : "text-[#544341] hover:text-[#201B15]"
+                        }`}
+                      >
+                        <Mail className="w-3.5 h-3.5" />
+                        <span>Email</span>
+                      </button>
+                    </div>
+
+                    {leadSubmitted ? (
+                      <div className="space-y-2.5 py-1">
+                        <div className="flex items-start gap-2 text-[12px] text-[#15803D] font-medium">
+                          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                          <span>{leadSubmitted.message}</span>
+                        </div>
+                        {leadSubmitted.waUrl && (
+                          <a
+                            href={leadSubmitted.waUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[6px] bg-[#15803D] hover:bg-[#166534] text-white text-[12px] font-semibold transition-colors"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>Open WhatsApp Summary →</span>
+                          </a>
+                        )}
+                      </div>
+                    ) : (
+                      <form onSubmit={handlePdfSubmit} className="space-y-2.5">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#544341] mb-1">
+                            Your Name
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={leadName}
+                            onChange={(e) => setLeadName(e.target.value)}
+                            placeholder="e.g. Anirban Sen"
+                            className="w-full px-3 py-2 text-[13px] bg-white border border-[#DAC1BF] rounded-[6px] text-[#201B15] focus:outline-none focus:ring-1 focus:ring-[#4B0F0F]"
+                          />
+                        </div>
+
+                        {pdfTab === "whatsapp" ? (
+                          <div>
+                            <label className="block text-[11px] font-semibold text-[#544341] mb-1">
+                              10-Digit WhatsApp Number
+                            </label>
+                            <input
+                              type="tel"
+                              required
+                              value={leadPhone}
+                              onChange={(e) => setLeadPhone(e.target.value)}
+                              placeholder="98300 00000"
+                              className="w-full px-3 py-2 text-[13px] bg-white border border-[#DAC1BF] rounded-[6px] text-[#201B15] focus:outline-none focus:ring-1 focus:ring-[#15803D]"
+                            />
+                          </div>
+                        ) : (
+                          <div>
+                            <label className="block text-[11px] font-semibold text-[#544341] mb-1">
+                              Email Address
+                            </label>
+                            <input
+                              type="email"
+                              required
+                              value={leadEmail}
+                              onChange={(e) => setLeadEmail(e.target.value)}
+                              placeholder="you@example.com"
+                              className="w-full px-3 py-2 text-[13px] bg-white border border-[#DAC1BF] rounded-[6px] text-[#201B15] focus:outline-none focus:ring-1 focus:ring-[#4B0F0F]"
+                            />
+                          </div>
+                        )}
+
+                        <button
+                          type="submit"
+                          disabled={leadSubmitting}
+                          className={`w-full py-2.5 px-3 rounded-[6px] text-white text-[12px] font-semibold transition-colors disabled:opacity-60 ${
+                            pdfTab === "whatsapp"
+                              ? "bg-[#15803D] hover:bg-[#166534]"
+                              : "bg-[#4B0F0F] hover:bg-[#3A0B0B]"
+                          }`}
+                        >
+                          {leadSubmitting
+                            ? "Preparing PDF..."
+                            : pdfTab === "whatsapp"
+                              ? "Download PDF & Send on WhatsApp"
+                              : "Download PDF & Save Request"}
+                        </button>
+                      </form>
+                    )}
                   </div>
-                </div>
+                )}
+
+                <p className="mt-4 text-center text-[12px] text-[#544341]">
+                  Need help verifying bank APF or WBRERA docs?{" "}
+                  <Link
+                    to="/contact"
+                    className="font-semibold text-[#4B0F0F] underline underline-offset-2 hover:text-[#8A501C]"
+                  >
+                    Talk to an advisor →
+                  </Link>
+                </p>
               </div>
             </div>
           </div>
         </div>
+
+        {/* Verified Kolkata Flats Matching User Budget */}
+        {matchedFlats.length > 0 && (
+          <section
+            id="matching-flats"
+            className="mt-12 p-6 sm:p-8 rounded-[12px] bg-white border border-[#DAC1BF] shadow-xs"
+          >
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[#FDF2E7]">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase text-[#8A501C]">
+                  <BadgeCheck className="w-4 h-4 text-[#4B0F0F]" />
+                  <span>WBRERA Verified Kolkata Matches</span>
+                </div>
+                <h2 className="mt-1.5 font-serif text-xl sm:text-2xl font-bold text-[#201B15]">
+                  Verified Kolkata Flats Matching Your {targetBudget.budgetLabel} Budget
+                </h2>
+                <p className="mt-1.5 text-[13px] text-[#544341] max-w-2xl">
+                  Closest RERA-registered projects across New Town, Rajarhat, EM Bypass & South Kolkata calibrated around your current calculation.
+                </p>
+              </div>
+
+              <a
+                href={whatsappLink(matchedFlatsMessage)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-[8px] bg-[#15803D] hover:bg-[#166534] text-white text-[13px] font-semibold shadow-sm transition-colors shrink-0"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <span>Get Full Price Sheet &amp; Floor Plans on WhatsApp →</span>
+              </a>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-5">
+              {matchedFlats.map((flat) => {
+                const flatSlug = flat.slug || buildPropertySlug(flat);
+                const imgSrc = fileUrl(flat.featured_image || flat.images?.[0], 600);
+                const cleanTitle = formatPropertyTitleName(flat.project_name || flat.title);
+                const cleanLocation = formatPropertyLocationDisplay(flat);
+                const cleanPrice = formatPropertyPriceDisplay(flat);
+                const cleanBhk = formatBhkSummary(flat.bedrooms);
+                const cleanArea = formatPropertyAreaDisplay(flat.area_sqft);
+
+                return (
+                  <Link
+                    key={flat.id || flat._id || flatSlug}
+                    to={`/properties/${flatSlug}`}
+                    className="group rounded-[10px] overflow-hidden bg-[#FFF8F4] border border-[#DAC1BF] hover:border-[#4B0F0F]/40 hover:shadow-md transition-all flex flex-col"
+                  >
+                    <div className="relative h-40 bg-[#F3E7DD] overflow-hidden">
+                      {imgSrc ? (
+                        <img
+                          src={imgSrc}
+                          alt={`${cleanTitle} in ${cleanLocation}`}
+                          loading="lazy"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-[#8A501C]/60">
+                          <Home className="w-8 h-8" />
+                        </div>
+                      )}
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/95 text-[#4B0F0F] shadow-xs">
+                        {flat._inTargetBand ? "Budget Fit" : "Verified Match"}
+                      </span>
+                      {flat.rera_number && (
+                        <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded text-[10px] font-semibold bg-[#201B15]/80 text-white">
+                          WBRERA Verified
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="p-4 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h3 className="font-serif text-[17px] font-bold text-[#201B15] group-hover:text-[#4B0F0F] transition-colors">
+                          {cleanTitle}
+                        </h3>
+                        <p className="mt-1 flex items-center gap-1 text-[12px] text-[#544341]">
+                          <MapPin className="w-3.5 h-3.5 text-[#8A501C] shrink-0" />
+                          <span>{cleanLocation}</span>
+                        </p>
+
+                        <div className="mt-3 pt-3 border-t border-[#DAC1BF]/70 flex items-baseline justify-between gap-2">
+                          <span className="text-[15px] font-bold text-[#4B0F0F]">
+                            {cleanPrice}
+                          </span>
+                          {cleanBhk && (
+                            <span className="text-[11px] font-semibold text-[#544341] bg-white px-2 py-0.5 rounded border border-[#DAC1BF]">
+                              {cleanBhk}
+                            </span>
+                          )}
+                        </div>
+                        {cleanArea && cleanArea !== "—" && (
+                          <p className="mt-1.5 text-[11px] text-[#544341] truncate">
+                            {cleanArea}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="mt-3 inline-flex items-center gap-1 text-[12px] font-bold text-[#8A501C] group-hover:text-[#4B0F0F]">
+                        <span>View Project &amp; Floor Plan</span>
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Structured Kolkata Buyer Guide & FAQs (Always Crawl-Visible) */}
+        {(calculator.guide || (Array.isArray(calculator.faqs) && calculator.faqs.length > 0)) && (
+          <div className="mt-12 space-y-10">
+            {calculator.guide && (
+              <article className="bg-white rounded-[12px] border border-[#DAC1BF] p-6 sm:p-9 shadow-xs">
+                {calculator.guide.eyebrow && (
+                  <p className="text-[11px] font-bold tracking-wider uppercase text-[#8A501C]">
+                    {calculator.guide.eyebrow}
+                  </p>
+                )}
+                <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-bold text-[#201B15]">
+                  {calculator.guide.heading}
+                </h2>
+                <p className="mt-3 text-[15px] text-[#544341] leading-relaxed">
+                  {calculator.guide.intro}
+                </p>
+
+                <div className="mt-8 space-y-8">
+                  {(calculator.guide.sections || []).map((section, idx) => (
+                    <section
+                      key={section.subheading || idx}
+                      className="pt-6 border-t border-[#FDF2E7]"
+                    >
+                      <h3 className="font-serif text-lg sm:text-xl font-bold text-[#4B0F0F]">
+                        {section.subheading}
+                      </h3>
+
+                      {(section.paragraphs || []).map((para, pIdx) => (
+                        <p
+                          key={pIdx}
+                          className="mt-2.5 text-[14px] sm:text-[15px] text-[#544341] leading-relaxed"
+                        >
+                          {para}
+                        </p>
+                      ))}
+
+                      {Array.isArray(section.bullets) && section.bullets.length > 0 && (
+                        <ul className="mt-3 space-y-2 pl-5 list-disc text-[14px] text-[#544341] leading-relaxed">
+                          {section.bullets.map((bullet, bIdx) => (
+                            <li key={bIdx}>{bullet}</li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {section.table &&
+                        Array.isArray(section.table.headers) &&
+                        Array.isArray(section.table.rows) && (
+                          <div className="mt-4 overflow-x-auto rounded-[8px] border border-[#DAC1BF]">
+                            <table className="w-full text-left border-collapse text-[13px]">
+                              <thead>
+                                <tr className="bg-[#FAF3EC] text-[#201B15] font-bold">
+                                  {section.table.headers.map((header, hIdx) => (
+                                    <th
+                                      key={hIdx}
+                                      className="px-4 py-2.5 border-b border-[#DAC1BF]"
+                                    >
+                                      {header}
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {section.table.rows.map((row, rIdx) => (
+                                  <tr
+                                    key={rIdx}
+                                    className="odd:bg-white even:bg-[#FFF8F4] text-[#544341]"
+                                  >
+                                    {row.map((cell, cIdx) => (
+                                      <td
+                                        key={cIdx}
+                                        className="px-4 py-2.5 border-b border-[#FDF2E7]"
+                                      >
+                                        {cell}
+                                      </td>
+                                    ))}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                    </section>
+                  ))}
+                </div>
+              </article>
+            )}
+
+            {Array.isArray(calculator.faqs) && calculator.faqs.length > 0 && (
+              <section
+                aria-labelledby="calculator-faq-heading"
+                className="bg-white rounded-[12px] border border-[#DAC1BF] p-6 sm:p-9 shadow-xs"
+              >
+                <p className="text-[11px] font-bold tracking-wider uppercase text-[#8A501C]">
+                  Kolkata Homebuyer Answers
+                </p>
+                <h2
+                  id="calculator-faq-heading"
+                  className="mt-1.5 font-serif text-2xl font-bold text-[#201B15]"
+                >
+                  Frequently Asked Questions: {calculator.shortName || calculator.name}
+                </h2>
+
+                <div className="mt-5 space-y-3">
+                  {calculator.faqs.map((faq, idx) => {
+                    const isOpen = openFaqIndex === idx;
+                    return (
+                      <div
+                        key={faq.q || idx}
+                        className="rounded-[8px] border border-[#DAC1BF] bg-[#FFF8F4] overflow-hidden"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setOpenFaqIndex(isOpen ? -1 : idx)}
+                          aria-expanded={isOpen}
+                          className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left text-[14px] sm:text-[15px] font-bold text-[#201B15] hover:text-[#4B0F0F] transition-colors"
+                        >
+                          <span>{faq.q}</span>
+                          <ChevronDown
+                            className={`w-4 h-4 text-[#8A501C] shrink-0 transition-transform duration-200 ${
+                              isOpen ? "rotate-180" : ""
+                            }`}
+                          />
+                        </button>
+                        <div
+                          className={
+                            isOpen
+                              ? "px-5 pb-4 text-[14px] text-[#544341] leading-relaxed"
+                              : "hidden"
+                          }
+                        >
+                          {faq.a}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
 
         {/* Related Calculators in the same category */}
         {relatedCalculators.length > 0 && (

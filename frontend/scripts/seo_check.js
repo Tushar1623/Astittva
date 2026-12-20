@@ -156,6 +156,19 @@ function runSeoCheck() {
 
   // 3. Validate each prerendered page HTML
   let checkedPages = 0;
+  let checkedCalculatorPages = 0;
+  const PROBLEM2_CALC_EXPECTATIONS = {
+    "calculators/property-affordability/index.html": {
+      title: "How Much House Can I Afford? India Calculator (₹) | Astittva",
+      description:
+        "Enter your monthly salary & savings to see your exact home budget in India (2026). Check safe EMI limits + matching Kolkata flats instantly.",
+    },
+    "calculators/price-per-sqft/index.html": {
+      title: "Price Per Sq Ft Calculator: Carpet vs Super Built-Up Rate",
+      description:
+        "Calculate true price per sq.ft. & hidden builder loading % in seconds. Compare Carpet vs Super Built-up rates before booking any flat.",
+    },
+  };
   for (const file of htmlFiles) {
     const rel = path.relative(BUILD_DIR, file).replace(/\\/g, "/");
     if (SKIP_NON_PAGE_HTML.has(rel)) continue;
@@ -292,9 +305,63 @@ function runSeoCheck() {
     if (/New\s*Town,\s*New\s*Town/i.test(html)) {
       errors.push(`${rel}: Built HTML contains repeated locality glitch "New Town, New Town"`);
     }
+
+    // 3i. Calculator pages: Problem 5 guide word count (>= 250), FAQPage (>= 4 questions), and Problem 2 title/desc integrity
+    if (/^calculators\/[^/]+\/index\.html$/i.test(rel)) {
+      checkedCalculatorPages++;
+
+      const expectedP2 = PROBLEM2_CALC_EXPECTATIONS[rel];
+      if (expectedP2) {
+        const currentTitle =
+          titleMatches.length > 0
+            ? decodeHtmlEntities(titleMatches[0][1]).replace(/\s+/g, " ").trim()
+            : "";
+        const currentDesc = descTag
+          ? (extractTagAttr(descTag, "content") || "").replace(/\s+/g, " ").trim()
+          : "";
+        if (currentTitle !== expectedP2.title) {
+          errors.push(
+            `${rel}: Problem 2 title drifted. Expected "${expectedP2.title}", found "${currentTitle}"`
+          );
+        }
+        if (currentDesc !== expectedP2.description) {
+          errors.push(
+            `${rel}: Problem 2 description drifted. Expected "${expectedP2.description}", found "${currentDesc}"`
+          );
+        }
+      }
+
+      if (!mainBlockMatch) {
+        errors.push(`${rel}: Calculator page is missing <main> container for guide & FAQs`);
+      } else {
+        const mainText = decodeHtmlEntities(mainBlockMatch[2].replace(/<[^>]+>/g, " "))
+          .replace(/\s+/g, " ")
+          .trim();
+        const words = mainText ? mainText.split(/\s+/).filter(Boolean) : [];
+        if (words.length < 250) {
+          errors.push(
+            `${rel}: Calculator <main> guide/FAQ copy has only ${words.length} words (expected >= 250)`
+          );
+        }
+      }
+
+      const faqSchema = parsedSchemas.find((s) => s && s["@type"] === "FAQPage");
+      if (!faqSchema) {
+        errors.push(`${rel}: Missing FAQPage JSON-LD schema block`);
+      } else if (!Array.isArray(faqSchema.mainEntity) || faqSchema.mainEntity.length < 4) {
+        const count = Array.isArray(faqSchema.mainEntity) ? faqSchema.mainEntity.length : 0;
+        errors.push(`${rel}: FAQPage JSON-LD has ${count} question(s) (expected >= 4)`);
+      }
+    }
   }
 
-  console.log(`[SEO Check] Audited ${sitemapUrls.size} sitemap URL(s) and ${checkedPages} built HTML page(s).`);
+  if (checkedCalculatorPages < 14) {
+    errors.push(
+      `Expected at least 14 prerendered calculator pages in build/calculators/, found ${checkedCalculatorPages}`
+    );
+  }
+
+  console.log(`[SEO Check] Audited ${sitemapUrls.size} sitemap URL(s), ${checkedPages} built HTML page(s), and ${checkedCalculatorPages} calculator detail page(s).`);
   if (errors.length > 0) {
     console.error(`\n[SEO Check] FAILED with ${errors.length} error(s):`);
     errors.forEach((e) => console.error(`  - ${e}`));

@@ -61,6 +61,15 @@ const LOCATIONS_DATA_PARSED = loadExportedData("../src/data/locationsData.js", "
 const AGENT_PAGES_PARSED = loadExportedData("../src/data/agentPages.js", "AGENT_PAGE_LIST") || [];
 const SEO_OVERRIDES_BLOGS = loadExportedData("../src/data/seoOverrides.js", "BLOG_SEO_OVERRIDES") || {};
 const SEO_OVERRIDES_CALCS = loadExportedData("../src/data/seoOverrides.js", "CALCULATOR_SEO_OVERRIDES") || {};
+const CALCULATOR_GUIDES_PARSED = loadExportedData("../src/data/calculatorGuides.js", "CALCULATOR_GUIDES") || {};
+
+function escapeHtml(val) {
+  return String(val == null ? "" : val)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 function loadPropertySeoHelpers() {
   const abs = path.resolve(__dirname, "../src/lib/propertySeo.js");
@@ -306,7 +315,7 @@ function buildSchemasForPage(page, canonicalUrl, finalDesc) {
         name: "Astittva Marketing",
       },
     };
-    return [
+    const calcSchemas = [
       calcSchema,
       buildBreadcrumbSchema([
         { name: "Home", path: "/" },
@@ -314,6 +323,10 @@ function buildSchemasForPage(page, canonicalUrl, finalDesc) {
         { name: calcName, path: normPath },
       ]),
     ];
+    if (Array.isArray(page.faqs) && page.faqs.length > 0) {
+      calcSchemas.push(buildFaqSchema(page.faqs));
+    }
+    return calcSchemas;
   }
 
   if (page.type === "property") {
@@ -1127,18 +1140,116 @@ const CALCULATOR_PAGES = [
   },
 ];
 
+const ENRICHED_CALCULATOR_PAGES = CALCULATOR_PAGES.map((page) => {
+  const calcSlug = String(page.path || "")
+    .replace(/^\/calculators\//, "")
+    .replace(/\/+$/, "");
+  const entry = CALCULATOR_GUIDES_PARSED[calcSlug];
+  if (!entry) return page;
+  return {
+    ...page,
+    guide: entry.heading ? entry : entry.guide || null,
+    faqs: Array.isArray(entry.faqs) ? entry.faqs : [],
+  };
+});
+
+function buildCalculatorGuideAndFaqHtml(page) {
+  let html = "";
+  if (page.guide) {
+    const g = page.guide;
+    const guideSections = (g.sections || [])
+      .map((sec) => {
+        const paras = (sec.paragraphs || [])
+          .map(
+            (p) =>
+              `<p style="font-family:'Manrope',sans-serif;font-size:15px;line-height:1.75;color:#3A3A3A;margin:10px 0;">${escapeHtml(p)}</p>`
+          )
+          .join("\n");
+
+        const bullets =
+          Array.isArray(sec.bullets) && sec.bullets.length > 0
+            ? `<ul style="margin:12px 0;padding-left:20px;font-family:'Manrope',sans-serif;font-size:15px;line-height:1.75;color:#3A3A3A;">${sec.bullets
+                .map((b) => `<li style="margin:6px 0;">${escapeHtml(b)}</li>`)
+                .join("")}</ul>`
+            : "";
+
+        let tableHtml = "";
+        if (sec.table && Array.isArray(sec.table.headers) && Array.isArray(sec.table.rows)) {
+          const ths = sec.table.headers
+            .map(
+              (h) =>
+                `<th style="padding:10px 12px;border-bottom:1px solid #DAC1BF;text-align:left;background:#FAF3EC;color:#201B15;">${escapeHtml(h)}</th>`
+            )
+            .join("");
+          const trs = sec.table.rows
+            .map(
+              (row) =>
+                `<tr>${row
+                  .map(
+                    (cell) =>
+                      `<td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;color:#3A3A3A;">${escapeHtml(cell)}</td>`
+                  )
+                  .join("")}</tr>`
+            )
+            .join("");
+          tableHtml = `<div style="overflow-x:auto;margin:16px 0;"><table style="width:100%;border-collapse:collapse;border:1px solid #DAC1BF;font-size:14px;"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
+        }
+
+        return `
+        <section style="margin:24px 0;padding-top:20px;border-top:1px solid #EAE0D5;">
+          <h3 style="font-family:'Cinzel',serif;font-size:20px;color:#3B0A11;margin:0 0 10px;">${escapeHtml(sec.subheading)}</h3>
+          ${paras}
+          ${bullets}
+          ${tableHtml}
+        </section>`;
+      })
+      .join("\n");
+
+    html += `
+      <article style="margin:28px 0;padding:28px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;">
+        ${g.eyebrow ? `<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#8A501C;margin-bottom:8px;">${escapeHtml(g.eyebrow)}</div>` : ""}
+        <h2 style="font-family:'Cinzel',serif;font-size:24px;color:#3B0A11;margin:0 0 12px;">${escapeHtml(g.heading)}</h2>
+        <p style="font-family:'Manrope',sans-serif;font-size:16px;line-height:1.75;color:#3A3A3A;margin:0 0 14px;">${escapeHtml(g.intro)}</p>
+        ${guideSections}
+      </article>`;
+  }
+
+  if (Array.isArray(page.faqs) && page.faqs.length > 0) {
+    const faqItems = page.faqs
+      .map(
+        (faq) => `
+        <div style="margin:14px 0;padding:16px 18px;background:#FFF8F4;border:1px solid #EAE0D5;border-radius:6px;">
+          <h3 style="font-family:'Manrope',sans-serif;font-size:16px;font-weight:700;color:#201B15;margin:0 0 8px;">${escapeHtml(faq.q)}</h3>
+          <p style="font-family:'Manrope',sans-serif;font-size:15px;line-height:1.7;color:#4A4A4A;margin:0;">${escapeHtml(faq.a)}</p>
+        </div>`
+      )
+      .join("\n");
+
+    html += `
+      <section style="margin:28px 0;padding:28px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;">
+        <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 14px;">Frequently Asked Questions</h2>
+        ${faqItems}
+      </section>`;
+  }
+
+  return html;
+}
+
 function buildCrawlableBody(page, context = {}) {
   const { topProperties = [], recentBlogs = [] } = context;
 
-  const sectionsHtml = (page.sections || [])
-    .map(
-      (sec) => `
+  const isEnrichedCalc = Boolean(page.guide || (page.path && page.path.startsWith("/calculators/") && Array.isArray(page.faqs) && page.faqs.length > 0));
+  const sectionsHtml = isEnrichedCalc
+    ? buildCalculatorGuideAndFaqHtml(page)
+    : (page.sections || [])
+        .map(
+          (sec) => `
       <section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:6px;">
         <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin-bottom:12px;">${sec.h2}${/[.!?]$/.test(sec.h2) ? "" : "."}</h2>
         <p style="font-family:'Manrope',sans-serif;font-size:16px;line-height:1.75;color:#3A3A3A;">${sec.content}</p>
       </section>`
-    )
-    .join("\n");
+        )
+        .join("\n");
 
   let contextualLinksHtml = "";
 
@@ -1858,7 +1969,7 @@ async function main() {
     ],
   }));
 
-  const allPages = [...STATIC_PAGES, ...agentStaticPages, ...CALCULATOR_PAGES, ...dynamicPages];
+  const allPages = [...STATIC_PAGES, ...agentStaticPages, ...ENRICHED_CALCULATOR_PAGES, ...dynamicPages];
   console.log(`✓ Pre-rendering total of ${allPages.length} public routes`);
 
   const sharedContext = {

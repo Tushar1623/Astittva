@@ -575,7 +575,7 @@ class LeadIn(BaseModel):
     # Legacy compatibility — accept `name` and we'll split it into first/last
     name: Optional[str] = None
     email: EmailStr
-    phone: str
+    phone: Optional[str] = ""
     interest: Optional[str] = ""
     budget: Optional[str] = ""
     message: Optional[str] = ""
