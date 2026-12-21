@@ -1001,3 +1001,16 @@ body.menu-open { overflow: hidden; }
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+.admin-login-input {
+  color-scheme: dark;
+}
+.admin-login-input:-webkit-autofill,
+.admin-login-input:-webkit-autofill:hover,
+.admin-login-input:-webkit-autofill:focus,
+.admin-login-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #160406 inset !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff !important;
+  transition: background-color 5000s ease-in-out 0s;
+}

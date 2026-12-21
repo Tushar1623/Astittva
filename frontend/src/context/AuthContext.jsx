@@ -1,8 +1,14 @@
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import api, {
+  clearSessionTokens,
   extractApiErrorMessage,
+  getStoredRefreshToken,
+  hasStoredSession,
   isLocalBackend,
   isTransientBackendError,
+  isWakeInProgress,
+  refreshAuthSession,
+  setSessionTokens,
   wakeBackend,
 } from "@/lib/api";
 
@@ -11,19 +17,18 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null); // null = checking, false = logged out, object = logged in
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState(null);
 
-  const clearTokens = () => {
-    try {
-      localStorage.removeItem("astitva_token");
-      localStorage.removeItem("astitva_refresh_token");
-      localStorage.removeItem("astitva_has_session");
-    } catch {}
-  };
+  const clearTokens = useCallback(() => {
+    clearSessionTokens();
+  }, []);
 
   const refresh = useCallback(async () => {
+    setAuthError(null);
     try {
       const { data } = await api.get("/auth/me");
       setUser(data);
+      return true;
     } catch (err) {
       let currentErr = err;
       if (isTransientBackendError(currentErr) && !isLocalBackend()) {
@@ -32,7 +37,7 @@ export function AuthProvider({ children }) {
           if (wake.ready) {
             const { data } = await api.get("/auth/me");
             setUser(data);
-            return;
+            return true;
           }
         } catch (retryErr) {
           currentErr = retryErr;
@@ -40,40 +45,34 @@ export function AuthProvider({ children }) {
       }
 
       const status = currentErr?.response?.status;
-      if (status === 401) {
-        let storedRefresh = null;
-        let hasSession = false;
+      if (status === 401 && (getStoredRefreshToken() || hasStoredSession())) {
         try {
-          storedRefresh = localStorage.getItem("astitva_refresh_token");
-          hasSession = Boolean(localStorage.getItem("astitva_has_session"));
-        } catch {}
-
-        if (storedRefresh || hasSession) {
-          try {
-            const refreshRes = await api.post(
-              "/auth/refresh",
-              storedRefresh ? { refresh_token: storedRefresh } : {}
-            );
-            if (refreshRes?.data?.access_token) {
-              try {
-                localStorage.setItem("astitva_token", refreshRes.data.access_token);
-                localStorage.setItem("astitva_has_session", "1");
-              } catch {}
-            }
-            const { data } = await api.get("/auth/me");
-            setUser(data);
-            return;
-          } catch (refreshErr) {
-            currentErr = refreshErr;
+          const refreshRes = await refreshAuthSession();
+          if (refreshRes?.data?.access_token || refreshRes?.data?.refresh_token) {
+            setSessionTokens(refreshRes.data);
           }
+          const { data } = await api.get("/auth/me");
+          setUser(data);
+          return true;
+        } catch (refreshErr) {
+          currentErr = refreshErr;
         }
       }
 
       const finalStatus = currentErr?.response?.status;
       if (finalStatus === 401 || finalStatus === 403 || !isTransientBackendError(currentErr)) {
-        clearTokens();
+        clearSessionTokens();
+        setAuthError(null);
+      } else if (hasStoredSession()) {
+        setAuthError(
+          extractApiErrorMessage(
+            currentErr,
+            "Advisory server is waking up. Please retry your connection."
+          )
+        );
       }
       setUser(false);
+      return false;
     } finally {
       setLoading(false);
     }
@@ -85,9 +84,7 @@ export function AuthProvider({ children }) {
     try {
       const pathname = typeof window !== "undefined" ? window.location.pathname : "";
       isLoginRoute = pathname === "/admin/login" || pathname === "/admin/login/";
-      const hasToken = Boolean(
-        localStorage.getItem("astitva_token") || localStorage.getItem("astitva_has_session")
-      );
+      const hasToken = hasStoredSession();
       const isProtectedAdminRoute =
         pathname.startsWith("/admin") &&
         !isLoginRoute &&
@@ -107,7 +104,8 @@ export function AuthProvider({ children }) {
     }
 
     const onExpired = () => {
-      clearTokens();
+      clearSessionTokens();
+      setAuthError(null);
       setUser(false);
     };
     window.addEventListener("astitva:auth-expired", onExpired);
@@ -115,13 +113,24 @@ export function AuthProvider({ children }) {
   }, [refresh]);
 
   const login = async (email, password, { onStatus } = {}) => {
-    const cleanEmail = String(email || "").trim();
+    const cleanEmail = String(email || "").trim().toLowerCase();
     const cleanPassword = String(password || "");
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { ok: false, error: "Please enter a valid email address." };
+    }
+    if (!cleanPassword) {
+      return { ok: false, error: "Please enter your password." };
+    }
     const payload = { email: cleanEmail, password: cleanPassword };
 
     const performLogin = () => api.post("/auth/login", payload);
 
     try {
+      if (!isLocalBackend() && isWakeInProgress()) {
+        onStatus?.("Connecting to advisory server… please wait.");
+        await wakeBackend({ maxWaitMs: 75000, onProgress: onStatus }).catch(() => {});
+      }
+
       let response;
       try {
         response = await performLogin();
@@ -158,26 +167,29 @@ export function AuthProvider({ children }) {
         throw new Error("Unexpected response from authentication server.");
       }
 
-      try {
-        localStorage.setItem("astitva_has_session", "1");
-        if (data.access_token) localStorage.setItem("astitva_token", data.access_token);
-        if (data.refresh_token) localStorage.setItem("astitva_refresh_token", data.refresh_token);
-      } catch {}
+      setAuthError(null);
+      setSessionTokens(data);
       setUser(data.user);
       return { ok: true };
     } catch (e) {
-      return { ok: false, error: extractApiErrorMessage(e, "Login failed. Please try again.") };
+      return { ok: false, error: extractApiErrorMessage(e, "Unable to sign in right now. Please try again.") };
     }
   };
 
   const logout = async () => {
-    try { await api.post("/auth/logout"); } catch (err) { console.warn("Auth logout error:", err); }
-    clearTokens();
-    setUser(false);
+    try {
+      await api.post("/auth/logout");
+    } catch (err) {
+      console.warn("Auth logout error:", err);
+    } finally {
+      clearTokens();
+      setAuthError(null);
+      setUser(false);
+    }
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, refresh }}>
+    <AuthContext.Provider value={{ user, loading, authError, clearTokens, login, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );

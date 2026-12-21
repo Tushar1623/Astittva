@@ -186,8 +186,28 @@ function createRefreshToken(userId) {
   );
 }
 
-function setAuthCookies(res, accessToken, refreshToken) {
-  const isProduction = process.env.NODE_ENV === "production" || process.env.APP_ENV === "production";
+function isProductionOrHttps(req = null) {
+  if (
+    process.env.NODE_ENV === "production" ||
+    process.env.APP_ENV === "production" ||
+    Boolean(process.env.RENDER || process.env.RENDER_EXTERNAL_URL)
+  ) {
+    return true;
+  }
+  if (req) {
+    const forwardedProto = String(req.headers?.["x-forwarded-proto"] || "")
+      .split(",")[0]
+      .trim()
+      .toLowerCase();
+    if (req.secure || forwardedProto === "https") {
+      return true;
+    }
+  }
+  return false;
+}
+
+function setAuthCookies(res, accessToken, refreshToken, req = null) {
+  const isProduction = isProductionOrHttps(req);
   const cookieSameSite = isProduction ? "none" : "lax";
   res.cookie("access_token", accessToken, {
     httpOnly: true,
@@ -205,8 +225,8 @@ function setAuthCookies(res, accessToken, refreshToken) {
   });
 }
 
-function clearAuthCookies(res) {
-  const isProduction = process.env.NODE_ENV === "production" || process.env.APP_ENV === "production";
+function clearAuthCookies(res, req = null) {
+  const isProduction = isProductionOrHttps(req);
   const cookieSameSite = isProduction ? "none" : "lax";
   res.clearCookie("access_token", { path: "/", secure: isProduction, sameSite: cookieSameSite });
   res.clearCookie("refresh_token", { path: "/", secure: isProduction, sameSite: cookieSameSite });
@@ -1028,40 +1048,86 @@ Sitemap: https://astittva.in/sitemap.xml
 // ---------------------------------------------------------------------------
 // Auth Routes
 // ---------------------------------------------------------------------------
+const ADMIN_EMAIL_ALIASES = [
+  "admin@astitva.com",
+  "admin@astittva.com",
+  "admin@astitva.in",
+  "admin@astittva.in",
+];
+
+function parseUtcDate(value) {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function isLoginLocked(attempt, now = new Date()) {
+  if (!attempt || (attempt.count || 0) < 5) return false;
+  const dt = parseUtcDate(attempt.locked_until);
+  return Boolean(dt && dt > now);
+}
+
 app.post("/api/auth/login", async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password) {
+    const rawEmail = typeof req.body?.email === "string" ? req.body.email : "";
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+    const cleanEmail = rawEmail.toLowerCase().trim();
+    if (!cleanEmail || !password) {
       return res.status(400).json({ detail: "Email and password required" });
     }
-    const cleanEmail = email.toLowerCase().trim();
-    const emailAliases =
-      cleanEmail === "admin@astittva.in" ||
-      cleanEmail === "admin@astitva.in" ||
-      cleanEmail === "admin@astitva.com"
-        ? ["admin@astitva.com", "admin@astittva.in", "admin@astitva.in"]
-        : [cleanEmail];
+    const domainPart = cleanEmail.split("@")[1] || "";
+    if (!cleanEmail.includes("@") || !domainPart.includes(".")) {
+      return res.status(400).json({ detail: "Please enter a valid email address." });
+    }
+    const emailAliases = ADMIN_EMAIL_ALIASES.includes(cleanEmail)
+      ? ADMIN_EMAIL_ALIASES
+      : [cleanEmail];
     const db = getDb();
     if (!db) {
       return res.status(503).json({ detail: "Database service temporarily unavailable. Please try again shortly." });
     }
+
+    const cfIp = String(req.headers?.["cf-connecting-ip"] || "").trim();
+    const xff = String(req.headers?.["x-forwarded-for"] || "").split(",")[0].trim();
+    const clientIp = cfIp || xff || req.ip || "unknown";
+    const identifier = `${clientIp}:${cleanEmail}`;
+    const now = new Date();
+
+    const attempt = await db.collection("login_attempts").findOne({ identifier });
+    if (isLoginLocked(attempt, now)) {
+      return res.status(429).json({ detail: "Too many failed attempts. Try again later." });
+    }
+
     const user = await db.collection("users").findOne({ email: { $in: emailAliases } });
+    const isValid = Boolean(user && user.password_hash && bcrypt.compareSync(password, user.password_hash));
 
-    if (!user || !user.password_hash) {
-      return res.status(401).json({ detail: "Invalid credentials" });
-    }
-
-    const isValid = bcrypt.compareSync(password, user.password_hash);
     if (!isValid) {
+      const lockedUntilIso = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
+      const existingLockedUntil = parseUtcDate(attempt?.locked_until);
+      if (attempt && existingLockedUntil && existingLockedUntil <= now) {
+        await db.collection("login_attempts").updateOne(
+          { identifier },
+          { $set: { count: 1, locked_until: lockedUntilIso } },
+          { upsert: true }
+        );
+      } else {
+        await db.collection("login_attempts").updateOne(
+          { identifier },
+          { $inc: { count: 1 }, $set: { locked_until: lockedUntilIso } },
+          { upsert: true }
+        );
+      }
       return res.status(401).json({ detail: "Invalid credentials" });
     }
+
+    await db.collection("login_attempts").deleteMany({ identifier });
 
     const uid = String(user._id);
     const userRole = user.role || "admin";
     const userName = user.name || "Astitva Admin";
     const access = createAccessToken(uid, user.email, userRole);
     const refresh = createRefreshToken(uid);
-    setAuthCookies(res, access, refresh);
+    setAuthCookies(res, access, refresh, req);
 
     return res.json({
       access_token: access,
@@ -1104,10 +1170,11 @@ app.post("/api/auth/change-password", authenticateUser, async (req, res) => {
     );
     const access = createAccessToken(req.user.id, req.user.email, req.user.role);
     const refresh = createRefreshToken(req.user.id);
-    setAuthCookies(res, access, refresh);
+    setAuthCookies(res, access, refresh, req);
     return res.json({
       ok: true,
       access_token: access,
+      refresh_token: refresh,
       user: {
         id: req.user.id,
         email: req.user.email,
@@ -1169,10 +1236,11 @@ app.post("/api/auth/exchange", async (req, res) => {
     const uid = String(user._id);
     const access = createAccessToken(uid, user.email, user.role);
     const refresh = createRefreshToken(uid);
-    setAuthCookies(res, access, refresh);
+    setAuthCookies(res, access, refresh, req);
     return res.json({
       ok: true,
       access_token: access,
+      refresh_token: refresh,
       user: {
         id: uid,
         email: user.email,
@@ -1187,8 +1255,8 @@ app.post("/api/auth/exchange", async (req, res) => {
   }
 });
 
-app.post("/api/auth/logout", authenticateUser, (req, res) => {
-  clearAuthCookies(res);
+app.post("/api/auth/logout", (req, res) => {
+  clearAuthCookies(res, req);
   return res.json({ ok: true });
 });
 
@@ -1203,32 +1271,55 @@ app.get("/api/auth/me", authenticateUser, (req, res) => {
 });
 
 app.post("/api/auth/refresh", async (req, res) => {
-  const token = req.cookies?.refresh_token || req.body?.refresh_token;
-  if (!token) {
+  const candidateTokens = [];
+  if (typeof req.body?.refresh_token === "string" && req.body.refresh_token) {
+    candidateTokens.push(req.body.refresh_token);
+  }
+  if (req.cookies?.refresh_token && !candidateTokens.includes(req.cookies.refresh_token)) {
+    candidateTokens.push(req.cookies.refresh_token);
+  }
+  if (!candidateTokens.length) {
     return res.status(401).json({ detail: "No refresh token" });
   }
-  try {
-    const payload = jwt.verify(token, JWT_SECRET);
-    if (payload.type !== "refresh") {
-      return res.status(401).json({ detail: "Invalid token type" });
-    }
-    const db = getDb();
-    let query = {};
+
+  const db = getDb();
+  for (const token of candidateTokens) {
     try {
-      query = { _id: new ObjectId(payload.sub) };
+      const payload = jwt.verify(token, JWT_SECRET);
+      if (payload.type !== "refresh") {
+        continue;
+      }
+      let query = {};
+      try {
+        query = { _id: new ObjectId(payload.sub) };
+      } catch {
+        query = { id: payload.sub };
+      }
+      const user = await db.collection("users").findOne(query);
+      if (!user) {
+        continue;
+      }
+      const uid = String(user._id);
+      const access = createAccessToken(uid, user.email, user.role || "admin");
+      const nextRefresh = createRefreshToken(uid);
+      setAuthCookies(res, access, nextRefresh, req);
+      return res.json({
+        ok: true,
+        access_token: access,
+        refresh_token: nextRefresh,
+        user: {
+          id: uid,
+          email: user.email,
+          name: user.name || "Astitva Admin",
+          role: user.role || "admin",
+          must_change_password: Boolean(user.must_change_password),
+        },
+      });
     } catch {
-      query = { id: payload.sub };
+      continue;
     }
-    const user = await db.collection("users").findOne(query);
-    if (!user) {
-      return res.status(401).json({ detail: "User not found" });
-    }
-    const access = createAccessToken(String(user._id), user.email, user.role);
-    setAuthCookies(res, access, token);
-    return res.json({ ok: true, access_token: access });
-  } catch {
-    return res.status(401).json({ detail: "Invalid refresh token" });
   }
+  return res.status(401).json({ detail: "Invalid refresh token" });
 });
 
 // ---------------------------------------------------------------------------
@@ -4749,51 +4840,56 @@ async function ensureDatabaseIndexes() {
 }
 
 async function seedDefaultAdmin() {
-  const isProd = process.env.NODE_ENV === "production" || process.env.APP_ENV === "production";
+  const isProd = isProductionOrHttps();
   const adminEmail = (process.env.ADMIN_EMAIL || "admin@astitva.com").toLowerCase().trim();
   const adminPassword = process.env.ADMIN_PASSWORD || "";
   const adminName = process.env.ADMIN_NAME || "Astitva Admin";
 
-  if (!adminPassword || adminPassword.length < 12) {
-    const msg = "[Auth] ADMIN_PASSWORD is missing or shorter than 12 characters. Refusing to seed admin.";
-    console.error(msg);
-    if (isProd) {
-      throw new Error(msg);
-    }
-    return;
-  }
-
   try {
     const db = getDb();
-    // Remove any extra admin accounts
-    await db.collection("users").deleteMany({ email: { $ne: adminEmail } });
-
-    const existing = await db.collection("users").findOne({ email: adminEmail });
-    if (!existing) {
-      await db.collection("users").insertOne({
-        email: adminEmail,
-        password_hash: bcrypt.hashSync(adminPassword, 10),
-        name: adminName,
-        role: "admin",
-        must_change_password: true,
-        created_at: nowUtcIso(),
-      });
-      console.log(`[Auth] Seeded sole admin account (must_change_password=true): ${adminEmail}`);
+    const existing = await db.collection("users").findOne({
+      $or: [{ email: adminEmail }, { email: { $in: ADMIN_EMAIL_ALIASES } }, { role: "admin" }],
+    });
+    if (existing) {
+      return;
     }
+
+    if (!adminPassword || adminPassword.length < 12) {
+      const msg = "[Auth] ADMIN_PASSWORD is missing or shorter than 12 characters. Refusing to seed admin.";
+      console.error(msg);
+      if (isProd) {
+        throw new Error(msg);
+      }
+      return;
+    }
+
+    await db.collection("users").updateOne(
+      { email: adminEmail },
+      {
+        $setOnInsert: {
+          email: adminEmail,
+          password_hash: bcrypt.hashSync(adminPassword, 10),
+          name: adminName,
+          role: "admin",
+          must_change_password: true,
+          created_at: nowUtcIso(),
+        },
+      },
+      { upsert: true }
+    );
+    console.log(`[Auth] Ensured initial admin account (must_change_password=true): ${adminEmail}`);
   } catch (err) {
     console.error("[Auth] Admin seed check error:", err.message);
+    if (isProd && /ADMIN_PASSWORD/i.test(err?.message || "")) {
+      throw err;
+    }
   }
 }
 
 async function startServer() {
-  const isProd = process.env.NODE_ENV === "production" || process.env.APP_ENV === "production";
+  const isProd = isProductionOrHttps();
   if (isProd && JWT_SECRET === "astitva-secret-key-change-in-prod") {
     console.error("[Auth] FATAL: JWT_SECRET must be set to a strong non-default secret in production.");
-    process.exit(1);
-  }
-  const startupAdminPwd = process.env.ADMIN_PASSWORD || "";
-  if (isProd && (!startupAdminPwd || startupAdminPwd.length < 12)) {
-    console.error("[Auth] FATAL: ADMIN_PASSWORD must be set and at least 12 characters in production.");
     process.exit(1);
   }
   try {

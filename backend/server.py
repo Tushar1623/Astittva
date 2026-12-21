@@ -235,11 +235,28 @@ def create_refresh_token(user_id: str) -> str:
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
-def set_auth_cookies(response: Response, access_token: str, refresh_token: str):
-    is_prod = (
+def is_production_or_https(request: Optional[Request] = None) -> bool:
+    if (
         os.environ.get("APP_ENV", "").lower() == "production"
         or os.environ.get("NODE_ENV", "").lower() == "production"
-    )
+        or bool(os.environ.get("RENDER") or os.environ.get("RENDER_EXTERNAL_URL"))
+    ):
+        return True
+    if request is not None:
+        forwarded_proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+        scheme = (request.url.scheme if getattr(request, "url", None) else "").lower()
+        if forwarded_proto == "https" or scheme == "https":
+            return True
+    return False
+
+
+def set_auth_cookies(
+    response: Response,
+    access_token: str,
+    refresh_token: str,
+    request: Optional[Request] = None,
+):
+    is_prod = is_production_or_https(request)
     cookie_samesite = "none" if is_prod else "lax"
     response.set_cookie(
         "access_token",
@@ -319,7 +336,7 @@ class BridgeExchangeIn(BaseModel):
 
 
 class LoginIn(BaseModel):
-    email: EmailStr
+    email: str
     password: str
 
 
@@ -987,21 +1004,36 @@ async def ensure_admin_seeded_once():
         _admin_seeded = True
 
 
+_ADMIN_EMAIL_ALIASES = (
+    "admin@astitva.com",
+    "admin@astittva.com",
+    "admin@astitva.in",
+    "admin@astittva.in",
+)
+
+
 @api_router.post("/auth/login")
 async def login(payload: LoginIn, response: Response, request: Request):
     await ensure_admin_seeded_once()
 
-    email = payload.email.lower().strip()
-    if email in ("admin@astittva.in", "admin@astitva.in", "admin@astitva.com"):
-        email_aliases = ["admin@astitva.com", "admin@astittva.in", "admin@astitva.in"]
+    email = (payload.email or "").lower().strip()
+    if not email or "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    if not payload.password:
+        raise HTTPException(status_code=400, detail="Password is required.")
+
+    if email in _ADMIN_EMAIL_ALIASES:
+        email_aliases = list(_ADMIN_EMAIL_ALIASES)
     else:
         email_aliases = [email]
 
+    cf_ip = (request.headers.get("cf-connecting-ip") or "").strip()
     forwarded_for = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
-    client_ip = forwarded_for or (request.client.host if request.client else "unknown")
+    client_ip = cf_ip or forwarded_for or (request.client.host if request.client else "unknown")
     identifier = f"{client_ip}:{email}"
 
     # Brute force check
+    now_utc = datetime.now(timezone.utc)
     attempt = await db.login_attempts.find_one({"identifier": identifier})
     if _is_login_locked(attempt):
         raise HTTPException(status_code=429, detail="Too many failed attempts. Try again later.")
@@ -1009,11 +1041,20 @@ async def login(payload: LoginIn, response: Response, request: Request):
     user = await db.users.find_one({"email": {"$in": email_aliases}})
     password_hash = user.get("password_hash", "") if user else ""
     if not user or not password_hash or not verify_password(payload.password, password_hash):
-        await db.login_attempts.update_one(
-            {"identifier": identifier},
-            {"$inc": {"count": 1}, "$set": {"locked_until": (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()}},
-            upsert=True,
-        )
+        locked_until_iso = (now_utc + timedelta(minutes=15)).isoformat()
+        existing_locked_until = _parse_utc_iso(attempt.get("locked_until")) if attempt else None
+        if attempt and existing_locked_until and existing_locked_until <= now_utc:
+            await db.login_attempts.update_one(
+                {"identifier": identifier},
+                {"$set": {"count": 1, "locked_until": locked_until_iso}},
+                upsert=True,
+            )
+        else:
+            await db.login_attempts.update_one(
+                {"identifier": identifier},
+                {"$inc": {"count": 1}, "$set": {"locked_until": locked_until_iso}},
+                upsert=True,
+            )
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     await db.login_attempts.delete_many({"identifier": identifier})
@@ -1022,7 +1063,7 @@ async def login(payload: LoginIn, response: Response, request: Request):
     user_name = user.get("name", "Astitva Admin")
     access = create_access_token(uid, user["email"], user_role)
     refresh = create_refresh_token(uid)
-    set_auth_cookies(response, access, refresh)
+    set_auth_cookies(response, access, refresh, request=request)
     return {
         "access_token": access,
         "refresh_token": refresh,
@@ -1039,6 +1080,7 @@ async def login(payload: LoginIn, response: Response, request: Request):
 @api_router.post("/auth/change-password")
 async def change_password(
     payload: ChangePasswordIn,
+    request: Request,
     response: Response,
     user: dict = Depends(get_current_user),
 ):
@@ -1058,10 +1100,11 @@ async def change_password(
     )
     access = create_access_token(user["id"], user["email"], user["role"])
     refresh = create_refresh_token(user["id"])
-    set_auth_cookies(response, access, refresh)
+    set_auth_cookies(response, access, refresh, request=request)
     return {
         "ok": True,
         "access_token": access,
+        "refresh_token": refresh,
         "user": {
             "id": user["id"],
             "email": user["email"],
@@ -1114,10 +1157,11 @@ async def exchange_bridge_code(payload: BridgeExchangeIn, request: Request, resp
     uid = str(user["_id"])
     access = create_access_token(uid, user["email"], user["role"])
     refresh = create_refresh_token(uid)
-    set_auth_cookies(response, access, refresh)
+    set_auth_cookies(response, access, refresh, request=request)
     return {
         "ok": True,
         "access_token": access,
+        "refresh_token": refresh,
         "user": {
             "id": uid,
             "email": user["email"],
@@ -1129,11 +1173,8 @@ async def exchange_bridge_code(payload: BridgeExchangeIn, request: Request, resp
 
 
 @api_router.post("/auth/logout")
-async def logout(response: Response, _user: dict = Depends(get_current_user)):
-    is_prod = (
-        os.environ.get("APP_ENV", "").lower() == "production"
-        or os.environ.get("NODE_ENV", "").lower() == "production"
-    )
+async def logout(request: Request, response: Response):
+    is_prod = is_production_or_https(request)
     cookie_samesite = "none" if is_prod else "lax"
     response.delete_cookie("access_token", path="/", secure=is_prod, samesite=cookie_samesite)
     response.delete_cookie("refresh_token", path="/", secure=is_prod, samesite=cookie_samesite)
@@ -1153,31 +1194,51 @@ async def me(user: dict = Depends(get_current_user)):
 
 @api_router.post("/auth/refresh")
 async def refresh_token(request: Request, response: Response):
-    token = request.cookies.get("refresh_token")
-    if not token:
-        try:
-            body = await request.json()
-            if isinstance(body, dict):
-                token = body.get("refresh_token")
-        except Exception:
-            token = None
-    if not token:
-        raise HTTPException(status_code=401, detail="No refresh token")
+    candidate_tokens = []
     try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        if payload.get("type") != "refresh":
-            raise HTTPException(status_code=401, detail="Invalid token type")
-        sub = payload.get("sub")
-        if not sub or not ObjectId.is_valid(str(sub)):
-            raise HTTPException(status_code=401, detail="Invalid refresh token")
-        user = await db.users.find_one({"_id": ObjectId(sub)})
-        if not user:
-            raise HTTPException(status_code=401, detail="User not found")
-        access = create_access_token(str(user["_id"]), user["email"], user.get("role", "admin"))
-        set_auth_cookies(response, access, token)
-        return {"ok": True, "access_token": access}
-    except (jwt.InvalidTokenError, InvalidId, TypeError):
-        raise HTTPException(status_code=401, detail="Invalid refresh token")
+        body = await request.json()
+        if isinstance(body, dict) and body.get("refresh_token"):
+            candidate_tokens.append(str(body.get("refresh_token")))
+    except Exception:
+        pass
+    cookie_token = request.cookies.get("refresh_token")
+    if cookie_token and cookie_token not in candidate_tokens:
+        candidate_tokens.append(cookie_token)
+
+    if not candidate_tokens:
+        raise HTTPException(status_code=401, detail="No refresh token")
+
+    for token in candidate_tokens:
+        try:
+            payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+            if payload.get("type") != "refresh":
+                continue
+            sub = payload.get("sub")
+            if not sub or not ObjectId.is_valid(str(sub)):
+                continue
+            user = await db.users.find_one({"_id": ObjectId(sub)})
+            if not user:
+                continue
+            uid = str(user["_id"])
+            access = create_access_token(uid, user["email"], user.get("role", "admin"))
+            next_refresh = create_refresh_token(uid)
+            set_auth_cookies(response, access, next_refresh, request=request)
+            return {
+                "ok": True,
+                "access_token": access,
+                "refresh_token": next_refresh,
+                "user": {
+                    "id": uid,
+                    "email": user["email"],
+                    "name": user.get("name", "Astitva Admin"),
+                    "role": user.get("role", "admin"),
+                    "must_change_password": bool(user.get("must_change_password", False)),
+                },
+            }
+        except (jwt.InvalidTokenError, InvalidId, TypeError):
+            continue
+
+    raise HTTPException(status_code=401, detail="Invalid refresh token")
 
 
 # ---------------------- User Management (admin only) ----------------------
@@ -3899,10 +3960,15 @@ async def seed_admin():
     email = os.environ.get("ADMIN_EMAIL", "admin@astitva.com").lower().strip()
     password = os.environ.get("ADMIN_PASSWORD", "")
     name = os.environ.get("ADMIN_NAME", "Astitva Admin")
-    is_prod = (
-        os.environ.get("APP_ENV", "").lower() == "production"
-        or os.environ.get("NODE_ENV", "").lower() == "production"
+    is_prod = is_production_or_https()
+
+    # Check if an admin user already exists before requiring ADMIN_PASSWORD so
+    # production restarts never lock out existing admins or wipe staff users.
+    existing = await db.users.find_one(
+        {"$or": [{"email": email}, {"email": {"$in": list(_ADMIN_EMAIL_ALIASES)}}, {"role": "admin"}]}
     )
+    if existing is not None:
+        return
 
     if not password or len(password) < 12:
         msg = "ADMIN_PASSWORD is missing or shorter than 12 characters; refusing to seed admin user."
@@ -3911,33 +3977,29 @@ async def seed_admin():
             raise RuntimeError(msg)
         return
 
-    # Strictly ensure only the single authorized admin account exists
-    await db.users.delete_many({"email": {"$ne": email}})
-    existing = await db.users.find_one({"email": email})
-    if existing is None:
-        await db.users.insert_one({
-            "email": email,
-            "password_hash": hash_password(password),
-            "name": name,
-            "role": "admin",
-            "must_change_password": True,
-            "created_at": now_utc_iso(),
-        })
-        logger.info(f"Seeded sole admin user (must_change_password=True): {email}")
+    await db.users.update_one(
+        {"email": email},
+        {
+            "$setOnInsert": {
+                "email": email,
+                "password_hash": hash_password(password),
+                "name": name,
+                "role": "admin",
+                "must_change_password": True,
+                "created_at": now_utc_iso(),
+            }
+        },
+        upsert=True,
+    )
+    logger.info(f"Ensured initial admin user (must_change_password=True): {email}")
 
 
 @app.on_event("startup")
 async def on_startup():
     global _admin_seeded
-    is_prod = (
-        os.environ.get("APP_ENV", "").lower() == "production"
-        or os.environ.get("NODE_ENV", "").lower() == "production"
-    )
+    is_prod = is_production_or_https()
     if is_prod and JWT_SECRET == "astitva-secret-key-change-in-prod":
         raise RuntimeError("JWT_SECRET must be set to a non-default secret in production.")
-    admin_pwd = os.environ.get("ADMIN_PASSWORD", "")
-    if is_prod and (not admin_pwd or len(admin_pwd) < 12):
-        raise RuntimeError("ADMIN_PASSWORD must be set and at least 12 characters in production.")
     try:
         # Run index initialization concurrently to minimize Render cold-start latency
         index_tasks = [

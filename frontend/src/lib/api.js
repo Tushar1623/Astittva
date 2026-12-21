@@ -50,6 +50,83 @@ export function isLocalBackend() {
   return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(API);
 }
 
+const AUTH_TOKEN_KEY = "astitva_token";
+const AUTH_REFRESH_KEY = "astitva_refresh_token";
+const AUTH_SESSION_KEY = "astitva_has_session";
+
+let memoryAccessToken = null;
+let memoryRefreshToken = null;
+let memoryHasSession = false;
+
+function safeStorageGet(key) {
+  try {
+    return typeof window !== "undefined" ? window.localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeStorageSet(key, value) {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(key, value);
+    }
+  } catch {
+    // Fallback to in-memory store when storage is restricted
+  }
+}
+
+function safeStorageRemove(key) {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+export function getStoredAccessToken() {
+  return memoryAccessToken || safeStorageGet(AUTH_TOKEN_KEY);
+}
+
+export function getStoredRefreshToken() {
+  return memoryRefreshToken || safeStorageGet(AUTH_REFRESH_KEY);
+}
+
+export function hasStoredSession() {
+  return Boolean(
+    memoryHasSession ||
+      memoryAccessToken ||
+      memoryRefreshToken ||
+      safeStorageGet(AUTH_TOKEN_KEY) ||
+      safeStorageGet(AUTH_REFRESH_KEY) ||
+      safeStorageGet(AUTH_SESSION_KEY)
+  );
+}
+
+export function setSessionTokens({ access_token, refresh_token } = {}) {
+  memoryHasSession = true;
+  safeStorageSet(AUTH_SESSION_KEY, "1");
+  if (access_token) {
+    memoryAccessToken = access_token;
+    safeStorageSet(AUTH_TOKEN_KEY, access_token);
+  }
+  if (refresh_token) {
+    memoryRefreshToken = refresh_token;
+    safeStorageSet(AUTH_REFRESH_KEY, refresh_token);
+  }
+}
+
+export function clearSessionTokens() {
+  memoryAccessToken = null;
+  memoryRefreshToken = null;
+  memoryHasSession = false;
+  safeStorageRemove(AUTH_TOKEN_KEY);
+  safeStorageRemove(AUTH_REFRESH_KEY);
+  safeStorageRemove(AUTH_SESSION_KEY);
+}
+
 function isHtmlPayload(data) {
   if (typeof data !== "string") return false;
   const trimmed = data.trim().toLowerCase();
@@ -61,11 +138,20 @@ export function isTransientBackendError(err) {
   if (!err.response) return true; // Network error, timeout, or CORS-blocked 502/503/500 during cold boot
   const status = err.response.status;
   if (status === 408 || (status >= 502 && status <= 524)) return true;
+  if (status === 429) {
+    const detail = typeof err.response.data?.detail === "string" ? err.response.data.detail : "";
+    const isAppLockout = /too many failed attempts/i.test(detail);
+    if (!isAppLockout) return true; // Proxy/CDN cold-wake rate limit
+  }
   if (isHtmlPayload(err.response.data)) return true;
   return false;
 }
 
 let wakePromise = null;
+
+export function isWakeInProgress() {
+  return Boolean(wakePromise);
+}
 
 /**
  * Wake a sleeping backend (e.g. Render free-tier cold start) via /healthz.
@@ -119,22 +205,39 @@ const api = axios.create({
   timeout: 60000, // 60s timeout handles Render free-tier cold starts
 });
 
-// Attach Bearer token from localStorage when present (for cross-origin production APIs)
+// Attach Bearer token from memory/localStorage when present (for cross-origin production APIs)
 api.interceptors.request.use((config) => {
-  try {
-    const token =
-      typeof window !== "undefined" ? window.localStorage.getItem("astitva_token") : null;
-    if (token) {
-      config.headers = config.headers || {};
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  } catch {
-    // Ignore storage access errors in restricted/incognito contexts
+  const token = getStoredAccessToken();
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
 
 let refreshPromise = null;
+
+export async function refreshAuthSession() {
+  if (!refreshPromise) {
+    const storedRefresh = getStoredRefreshToken();
+    refreshPromise = axios
+      .post(
+        `${API}/auth/refresh`,
+        storedRefresh ? { refresh_token: storedRefresh } : {},
+        { withCredentials: true, timeout: 60000 }
+      )
+      .then((res) => {
+        if (res?.data?.access_token || res?.data?.refresh_token) {
+          setSessionTokens(res.data);
+        }
+        return res;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
 
 // Reject HTML fallback responses & auto-refresh expired Bearer tokens on 401
 api.interceptors.response.use(
@@ -186,31 +289,9 @@ api.interceptors.response.use(
     if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
       originalRequest._retry = true;
       try {
-        if (!refreshPromise) {
-          let storedRefresh = null;
-          try {
-            storedRefresh =
-              typeof window !== "undefined"
-                ? window.localStorage.getItem("astitva_refresh_token")
-                : null;
-          } catch {}
-          refreshPromise = axios
-            .post(
-              `${API}/auth/refresh`,
-              storedRefresh ? { refresh_token: storedRefresh } : {},
-              { withCredentials: true, timeout: 60000 }
-            )
-            .finally(() => {
-              refreshPromise = null;
-            });
-        }
-
-        const { data } = await refreshPromise;
+        const { data } = await refreshAuthSession();
         if (data?.access_token) {
-          try {
-            window.localStorage.setItem("astitva_token", data.access_token);
-            window.localStorage.setItem("astitva_has_session", "1");
-          } catch {}
+          setSessionTokens(data);
           originalRequest.headers = originalRequest.headers || {};
           originalRequest.headers.Authorization = `Bearer ${data.access_token}`;
           return api(originalRequest);
@@ -218,11 +299,7 @@ api.interceptors.response.use(
       } catch (refreshErr) {
         const refreshStatus = refreshErr?.response?.status;
         if (refreshStatus === 401 || refreshStatus === 403) {
-          try {
-            window.localStorage.removeItem("astitva_token");
-            window.localStorage.removeItem("astitva_refresh_token");
-            window.localStorage.removeItem("astitva_has_session");
-          } catch {}
+          clearSessionTokens();
           if (typeof window !== "undefined") {
             window.dispatchEvent(new Event("astitva:auth-expired"));
           }
@@ -235,10 +312,24 @@ api.interceptors.response.use(
 );
 
 export function formatApiErrorDetail(detail) {
-  if (detail == null) return "Something went wrong. Please try again.";
-  if (typeof detail === "string") return detail;
-  if (Array.isArray(detail))
-    return detail.map((e) => (e && typeof e.msg === "string" ? e.msg : JSON.stringify(e))).filter(Boolean).join(" ");
+  if (detail == null) return "";
+  if (typeof detail === "string") {
+    if (/not a valid email address/i.test(detail)) {
+      return "Please enter a valid email address.";
+    }
+    return detail.trim();
+  }
+  if (Array.isArray(detail)) {
+    const msgs = detail
+      .map((e) => {
+        if (!e) return "";
+        const raw = typeof e.msg === "string" ? e.msg : JSON.stringify(e);
+        if (/not a valid email address/i.test(raw)) return "Please enter a valid email address.";
+        return raw;
+      })
+      .filter(Boolean);
+    return msgs.join(" ");
+  }
   if (detail && typeof detail.msg === "string") return detail.msg;
   return String(detail);
 }
@@ -261,9 +352,20 @@ export function extractApiErrorMessage(err, fallback = "Something went wrong. Pl
   }
 
   const status = err.response?.status;
+  if (typeof data === "string" && data.trim()) {
+    if (status === 429 && !/failed attempts/i.test(data)) {
+      return "Advisory server is warming up. Please wait a moment and try again.";
+    }
+    if (data.trim().length < 220) {
+      return data.trim();
+    }
+  }
+
+  if (status === 400) return "Please check your inputs and try again.";
   if (status === 401) return "Invalid credentials.";
   if (status === 403) return "Access denied.";
   if (status === 404) return "Requested backend endpoint was not found.";
+  if (status === 422) return "Please verify your email address and password format.";
   if (status === 429) return "Too many failed attempts. Please try again later.";
   if (status === 502 || status === 503 || status === 504) {
     return "Advisory server is starting up or temporarily unavailable. Please try again in a few seconds.";

@@ -34,17 +34,27 @@
       }
 
       try {
-        const res = await fetch('/api/auth/exchange', {
+        const host = window.location.hostname || '';
+        const apiBase =
+          host.includes('astittva.in') || (host && host !== 'localhost' && host !== '127.0.0.1')
+            ? 'https://astittva-backend.onrender.com/api'
+            : '/api';
+        const res = await fetch(apiBase + '/auth/exchange', {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ code: code }),
         });
+        const data = await res.json().catch(function () { return {}; });
         if (!res.ok) {
-          const err = await res.json().catch(function () { return {}; });
-          statusEl.textContent = err.detail || 'Authentication code is invalid or expired.';
+          statusEl.textContent = data.detail || 'Authentication code is invalid or expired.';
           return;
         }
+        try {
+          localStorage.setItem('astitva_has_session', '1');
+          if (data.access_token) localStorage.setItem('astitva_token', data.access_token);
+          if (data.refresh_token) localStorage.setItem('astitva_refresh_token', data.refresh_token);
+        } catch (e) {}
         window.location.replace(safeTarget);
       } catch (e) {
         statusEl.textContent = 'Unable to reach authentication service.';

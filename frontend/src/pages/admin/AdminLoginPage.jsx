@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { isLocalBackend, wakeBackend } from "@/lib/api";
 import { LOGO_URL } from "@/lib/site";
@@ -7,10 +8,13 @@ import { toast } from "sonner";
 import Seo from "@/components/Seo";
 
 export default function AdminLoginPage() {
-  const { login, user } = useAuth();
+  const { login, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
   const [error, setError] = useState("");
@@ -25,11 +29,30 @@ export default function AdminLoginPage() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (loading || authLoading) return;
     const formElements = e.currentTarget?.elements;
-    const submittedEmail = (email || formElements?.email?.value || "").trim();
-    const submittedPassword = password || formElements?.password?.value || "";
+    const submittedEmail = (
+      emailRef.current?.value ||
+      formElements?.email?.value ||
+      email ||
+      ""
+    ).trim();
+    const submittedPassword =
+      passwordRef.current?.value ||
+      formElements?.password?.value ||
+      password ||
+      "";
     if (submittedEmail !== email) setEmail(submittedEmail);
     if (submittedPassword !== password) setPassword(submittedPassword);
+
+    if (!submittedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(submittedEmail)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+    if (!submittedPassword) {
+      setError("Please enter your password.");
+      return;
+    }
 
     setLoading(true);
     setError("");
@@ -45,9 +68,9 @@ export default function AdminLoginPage() {
       });
       if (res.ok) {
         toast.success("Welcome back");
-        navigate("/admin");
+        navigate("/admin", { replace: true });
       } else {
-        setError(res.error || "Login failed");
+        setError(res.error || "Unable to sign in right now. Please try again.");
       }
     } finally {
       clearTimeout(slowTimer);
@@ -98,18 +121,23 @@ export default function AdminLoginPage() {
           data-testid="login-form"
         >
           <div>
-            <label className="block text-[10px] tracking-[0.25em] uppercase text-[#D4A359] font-semibold mb-2">
+            <label htmlFor="admin-login-email" className="block text-[10px] tracking-[0.25em] uppercase text-[#D4A359] font-semibold mb-2">
               Email Address
             </label>
             <input
+              ref={emailRef}
+              id="admin-login-email"
               type="email"
               name="email"
               autoComplete="email"
               required
               data-testid="login-email"
-              className="w-full h-12 px-4 rounded-[8px] bg-black/35 border border-white/15 focus:border-[#D4A359] focus:bg-black/50 text-white text-sm placeholder-white/30 transition-all outline-none"
+              className="admin-login-input w-full h-12 px-4 rounded-[8px] bg-black/35 border border-white/15 focus:border-[#D4A359] focus:bg-black/50 text-white text-sm placeholder-white/30 transition-all outline-none"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError("");
+              }}
               placeholder="admin@astitva.com"
               autoFocus
             />
@@ -117,45 +145,61 @@ export default function AdminLoginPage() {
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="block text-[10px] tracking-[0.25em] uppercase text-[#D4A359] font-semibold">
+              <label htmlFor="admin-login-password" className="block text-[10px] tracking-[0.25em] uppercase text-[#D4A359] font-semibold">
                 Password
               </label>
             </div>
-            <input
-              type="password"
-              name="password"
-              autoComplete="current-password"
-              required
-              data-testid="login-password"
-              className="w-full h-12 px-4 rounded-[8px] bg-black/35 border border-white/15 focus:border-[#D4A359] focus:bg-black/50 text-white text-sm placeholder-white/30 transition-all outline-none"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
-            />
+            <div className="relative">
+              <input
+                ref={passwordRef}
+                id="admin-login-password"
+                type={showPassword ? "text" : "password"}
+                name="password"
+                autoComplete="current-password"
+                required
+                data-testid="login-password"
+                className="admin-login-input w-full h-12 pl-4 pr-12 rounded-[8px] bg-black/35 border border-white/15 focus:border-[#D4A359] focus:bg-black/50 text-white text-sm placeholder-white/30 transition-all outline-none"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (error) setError("");
+                }}
+                placeholder="••••••••••••"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                data-testid="login-toggle-password"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-white/60 hover:text-[#D4A359] transition-colors cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
-          {statusMsg && !error && (
-            <div data-testid="login-status" className="p-3 rounded-[6px] bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs">
-              {statusMsg}
+          {(statusMsg || authLoading) && !error && (
+            <div role="status" data-testid="login-status" className="p-3 rounded-[6px] bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs">
+              {statusMsg || "Verifying active session…"}
             </div>
           )}
 
           {error && (
-            <div data-testid="login-error" className="p-3 rounded-[6px] bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+            <div role="alert" data-testid="login-error" className="p-3 rounded-[6px] bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
               {error}
             </div>
           )}
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || authLoading}
             data-testid="login-submit"
-            className="w-full h-12 rounded-[8px] text-white font-sans text-xs tracking-[0.20em] uppercase font-semibold transition-all duration-300 hover:brightness-110 active:scale-[0.99] disabled:opacity-50 shadow-[0_6px_20px_rgba(184,115,51,0.35)]"
+            className="w-full min-h-[48px] h-12 rounded-[8px] text-white font-sans text-xs tracking-[0.20em] uppercase font-semibold transition-all duration-300 hover:brightness-110 active:scale-[0.99] disabled:opacity-50 shadow-[0_6px_20px_rgba(184,115,51,0.35)] cursor-pointer disabled:cursor-not-allowed"
             style={{
               background: "linear-gradient(135deg, #B87333 0%, #D4A359 50%, #B87333 100%)",
             }}
           >
-            {loading ? "Authenticating…" : "Access Console"}
+            {authLoading ? "Checking Session…" : loading ? "Authenticating…" : "Access Console"}
           </button>
 
         </form>

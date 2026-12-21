@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import api, { extractApiErrorMessage } from "@/lib/api";
+import api, { extractApiErrorMessage, setSessionTokens } from "@/lib/api";
 import { toast } from "sonner";
 import { AdminThemeProvider, useAdminTheme, AdminThemeToggle } from "@/context/AdminThemeContext";
 import { LOGO_URL } from "@/lib/site";
@@ -24,6 +24,8 @@ import {
   User,
   Compass,
   Calculator,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import Seo from "@/components/Seo";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -32,6 +34,7 @@ function ForcePasswordChangeGate({ onLogout, onSuccess }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPasswords, setShowPasswords] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -52,8 +55,8 @@ function ForcePasswordChangeGate({ onLogout, onSuccess }) {
         current_password: currentPassword,
         new_password: newPassword,
       });
-      if (data?.access_token) {
-        try { localStorage.setItem("astitva_token", data.access_token); } catch {}
+      if (data?.access_token || data?.refresh_token) {
+        setSessionTokens(data);
       }
       toast.success("Admin password updated.");
       await onSuccess();
@@ -67,27 +70,37 @@ function ForcePasswordChangeGate({ onLogout, onSuccess }) {
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-[var(--admin-bg)] text-[var(--admin-text-primary)]">
       <div className="w-full max-w-md rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-8 shadow-lg">
-        <h1 className="font-serif-display text-2xl font-semibold mb-2">Password Change Required</h1>
+        <div className="flex items-start justify-between gap-3 mb-2">
+          <h1 className="font-serif-display text-2xl font-semibold">Password Change Required</h1>
+          <button
+            type="button"
+            onClick={() => setShowPasswords((v) => !v)}
+            aria-label={showPasswords ? "Hide passwords" : "Show passwords"}
+            className="min-w-[44px] min-h-[44px] -mt-2 -mr-2 flex items-center justify-center rounded-md text-[var(--admin-text-secondary)] hover:text-[var(--admin-accent)] cursor-pointer"
+          >
+            {showPasswords ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </button>
+        </div>
         <p className="text-xs text-[var(--admin-text-secondary)] mb-6 leading-relaxed">
           Your admin account was seeded with an initial password. You must set a new unique password (at least 12 characters) before accessing the console.
         </p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-[11px] uppercase tracking-wider mb-1.5 text-[var(--admin-text-secondary)]">Current Password</label>
-            <input type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full h-10 px-3 rounded border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm" />
+            <input type={showPasswords ? "text" : "password"} required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full h-11 px-3 rounded border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm" />
           </div>
           <div>
             <label className="block text-[11px] uppercase tracking-wider mb-1.5 text-[var(--admin-text-secondary)]">New Password (min 12 chars)</label>
-            <input type="password" required minLength={12} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full h-10 px-3 rounded border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm" />
+            <input type={showPasswords ? "text" : "password"} required minLength={12} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full h-11 px-3 rounded border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm" />
           </div>
           <div>
             <label className="block text-[11px] uppercase tracking-wider mb-1.5 text-[var(--admin-text-secondary)]">Confirm New Password</label>
-            <input type="password" required minLength={12} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full h-10 px-3 rounded border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm" />
+            <input type={showPasswords ? "text" : "password"} required minLength={12} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full h-11 px-3 rounded border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm" />
           </div>
-          {error && <div className="p-2.5 rounded bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs">{error}</div>}
+          {error && <div role="alert" className="p-2.5 rounded bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs">{error}</div>}
           <div className="flex items-center justify-between pt-2 gap-3">
-            <button type="button" onClick={onLogout} className="px-4 py-2 text-xs rounded border border-[var(--admin-border)] hover:bg-[var(--admin-surface-2)]">Sign Out</button>
-            <button type="submit" disabled={saving} className="px-5 py-2 text-xs font-semibold uppercase tracking-wider rounded bg-[#B87333] text-white disabled:opacity-50">
+            <button type="button" onClick={onLogout} className="min-h-[44px] px-4 py-2 text-xs rounded border border-[var(--admin-border)] hover:bg-[var(--admin-surface-2)] cursor-pointer">Sign Out</button>
+            <button type="submit" disabled={saving} className="min-h-[44px] px-5 py-2 text-xs font-semibold uppercase tracking-wider rounded bg-[#B87333] text-white disabled:opacity-50 cursor-pointer">
               {saving ? "Updating..." : "Update Password"}
             </button>
           </div>
