@@ -59,6 +59,7 @@ const RESPONSIVE_POSITION_CSS = `
 
 export default function CinematicHero() {
   const [idx, setIdx] = useState(0);
+  const [unlockedSlides, setUnlockedSlides] = useState(1);
   // `mounted` flips true one frame after first render — this lets every slide
   // (including slide 0) animate FROM scale(1.04) TO scale(1.10), instead of
   // appearing frozen at the end-state on initial paint.
@@ -66,30 +67,32 @@ export default function CinematicHero() {
   const preloaded = useRef(new Set());
   const intervalRef = useRef(null);
 
-  // Preload ALL images immediately on mount so transitions never wait on network.
-  // Slide 0 already gets fetchPriority=high via the rendered <img>; we add a
-  // hidden <link rel="preload"> for slide 1 so the first transition has the
-  // next image fully decoded before the swap.
+  // Unlock upcoming slides incrementally right before transition so initial load downloads only Slide 0.
   useEffect(() => {
-    // Pick the WebP variant that matches the viewport so we don't waste
-    // ~150KB on mobile downloading the desktop-sized image.
     const isMobile =
       typeof window !== "undefined" && window.innerWidth <= 768;
-    SLIDES.forEach((s, i) => {
-      if (preloaded.current.has(s.src)) return;
-      const url = s.src.replace(
-        /\.(jpe?g|png)$/i,
-        isMobile ? "-mobile.webp" : ".webp"
-      );
-      const img = new Image();
-      if (i <= 1 && "fetchPriority" in img) {
-        img.fetchPriority = "high";
+    const warmTimer = setTimeout(() => {
+      setUnlockedSlides((prev) => Math.max(prev, 2));
+      const nextSlide = SLIDES[1];
+      if (nextSlide && !preloaded.current.has(nextSlide.src)) {
+        const url = nextSlide.src.replace(
+          /\.(jpe?g|png)$/i,
+          isMobile ? "-mobile.webp" : ".webp"
+        );
+        const img = new Image();
+        img.decoding = "async";
+        img.src = url;
+        preloaded.current.add(nextSlide.src);
       }
-      img.decoding = "async";
-      img.src = url;
-      preloaded.current.add(s.src);
-    });
+    }, FIRST_TRANSITION_MS - 500);
+    return () => clearTimeout(warmTimer);
   }, []);
+
+  useEffect(() => {
+    if (idx > 0) {
+      setUnlockedSlides((prev) => Math.min(SLIDES.length, Math.max(prev, idx + 2)));
+    }
+  }, [idx]);
 
   useEffect(() => {
     // Double-rAF: paint once at scale(1.04), then on the next frame flip
@@ -129,6 +132,7 @@ export default function CinematicHero() {
       {/* All slides rendered simultaneously — only opacity toggles.
           No mount/unmount → no black flash, true cross-fade. */}
       {SLIDES.map((slide, i) => {
+        if (i >= unlockedSlides) return null;
         const active = i === idx;
         return (
           <div
@@ -159,11 +163,13 @@ export default function CinematicHero() {
                 srcSet={slide.src.replace(/\.(jpe?g|png)$/i, ".webp")}
               />
               <img
-                src={slide.src}
+                src={slide.src.replace(/\.(jpe?g|png)$/i, ".webp")}
                 alt={slide.caption}
-                loading="eager"
-                fetchPriority={i <= 1 ? "high" : "auto"}
-                decoding="async"
+                width="1200"
+                height="760"
+                loading={i === 0 ? "eager" : "lazy"}
+                fetchPriority={i === 0 ? "high" : "low"}
+                decoding={i === 0 ? "sync" : "async"}
                 className={`w-full h-full object-cover cinematic-slide-${i}`}
                 style={{ filter: "saturate(1.08) contrast(1.04) brightness(0.96)" }}
               />

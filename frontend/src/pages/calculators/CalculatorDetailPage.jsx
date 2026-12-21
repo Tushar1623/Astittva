@@ -35,9 +35,7 @@ import {
 import {
   getTargetBudgetFromCalculator,
   getMatchingFlatsForBudget,
-  buildCalculationSummaryLines,
-  downloadCalculationPdf,
-} from "@/lib/calculatorPdf";
+} from "@/lib/calculatorMatcher";
 
 // Format helper for Indian Rupee amounts
 function formatIndianCurrency(amount) {
@@ -161,27 +159,30 @@ function CalculatorInner({ calculator }) {
       return;
     }
 
-    const summary = buildCalculationSummaryLines({
-      calculator,
-      inputs,
-      results,
-      targetBudgetLabel: targetBudget.budgetLabel,
-      matchedFlats,
-      formatCurrency: formatIndianCurrency,
-    });
+    setLeadSubmitting(true);
+    try {
+      const { buildCalculationSummaryLines, downloadCalculationPdf } = await import(
+        "@/lib/calculatorPdf"
+      );
+      const summary = buildCalculationSummaryLines({
+        calculator,
+        inputs,
+        results,
+        targetBudgetLabel: targetBudget.budgetLabel,
+        matchedFlats,
+        formatCurrency: formatIndianCurrency,
+      });
 
-    if (pdfTab === "whatsapp") {
-      let digits = leadPhone.replace(/\D/g, "");
-      if (digits.length === 12 && digits.startsWith("91")) {
-        digits = digits.slice(2);
-      }
-      if (digits.length !== 10) {
-        toast.error("Please enter a valid 10-digit WhatsApp number.");
-        return;
-      }
+      if (pdfTab === "whatsapp") {
+        let digits = leadPhone.replace(/\D/g, "");
+        if (digits.length === 12 && digits.startsWith("91")) {
+          digits = digits.slice(2);
+        }
+        if (digits.length !== 10) {
+          toast.error("Please enter a valid 10-digit WhatsApp number.");
+          return;
+        }
 
-      setLeadSubmitting(true);
-      try {
         downloadCalculationPdf({
           calculatorName: calculator.name,
           calculatorSlug: calculator.slug,
@@ -224,20 +225,15 @@ function CalculatorInner({ calculator }) {
             "Your calculation PDF is downloaded. Tap below if WhatsApp didn't open automatically.",
         });
         toast.success("PDF downloaded! Opening WhatsApp summary.");
-      } finally {
-        setLeadSubmitting(false);
+        return;
       }
-      return;
-    }
 
-    const cleanEmail = leadEmail.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      toast.error("Please enter a valid email address.");
-      return;
-    }
+      const cleanEmail = leadEmail.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        toast.error("Please enter a valid email address.");
+        return;
+      }
 
-    setLeadSubmitting(true);
-    try {
       downloadCalculationPdf({
         calculatorName: calculator.name,
         calculatorSlug: calculator.slug,

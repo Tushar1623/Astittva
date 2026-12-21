@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import { isLocalBackend, wakeBackend } from "@/lib/api";
 import { LOGO_URL } from "@/lib/site";
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
@@ -11,22 +12,48 @@ export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [statusMsg, setStatusMsg] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!isLocalBackend()) {
+      wakeBackend({ maxWaitMs: 35000 }).catch(() => {});
+    }
+  }, []);
 
   if (user && user !== false) return <Navigate to="/admin" replace />;
 
   const submit = async (e) => {
     e.preventDefault();
+    const formElements = e.currentTarget?.elements;
+    const submittedEmail = (email || formElements?.email?.value || "").trim();
+    const submittedPassword = password || formElements?.password?.value || "";
+    if (submittedEmail !== email) setEmail(submittedEmail);
+    if (submittedPassword !== password) setPassword(submittedPassword);
+
     setLoading(true);
     setError("");
-    const res = await login(email, password);
-    if (res.ok) {
-      toast.success("Welcome back");
-      navigate("/admin");
-    } else {
-      setError(res.error || "Login failed");
+    setStatusMsg("");
+
+    const slowTimer = setTimeout(() => {
+      setStatusMsg((prev) => prev || "Connecting to advisory server… please wait.");
+    }, 2500);
+
+    try {
+      const res = await login(submittedEmail, submittedPassword, {
+        onStatus: (msg) => setStatusMsg(msg),
+      });
+      if (res.ok) {
+        toast.success("Welcome back");
+        navigate("/admin");
+      } else {
+        setError(res.error || "Login failed");
+      }
+    } finally {
+      clearTimeout(slowTimer);
+      setStatusMsg("");
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
@@ -76,6 +103,8 @@ export default function AdminLoginPage() {
             </label>
             <input
               type="email"
+              name="email"
+              autoComplete="email"
               required
               data-testid="login-email"
               className="w-full h-12 px-4 rounded-[8px] bg-black/35 border border-white/15 focus:border-[#D4A359] focus:bg-black/50 text-white text-sm placeholder-white/30 transition-all outline-none"
@@ -94,6 +123,8 @@ export default function AdminLoginPage() {
             </div>
             <input
               type="password"
+              name="password"
+              autoComplete="current-password"
               required
               data-testid="login-password"
               className="w-full h-12 px-4 rounded-[8px] bg-black/35 border border-white/15 focus:border-[#D4A359] focus:bg-black/50 text-white text-sm placeholder-white/30 transition-all outline-none"
@@ -102,6 +133,12 @@ export default function AdminLoginPage() {
               placeholder="••••••••••••"
             />
           </div>
+
+          {statusMsg && !error && (
+            <div data-testid="login-status" className="p-3 rounded-[6px] bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs">
+              {statusMsg}
+            </div>
+          )}
 
           {error && (
             <div data-testid="login-error" className="p-3 rounded-[6px] bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">

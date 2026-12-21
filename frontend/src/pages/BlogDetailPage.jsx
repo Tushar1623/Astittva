@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import { Calendar, ArrowLeft, ArrowUpRight } from "lucide-react";
 import api, { isGoogleDriveImage, driveImageUrl, driveProxyUrl, getGoogleDriveFileId } from "@/lib/api";
 import Seo from "@/components/Seo";
@@ -9,6 +8,7 @@ import { sanitizeBlogHtml } from "@/lib/sanitize";
 import { resolveBlogImage, pickBlogFallback } from "@/lib/blogImages";
 import ShareButton from "@/components/ShareButton";
 import SafeImage from "@/components/SafeImage";
+import DesktopStickyLeadCard from "@/components/DesktopStickyLeadCard";
 import seedBlogs from "@/data/seedBlogs.json";
 import { BLOG_SEO_OVERRIDES } from "@/data/seoOverrides";
 
@@ -96,7 +96,7 @@ export default function BlogDetailPage() {
     );
   }
 
-  const img = resolveBlogImage(blog, 1200);
+  const img = resolveBlogImage(blog, 900);
   const matchedArea = ["New Town", "Rajarhat", "Salt Lake", "EM Bypass", "Kolkata"].find((a) =>
     `${blog.title} ${blog.short_description || ""}`.toLowerCase().includes(a.toLowerCase())
   ) || "Kolkata";
@@ -173,13 +173,9 @@ export default function BlogDetailPage() {
       />
 
       {/* ============== HERO ============== */}
-      <section className="relative pt-32 sm:pt-40 pb-10 sm:pb-14">
-        <div className="max-w-[900px] mx-auto px-6 sm:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-          >
+      <section className="relative pt-32 sm:pt-40 pb-10 sm:pb-12">
+        <div className="max-w-[1200px] mx-auto px-6 sm:px-8">
+          <div className="max-w-[820px]">
             {/* Breadcrumb Navigation */}
             <nav data-nosnippet="" aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#544341] mb-6 font-sans">
               <Link to="/" className="hover:text-copper transition-colors">Home</Link>
@@ -193,7 +189,7 @@ export default function BlogDetailPage() {
               <Link
                 to="/blogs"
                 data-testid="back-to-blogs"
-                className="inline-flex items-center gap-2 text-[10px] tracking-[0.35em] uppercase text-[#544341] hover:text-copper transition"
+                className="inline-flex items-center gap-2 min-h-[44px] py-2 text-[10px] tracking-[0.35em] uppercase text-[#544341] hover:text-copper transition"
               >
                 <ArrowLeft className="w-3 h-3" strokeWidth={1.4} /> The Journal
               </Link>
@@ -237,19 +233,16 @@ export default function BlogDetailPage() {
                 {blog.short_description}
               </p>
             )}
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* ============== FEATURED IMAGE ============== */}
       {img && (
-        <section className="relative pb-10 sm:pb-16">
-          <div className="max-w-[1180px] mx-auto px-6 sm:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.15 }}
-              className="featured-image-container blog-featured-image-container relative bg-[#FDF2E7] rounded-xl border border-[#DAC1BF]"
+        <section className="relative pb-10 sm:pb-12">
+          <div className="max-w-[1200px] mx-auto px-6 sm:px-8">
+            <div
+              className="featured-image-container blog-featured-image-container relative bg-[#FDF2E7] rounded-xl border border-[#DAC1BF] max-w-[920px]"
               data-testid="blog-hero-image"
             >
               <SafeImage
@@ -259,79 +252,91 @@ export default function BlogDetailPage() {
                 type="blog"
                 seed={blog}
                 fallbackSrc={pickBlogFallback(blog)}
-                width={1200}
+                width={900}
+                imgWidth={900}
+                imgHeight={506}
                 className="w-full h-auto block rounded-xl"
               />
-            </motion.div>
+            </div>
           </div>
         </section>
       )}
 
-      {/* ============== BODY ============== */}
+      {/* ============== 2-COLUMN BODY + DESKTOP STICKY LEAD CARD ============== */}
       <section className="relative pb-24">
-        <div className="max-w-[720px] mx-auto px-6 sm:px-8">
-          <motion.article
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.2 }}
-            className="blog-prose"
-            data-testid="blog-body"
-            dangerouslySetInnerHTML={{ __html: sanitizeBlogHtml(blog.body) }}
-          />
+        <div className="max-w-[1200px] mx-auto px-6 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          <div className="lg:col-span-8 min-w-0">
+            <article
+              className="blog-prose"
+              data-testid="blog-body"
+              dangerouslySetInnerHTML={{ __html: sanitizeBlogHtml(blog.body) }}
+            />
 
-          {/* Contextual Locality & Investment Linking */}
-          <div className="mt-12 p-6 rounded-[8px] bg-white border border-[#DAC1BF] text-[#201B15]">
-            <h3 className="font-serif text-lg font-bold mb-2">Explore Kolkata's Key Real Estate Corridors</h3>
-            <p className="text-sm text-[#544341] mb-4">
-              Planning to buy or invest? Explore our comprehensive locality intelligence guides, price benchmarks, and verified developments across Kolkata:
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link to="/new-town-real-estate-agent" className="btn-outline text-xs py-2 px-4">Real Estate Agent in New Town</Link>
-              <Link to="/rajarhat-property-consultant" className="btn-outline text-xs py-2 px-4">Property Consultant in Rajarhat</Link>
-              <Link to="/salt-lake-real-estate-agent" className="btn-outline text-xs py-2 px-4">Real Estate Agent in Salt Lake</Link>
-              <Link to="/locations/em-bypass" className="btn-outline text-xs py-2 px-4">EM Bypass Hub</Link>
-              <Link to="/locations/new-town-rajarhat" className="btn-outline text-xs py-2 px-4">New Town &amp; Rajarhat Hub</Link>
-              <Link to="/locations/new-alipore" className="btn-outline text-xs py-2 px-4">New Alipore Hub</Link>
-              <Link to="/properties" className="btn-primary text-xs py-2 px-4">Browse Properties</Link>
-              <Link to="/calculators/home-loan-emi" className="btn-outline text-xs py-2 px-4">EMI Calculator</Link>
+            {/* Contextual Locality & Investment Linking */}
+            <div className="mt-12 p-6 rounded-[8px] bg-white border border-[#DAC1BF] text-[#201B15]">
+              <h3 className="font-serif text-lg font-bold mb-2">Explore Kolkata's Key Real Estate Corridors</h3>
+              <p className="text-sm text-[#544341] mb-4">
+                Planning to buy or invest? Explore our comprehensive locality intelligence guides, price benchmarks, and verified developments across Kolkata:
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Link to="/new-town-real-estate-agent" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">Real Estate Agent in New Town</Link>
+                <Link to="/rajarhat-property-consultant" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">Property Consultant in Rajarhat</Link>
+                <Link to="/salt-lake-real-estate-agent" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">Real Estate Agent in Salt Lake</Link>
+                <Link to="/locations/em-bypass" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">EM Bypass Hub</Link>
+                <Link to="/locations/new-town-rajarhat" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">New Town &amp; Rajarhat Hub</Link>
+                <Link to="/locations/new-alipore" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">New Alipore Hub</Link>
+                <Link to="/properties" className="btn-primary text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">Browse Properties</Link>
+                <Link to="/calculators/home-loan-emi" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">EMI Calculator</Link>
+              </div>
             </div>
-          </div>
 
-          <div className="mt-16 pt-10 border-t border-[#DAC1BF] flex flex-wrap items-center justify-between gap-4">
-            <Link
-              to="/blogs"
-              className="inline-flex items-center gap-2 text-[10px] tracking-[0.3em] uppercase text-[#544341] hover:text-copper transition"
-            >
-              <ArrowLeft className="w-3 h-3" strokeWidth={1.4} /> Back to the Journal
-            </Link>
-            <div className="flex flex-wrap items-center gap-3">
-              <ShareButton
-                item={blog}
-                title={blog.title}
-                description={blog.short_description || ""}
-                url={`https://astittva.in/blogs/${blog.slug}`}
-                image={img}
-                type="blog"
-                category={blog.category || ""}
-                author={blog.author || ""}
-                date={formatDate(blog.publish_date || blog.created_at)}
-                variant="light"
-                label="Share Article"
-              />
+            <div className="mt-16 pt-10 border-t border-[#DAC1BF] flex flex-wrap items-center justify-between gap-4">
               <Link
-                to="/contact"
-                className="inline-flex items-center gap-2 text-[10px] tracking-[0.3em] uppercase text-copper hover:text-copper-hover transition"
+                to="/blogs"
+                className="inline-flex items-center gap-2 min-h-[44px] py-2 text-[10px] tracking-[0.3em] uppercase text-[#544341] hover:text-copper transition"
               >
-                Speak to an Advisor <ArrowUpRight className="w-3 h-3" />
+                <ArrowLeft className="w-3 h-3" strokeWidth={1.4} /> Back to the Journal
               </Link>
+              <div className="flex flex-wrap items-center gap-3">
+                <ShareButton
+                  item={blog}
+                  title={blog.title}
+                  description={blog.short_description || ""}
+                  url={`https://astittva.in/blogs/${blog.slug}`}
+                  image={img}
+                  type="blog"
+                  category={blog.category || ""}
+                  author={blog.author || ""}
+                  date={formatDate(blog.publish_date || blog.created_at)}
+                  variant="light"
+                  label="Share Article"
+                />
+                <Link
+                  to="/contact"
+                  className="inline-flex items-center gap-2 min-h-[44px] py-2 text-[10px] tracking-[0.3em] uppercase text-copper hover:text-copper-hover transition"
+                >
+                  Speak to an Advisor <ArrowUpRight className="w-3 h-3" />
+                </Link>
+              </div>
             </div>
+
+            <footer data-nosnippet="" className="mt-10 pt-6 border-t border-[#DAC1BF]">
+              <p className="text-xs text-[#544341] text-center">
+                Estimates for guidance only. Confirm with a registered professional.
+              </p>
+            </footer>
           </div>
 
-          <footer data-nosnippet="" className="mt-10 pt-6 border-t border-[#DAC1BF]">
-            <p className="text-xs text-[#544341] text-center">
-              Estimates for guidance only. Confirm with a registered professional.
-            </p>
-          </footer>
+          <aside className="lg:col-span-4 lg:sticky lg:top-24 self-start">
+            <DesktopStickyLeadCard
+              priceLabel="₹55L – ₹5Cr+"
+              priceCaption={`Verified ${matchedArea} Flats`}
+              contextTitle={blog.title}
+              contextLocation={matchedArea}
+              leadType="Blog Editorial Enquiry"
+              whatsappMessage={`Hi Astittva Team, I was reading "${blog.title}" and would like the brochure & best pricing for verified ${matchedArea} projects.`}
+            />
+          </aside>
         </div>
       </section>
     </div>

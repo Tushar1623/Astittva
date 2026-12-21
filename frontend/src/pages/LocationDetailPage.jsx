@@ -1,9 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import {
-  MapPin,
-  Building2,
   TrendingUp,
   ShieldCheck,
   ArrowRight,
@@ -11,30 +8,23 @@ import {
   Train,
   CheckCircle2,
   Phone,
-  MessageCircle,
   Stethoscope,
   GraduationCap,
   Hotel,
   ShoppingBag,
   Compass,
   Sparkles,
-  ExternalLink,
 } from "lucide-react";
 
 import Seo from "@/components/Seo";
 import PropertyCard from "@/components/PropertyCard";
+import LuxImage from "@/components/LuxImage";
+import DesktopStickyLeadCard from "@/components/DesktopStickyLeadCard";
 import { LOCATIONS_DATA } from "@/data/locationsData";
 import { buildBreadcrumbSchema, buildFaqSchema, SITE_URL } from "@/lib/seoConfig";
 import seedProperties from "@/data/seedProperties.json";
-import { whatsappLink, PHONE_DISPLAY } from "@/lib/site";
+import { PHONE_DISPLAY } from "@/lib/site";
 import api from "@/lib/api";
-
-const fadeUp = {
-  initial: { opacity: 0, y: 25 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.2 },
-  transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] },
-};
 
 export default function LocationDetailPage({ locationKey }) {
   const { slug } = useParams();
@@ -128,13 +118,15 @@ export default function LocationDetailPage({ locationKey }) {
 
       {/* ===================== HERO SECTION ===================== */}
       <section className="relative min-h-[580px] lg:min-h-[640px] flex items-center overflow-hidden bg-[#1a0e10]">
-        {/* Background Image with subtle parallax feel */}
+        {/* Background Image with responsive WebP + eager priority */}
         <div className="absolute inset-0 z-0">
-          <img
+          <LuxImage
             src={locationData.heroImage}
             alt={locationData.fullName}
+            eager={true}
+            width={1400}
+            height={640}
             className="w-full h-full object-cover object-center opacity-40 scale-105"
-            loading="eager"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#2C0002]/95 via-[#2C0002]/85 to-[#2C0002]/80" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#2C0002] via-transparent to-black/40" />
@@ -201,365 +193,314 @@ export default function LocationDetailPage({ locationKey }) {
         </div>
       </section>
 
-      {/* ===================== LOCALITY OVERVIEW ===================== */}
-      <section className="py-16 sm:py-24">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-            <motion.div {...fadeUp} className="lg:col-span-7">
-              <div className="eyebrow-line mb-6">
-                <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
-                  Locality Intelligence
-                </span>
-              </div>
-              <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl text-[#201B15] leading-[1.12] mb-6">
-                A Strategic Address in Kolkata&apos;s Urban Landscape
-              </h2>
-              {locationData.overview.map((para, i) => (
-                <p key={i} className="text-[#544341] text-base sm:text-lg leading-[1.8] mb-5 font-light">
-                  {para}
-                </p>
-              ))}
-
-              <div className="mt-8 pt-8 border-t border-[#DAC1BF] flex flex-wrap gap-6 text-sm text-[#544341]">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-copper shrink-0" />
-                  <span>100% WBRERA Verified Projects</span>
+      {/* ===================== 2-COLUMN DESKTOP BODY + STICKY LEAD CARD ===================== */}
+      <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16 py-12 sm:py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          <div className="lg:col-span-8 min-w-0 space-y-16">
+            {/* LOCALITY OVERVIEW */}
+            <section>
+              <div>
+                <div className="eyebrow-line mb-6">
+                  <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
+                    Locality Intelligence
+                  </span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Compass className="w-5 h-5 text-copper shrink-0" />
-                  <span>Dedicated Area Specialists</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-copper shrink-0" />
-                  <span>Comprehensive Title Due Diligence</span>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Side Card: Market Outlook */}
-            <motion.div
-              {...fadeUp}
-              className="lg:col-span-5 bg-white rounded-xl border border-[#DAC1BF] p-8 sm:p-10 shadow-xs"
-            >
-              <div className="text-[10px] tracking-[0.35em] uppercase text-copper font-semibold mb-2">
-                2026 Micro-Market Matrix
-              </div>
-              <h3 className="font-serif-display text-2xl text-[#201B15] mb-6">
-                {locationData.name} Investment Benchmark
-              </h3>
-
-              <div className="space-y-5 text-sm divide-y divide-[#DAC1BF]">
-                <div className="flex justify-between items-center pt-2">
-                  <span className="text-[#666]">Starting Capital</span>
-                  <span className="font-medium text-[#201B15]">{locationData.startingPrice}</span>
-                </div>
-                <div className="flex justify-between items-center pt-4">
-                  <span className="text-[#666]">Avg Price Range</span>
-                  <span className="font-medium text-[#201B15]">{locationData.avgSqftRate}</span>
-                </div>
-                <div className="flex justify-between items-center pt-4">
-                  <span className="text-[#666]">Expected Rental Yield</span>
-                  <span className="font-medium text-emerald-700">{locationData.rentalYield}</span>
-                </div>
-                <div className="flex justify-between items-center pt-4">
-                  <span className="text-[#666]">Historical Capital Growth</span>
-                  <span className="font-medium text-copper">{locationData.appreciationRate}</span>
-                </div>
-              </div>
-
-              <div className="mt-8 pt-6 border-t border-[#DAC1BF]">
-                <a
-                  href="#advisory-contact"
-                  className="btn-primary w-full inline-flex items-center justify-center gap-2"
-                >
-                  Request Locality Price Report <ArrowRight className="w-3.5 h-3.5" />
-                </a>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== CONNECTIVITY & INFRASTRUCTURE ===================== */}
-      <section className="py-16 sm:py-24 bg-[#FDF2E7] border-y border-[#DAC1BF]">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <motion.div {...fadeUp} className="max-w-2xl mb-12 sm:mb-16">
-            <div className="eyebrow-line mb-6">
-              <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
-                Transit & Arteries
-              </span>
-            </div>
-            <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl text-[#201B15] leading-[1.12]">
-              Connectivity &amp; Infrastructure Radar
-            </h2>
-            <p className="mt-4 text-[#555] text-base leading-relaxed">
-              Strategic transit corridors, upcoming metro expansions, and express boulevards that anchor long-term capital value in {locationData.name}.
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-            {locationData.connectivity.map((conn, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: i * 0.1 }}
-                className="bg-white rounded-xl border border-[#DAC1BF] p-7 sm:p-8 hover:border-copper transition-all shadow-xs"
-              >
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-full bg-copper/10 border border-copper/30 flex items-center justify-center shrink-0">
-                    <Train className="w-5 h-5 text-copper" />
-                  </div>
-                  <div>
-                    <h3 className="font-serif-display text-xl text-[#201B15] mb-2 font-medium">
-                      {conn.title}
-                    </h3>
-                    <p className="text-[#544341] text-sm leading-relaxed font-light">
-                      {conn.desc}
-                    </p>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== AVAILABLE PROPERTIES SHOWCASE ===================== */}
-      <section id="available-properties" className="py-16 sm:py-24">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16">
-            <div>
-              <div className="eyebrow-line mb-6">
-                <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
-                  Curated Portfolio
-                </span>
-              </div>
-              <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl text-[#201B15] leading-[1.12]">
-                Featured Residences in {locationData.name}
-              </h2>
-            </div>
-            <Link
-              to={`/properties?location=${encodeURIComponent(locationData.name)}`}
-              className="inline-flex items-center gap-2 text-xs tracking-[0.25em] uppercase text-copper hover:text-[#201B15] font-semibold border-b border-copper/40 pb-1 transition-colors"
-            >
-              Explore All {locationData.name} Properties <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-            {matchingProperties.map((property, idx) => (
-              <PropertyCard
-                key={property.id || property._id || idx}
-                property={property}
-                index={idx}
-                variant="grid"
-              />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== SOCIAL INFRASTRUCTURE ===================== */}
-      <section className="py-16 sm:py-24 bg-[#FDF2E7] border-y border-[#DAC1BF]">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <motion.div {...fadeUp} className="max-w-2xl mb-12 sm:mb-16">
-            <div className="eyebrow-line mb-6">
-              <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
-                Social Fabric
-              </span>
-            </div>
-            <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl text-[#201B15] leading-[1.12]">
-              Living in {locationData.name}
-            </h2>
-            <p className="mt-4 text-[#555] text-base leading-relaxed">
-              Every address we represent is evaluated through the lens of family lifestyle, healthcare accessibility, educational excellence, and elite recreation.
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Healthcare */}
-            <div className="bg-white rounded-xl border border-[#DAC1BF] p-7 shadow-xs">
-              <div className="flex items-center gap-3 mb-4">
-                <Stethoscope className="w-5 h-5 text-copper" />
-                <h3 className="font-serif-display text-lg text-[#201B15] font-semibold">Super-Specialty Care</h3>
-              </div>
-              <ul className="space-y-2.5 text-xs text-[#555]">
-                {locationData.socialInfrastructure.healthcare.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-copper mt-0.5 shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Education */}
-            <div className="bg-white rounded-xl border border-[#DAC1BF] p-7 shadow-xs">
-              <div className="flex items-center gap-3 mb-4">
-                <GraduationCap className="w-5 h-5 text-copper" />
-                <h3 className="font-serif-display text-lg text-[#201B15] font-semibold">Schools &amp; Campuses</h3>
-              </div>
-              <ul className="space-y-2.5 text-xs text-[#555]">
-                {locationData.socialInfrastructure.education.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-copper mt-0.5 shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Hospitality */}
-            <div className="bg-white rounded-xl border border-[#DAC1BF] p-7 shadow-xs">
-              <div className="flex items-center gap-3 mb-4">
-                <Hotel className="w-5 h-5 text-copper" />
-                <h3 className="font-serif-display text-lg text-[#201B15] font-semibold">Luxury Hotels &amp; Dining</h3>
-              </div>
-              <ul className="space-y-2.5 text-xs text-[#555]">
-                {locationData.socialInfrastructure.hospitality.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-copper mt-0.5 shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Retail */}
-            <div className="bg-white rounded-xl border border-[#DAC1BF] p-7 shadow-xs">
-              <div className="flex items-center gap-3 mb-4">
-                <ShoppingBag className="w-5 h-5 text-copper" />
-                <h3 className="font-serif-display text-lg text-[#201B15] font-semibold">Retail &amp; Leisure</h3>
-              </div>
-              <ul className="space-y-2.5 text-xs text-[#555]">
-                {locationData.socialInfrastructure.retail.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-copper mt-0.5 shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== BUYER & INVESTOR GUIDE ===================== */}
-      <section className="py-16 sm:py-24">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16">
-          <div className="bg-[#2C0002] text-white p-8 sm:p-12 lg:p-16 border border-copper/30">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-              <div className="lg:col-span-7">
-                <div className="text-[10px] tracking-[0.4em] uppercase text-copper font-semibold mb-3">
-                  Investment Advisory
-                </div>
-                <h2 className="font-serif-display text-3xl sm:text-4xl text-white leading-[1.15] mb-5">
-                  Buyer &amp; Investor Guide for {locationData.name}
+                <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl text-[#201B15] leading-[1.12] mb-6">
+                  A Strategic Address in Kolkata&apos;s Urban Landscape
                 </h2>
-                <p className="text-white/80 text-base leading-relaxed mb-6 font-light">
-                  {locationData.investorConsiderations.summary}
-                </p>
-                <div className="space-y-3.5">
-                  {locationData.investorConsiderations.highlights.map((h, i) => (
-                    <div key={i} className="flex items-start gap-3">
-                      <Sparkles className="w-4 h-4 text-copper mt-1 shrink-0" />
-                      <span className="text-sm text-white/90 font-light">{h}</span>
-                    </div>
-                  ))}
+                {locationData.overview.map((para, i) => (
+                  <p key={i} className="text-[#544341] text-base sm:text-lg leading-[1.8] mb-5 font-light">
+                    {para}
+                  </p>
+                ))}
+
+                <div className="mt-8 pt-8 border-t border-[#DAC1BF] flex flex-wrap gap-6 text-sm text-[#544341]">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-5 h-5 text-copper shrink-0" />
+                    <span>100% WBRERA Verified Projects</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Compass className="w-5 h-5 text-copper shrink-0" />
+                    <span>Dedicated Area Specialists</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="w-5 h-5 text-copper shrink-0" />
+                    <span>Comprehensive Title Due Diligence</span>
+                  </div>
                 </div>
               </div>
 
-              <div className="lg:col-span-5 bg-white/5 border border-white/10 p-6 sm:p-8 rounded-sm">
-                <h3 className="font-serif-display text-xl text-white mb-4">
-                  Planning a Purchase in {locationData.name}?
+              {/* Micro-Market Investment Matrix */}
+              <div className="mt-8 bg-white rounded-xl border border-[#DAC1BF] p-7 sm:p-8 shadow-xs">
+                <div className="text-[10px] tracking-[0.35em] uppercase text-copper font-semibold mb-2">
+                  2026 Micro-Market Matrix
+                </div>
+                <h3 className="font-serif-display text-2xl text-[#201B15] mb-6">
+                  {locationData.name} Investment Benchmark
                 </h3>
-                <p className="text-white/70 text-xs leading-relaxed mb-6">
-                  Astittva Marketing is Kolkata&apos;s leading property consultancy. We provide comprehensive legal verification, developer negotiation, floor plan optimization, and home loan advisory.
-                </p>
-                <div className="space-y-3">
-                  <a
-                    href={`tel:${PHONE_DISPLAY.replace(/\s/g, "")}`}
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-copper hover:bg-copper/90 text-white text-xs tracking-wider uppercase font-semibold transition"
-                  >
-                    <Phone className="w-3.5 h-3.5" /> Call Advisory: {PHONE_DISPLAY}
-                  </a>
-                  <a
-                    href={whatsappLink(`Hi Astittva, I want investment guidance for properties in ${locationData.name}.`)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-white/10 hover:bg-white/20 text-white text-xs tracking-wider uppercase font-semibold transition border border-white/20"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Locality Desk
-                  </a>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                  <div className="p-4 rounded-lg bg-[#FFF8F4] border border-[#DAC1BF]/70">
+                    <div className="text-[#666] text-xs">Starting Capital</div>
+                    <div className="font-semibold text-[#201B15] mt-1">{locationData.startingPrice}</div>
+                  </div>
+                  <div className="p-4 rounded-lg bg-[#FFF8F4] border border-[#DAC1BF]/70">
+                    <div className="text-[#666] text-xs">Avg Price Range</div>
+                    <div className="font-semibold text-[#201B15] mt-1">{locationData.avgSqftRate}</div>
+                  </div>
+                  <div className="p-4 rounded-lg bg-[#FFF8F4] border border-[#DAC1BF]/70">
+                    <div className="text-[#666] text-xs">Expected Rental Yield</div>
+                    <div className="font-semibold text-emerald-700 mt-1">{locationData.rentalYield}</div>
+                  </div>
+                  <div className="p-4 rounded-lg bg-[#FFF8F4] border border-[#DAC1BF]/70">
+                    <div className="text-[#666] text-xs">Historical Capital Growth</div>
+                    <div className="font-semibold text-copper mt-1">{locationData.appreciationRate}</div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
+            </section>
 
-      {/* ===================== FREQUENTLY ASKED QUESTIONS ===================== */}
-      <section className="py-16 sm:py-24 bg-[#FDF2E7] border-t border-[#DAC1BF]">
-        <div className="max-w-[1000px] mx-auto px-6 sm:px-8">
-          <motion.div {...fadeUp} className="text-center mb-12">
-            <div className="eyebrow-line justify-center mb-4">
-              <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
-                Knowledge &amp; Clarity
-              </span>
-            </div>
-            <h2 className="font-serif-display text-3xl sm:text-4xl text-[#201B15]">
-              Frequently Asked Questions: {locationData.name}
-            </h2>
-            <p className="mt-3 text-[#555] text-sm">
-              Critical buyer questions on pricing, metro connectivity, stamp duty, and investment safety answered by Astittva Marketing advisors.
-            </p>
-          </motion.div>
+            {/* CONNECTIVITY & INFRASTRUCTURE */}
+            <section className="p-6 sm:p-8 rounded-2xl bg-[#FDF2E7] border border-[#DAC1BF]">
+              <div className="max-w-2xl mb-8">
+                <div className="eyebrow-line mb-4">
+                  <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
+                    Transit & Arteries
+                  </span>
+                </div>
+                <h2 className="font-serif-display text-3xl sm:text-4xl text-[#201B15] leading-[1.12]">
+                  Connectivity &amp; Infrastructure Radar
+                </h2>
+                <p className="mt-3 text-[#555] text-sm sm:text-base leading-relaxed">
+                  Strategic transit corridors, upcoming metro expansions, and express boulevards that anchor long-term capital value in {locationData.name}.
+                </p>
+              </div>
 
-          <div className="space-y-4">
-            {locationData.faqs.map((faq, idx) => {
-              const isOpen = openFaq === idx;
-              return (
-                <div
-                  key={idx}
-                  className="bg-white rounded-xl border border-[#DAC1BF] overflow-hidden shadow-xs transition-colors"
-                >
-                  <button
-                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                    className="w-full flex items-center justify-between text-left p-5 sm:p-6 gap-4"
-                    aria-expanded={isOpen}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {locationData.connectivity.map((conn, i) => (
+                  <div
+                    key={i}
+                    className="bg-white rounded-xl border border-[#DAC1BF] p-6 hover:border-copper transition-all shadow-xs"
                   >
-                    <span className="font-serif-display text-base sm:text-lg text-[#201B15] font-medium">
-                      {faq.q}
+                    <div className="flex items-start gap-3.5">
+                      <div className="w-10 h-10 rounded-full bg-copper/10 border border-copper/30 flex items-center justify-center shrink-0">
+                        <Train className="w-5 h-5 text-copper" />
+                      </div>
+                      <div>
+                        <h3 className="font-serif-display text-lg text-[#201B15] mb-1.5 font-medium">
+                          {conn.title}
+                        </h3>
+                        <p className="text-[#544341] text-sm leading-relaxed font-light">
+                          {conn.desc}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* AVAILABLE PROPERTIES SHOWCASE */}
+            <section id="available-properties">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                <div>
+                  <div className="eyebrow-line mb-4">
+                    <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
+                      Curated Portfolio
                     </span>
-                    <ChevronDown
-                      className={`w-4 h-4 text-copper shrink-0 transition-transform duration-300 ${
-                        isOpen ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="overflow-hidden"
+                  </div>
+                  <h2 className="font-serif-display text-3xl sm:text-4xl text-[#201B15] leading-[1.12]">
+                    Featured Residences in {locationData.name}
+                  </h2>
+                </div>
+                <Link
+                  to={`/properties?location=${encodeURIComponent(locationData.name)}`}
+                  className="inline-flex items-center gap-2 min-h-[44px] py-2 text-xs tracking-[0.2em] uppercase text-copper hover:text-[#201B15] font-semibold border-b border-copper/40 transition-colors"
+                >
+                  Explore All {locationData.name} Properties <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {matchingProperties.map((property, idx) => (
+                  <PropertyCard
+                    key={property.id || property._id || idx}
+                    property={property}
+                    index={idx}
+                    variant="grid"
+                  />
+                ))}
+              </div>
+            </section>
+
+            {/* SOCIAL INFRASTRUCTURE */}
+            <section className="p-6 sm:p-8 rounded-2xl bg-[#FDF2E7] border border-[#DAC1BF]">
+              <div className="max-w-2xl mb-8">
+                <div className="eyebrow-line mb-4">
+                  <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
+                    Social Fabric
+                  </span>
+                </div>
+                <h2 className="font-serif-display text-3xl sm:text-4xl text-[#201B15] leading-[1.12]">
+                  Living in {locationData.name}
+                </h2>
+                <p className="mt-3 text-[#555] text-sm sm:text-base leading-relaxed">
+                  Every address we represent is evaluated through the lens of family lifestyle, healthcare accessibility, educational excellence, and elite recreation.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {/* Healthcare */}
+                <div className="bg-white rounded-xl border border-[#DAC1BF] p-6 shadow-xs">
+                  <div className="flex items-center gap-3 mb-3">
+                    <Stethoscope className="w-5 h-5 text-copper" />
+                    <h3 className="font-serif-display text-lg text-[#201B15] font-semibold">Super-Specialty Care</h3>
+                  </div>
+                  <ul className="space-y-2 text-xs text-[#555]">
+                    {locationData.socialInfrastructure.healthcare.map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-copper mt-0.5 shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Education */}
+                <div className="bg-white rounded-xl border border-[#DAC1BF] p-6 shadow-xs">
+                  <div className="flex items-center gap-3 mb-3">
+                    <GraduationCap className="w-5 h-5 text-copper" />
+                    <h3 className="font-serif-display text-lg text-[#201B15] font-semibold">Schools &amp; Campuses</h3>
+                  </div>
+                  <ul className="space-y-2 text-xs text-[#555]">
+                    {locationData.socialInfrastructure.education.map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-copper mt-0.5 shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Hospitality */}
+                <div className="bg-white rounded-xl border border-[#DAC1BF] p-6 shadow-xs">
+                  <div className="flex items-center gap-3 mb-3">
+                    <Hotel className="w-5 h-5 text-copper" />
+                    <h3 className="font-serif-display text-lg text-[#201B15] font-semibold">Luxury Hotels &amp; Dining</h3>
+                  </div>
+                  <ul className="space-y-2 text-xs text-[#555]">
+                    {locationData.socialInfrastructure.hospitality.map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-copper mt-0.5 shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Retail */}
+                <div className="bg-white rounded-xl border border-[#DAC1BF] p-6 shadow-xs">
+                  <div className="flex items-center gap-3 mb-3">
+                    <ShoppingBag className="w-5 h-5 text-copper" />
+                    <h3 className="font-serif-display text-lg text-[#201B15] font-semibold">Retail &amp; Leisure</h3>
+                  </div>
+                  <ul className="space-y-2 text-xs text-[#555]">
+                    {locationData.socialInfrastructure.retail.map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-copper mt-0.5 shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            {/* BUYER & INVESTOR GUIDE */}
+            <section className="bg-[#2C0002] text-white p-7 sm:p-10 rounded-2xl border border-copper/30">
+              <div className="text-[10px] tracking-[0.4em] uppercase text-copper font-semibold mb-3">
+                Investment Advisory
+              </div>
+              <h2 className="font-serif-display text-2xl sm:text-3xl text-white leading-[1.15] mb-4">
+                Buyer &amp; Investor Guide for {locationData.name}
+              </h2>
+              <p className="text-white/80 text-sm sm:text-base leading-relaxed mb-5 font-light">
+                {locationData.investorConsiderations.summary}
+              </p>
+              <div className="space-y-3">
+                {locationData.investorConsiderations.highlights.map((h, i) => (
+                  <div key={i} className="flex items-start gap-3">
+                    <Sparkles className="w-4 h-4 text-copper mt-1 shrink-0" />
+                    <span className="text-sm text-white/90 font-light">{h}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* FREQUENTLY ASKED QUESTIONS */}
+            <section className="p-6 sm:p-8 rounded-2xl bg-[#FDF2E7] border border-[#DAC1BF]">
+              <div className="mb-8">
+                <div className="eyebrow-line mb-3">
+                  <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
+                    Knowledge &amp; Clarity
+                  </span>
+                </div>
+                <h2 className="font-serif-display text-2xl sm:text-3xl text-[#201B15]">
+                  Frequently Asked Questions: {locationData.name}
+                </h2>
+                <p className="mt-2 text-[#555] text-sm">
+                  Critical buyer questions on pricing, metro connectivity, stamp duty, and investment safety answered by Astittva Marketing advisors.
+                </p>
+              </div>
+
+              <div className="space-y-3.5">
+                {locationData.faqs.map((faq, idx) => {
+                  const isOpen = openFaq === idx;
+                  return (
+                    <div
+                      key={idx}
+                      className="bg-white rounded-xl border border-[#DAC1BF] overflow-hidden shadow-xs transition-colors"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                        className="w-full flex items-center justify-between text-left p-5 min-h-[48px] gap-4 cursor-pointer"
+                        aria-expanded={isOpen}
                       >
-                        <div className="px-5 sm:px-6 pb-6 pt-1 text-sm text-[#444] leading-relaxed border-t border-[#FDF2E7]">
+                        <span className="font-serif-display text-base sm:text-lg text-[#201B15] font-medium">
+                          {faq.q}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-copper shrink-0 transition-transform duration-300 ${
+                            isOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <div className="px-5 pb-5 pt-2 text-sm text-[#444] leading-relaxed border-t border-[#FDF2E7]">
                           {faq.a}
                         </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              );
-            })}
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           </div>
+
+          {/* RIGHT STICKY DESKTOP LEAD CARD */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-24 self-start space-y-6">
+            <DesktopStickyLeadCard
+              priceLabel={locationData.startingPrice}
+              priceCaption={`${locationData.name} Price Benchmark`}
+              contextTitle={`${locationData.name} WBRERA Projects`}
+              contextLocation={locationData.name}
+              leadType="Location Hub Enquiry"
+              whatsappMessage={`Hi Astittva Team, I'm exploring flats in ${locationData.name}. Please share floor plans, brochure & best developer pricing.`}
+            />
+          </aside>
         </div>
-      </section>
+      </div>
 
       {/* ===================== CONTEXTUAL INTERNAL LINKS ===================== */}
       <section className="py-12 bg-white border-t border-[#DAC1BF]">

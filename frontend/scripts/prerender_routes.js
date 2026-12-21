@@ -71,6 +71,17 @@ function escapeHtml(val) {
     .replace(/"/g, "&quot;");
 }
 
+function sanitizeStaticBlogBody(rawHtml) {
+  if (!rawHtml || typeof rawHtml !== "string") return "";
+  return rawHtml
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
+    .replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/<h1(\b[^>]*)?>/gi, "<h2$1>")
+    .replace(/<\/h1>/gi, "</h2>");
+}
+
 function loadPropertySeoHelpers() {
   const abs = path.resolve(__dirname, "../src/lib/propertySeo.js");
   const raw = fs
@@ -1239,17 +1250,67 @@ function buildCrawlableBody(page, context = {}) {
   const { topProperties = [], recentBlogs = [] } = context;
 
   const isEnrichedCalc = Boolean(page.guide || (page.path && page.path.startsWith("/calculators/") && Array.isArray(page.faqs) && page.faqs.length > 0));
-  const sectionsHtml = isEnrichedCalc
-    ? buildCalculatorGuideAndFaqHtml(page)
-    : (page.sections || [])
+  let sectionsHtml = "";
+  if (isEnrichedCalc) {
+    sectionsHtml = buildCalculatorGuideAndFaqHtml(page);
+  } else if (page.type === "blog" && page.blog && page.blog.body) {
+    sectionsHtml = `
+      <article class="blog-prose" style="margin:28px 0;padding:28px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;font-family:'Manrope',sans-serif;font-size:16px;line-height:1.8;color:#201B15;">
+        ${sanitizeStaticBlogBody(page.blog.body)}
+      </article>
+    `;
+  } else if (page.path && page.path.startsWith("/locations/")) {
+    const locSlug = page.path.replace(/^\/locations\//, "").replace(/\/+$/, "");
+    const locObj = LOCATIONS_DATA_PARSED[locSlug];
+    if (locObj) {
+      const overviewParas = (locObj.overview || [])
+        .map((p) => `<p style="font-size:16px;line-height:1.75;color:#3A3A3A;margin:10px 0;">${escapeHtml(p)}</p>`)
+        .join("\n");
+      const keywords = locObj.propertyFilterKeywords || [];
+      const locMatchedProps = topProperties
+        .filter((p) => {
+          const haystack = `${p.location || ""} ${p.city || ""} ${p.project_name || ""} ${p.description || ""}`.toLowerCase();
+          return keywords.some((kw) => haystack.includes(kw.toLowerCase()));
+        })
+        .slice(0, 6);
+      const locPropsHtml = locMatchedProps
         .map(
-          (sec) => `
+          (p) => `
+          <a href="/properties/${PROPERTY_SEO.buildPropertySlug(p)}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:6px 12px;background:#FFFFFF;border:1px solid #DAC1BF;border-radius:6px;text-decoration:none;margin:4px 8px 4px 0;font-size:13px;">
+            ${escapeHtml(PROPERTY_SEO.formatPropertyTitleName(p.project_name))} (${escapeHtml(PROPERTY_SEO.formatPropertyPriceDisplay(p))})
+          </a>`
+        )
+        .join("");
+      const connHtml = (locObj.connectivity || [])
+        .map((c) => `<li><strong>${escapeHtml(c.title)}:</strong> ${escapeHtml(c.desc)}</li>`)
+        .join("");
+      const faqHtml = (locObj.faqs || [])
+        .map((f) => `<div style="margin:12px 0;padding:14px;background:#FFF8F4;border:1px solid #EAE0D5;border-radius:6px;"><h3 style="margin:0 0 6px;font-size:16px;color:#201B15;">${escapeHtml(f.q)}</h3><p style="margin:0;font-size:14px;color:#4A4A4A;line-height:1.65;">${escapeHtml(f.a)}</p></div>`)
+        .join("");
+
+      sectionsHtml = `
+        <section style="margin:28px 0;padding:26px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;">
+          <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">${escapeHtml(locObj.name)} Real Estate Overview &amp; Price Benchmarks</h2>
+          ${overviewParas}
+          <p style="margin:14px 0 0;font-size:14px;color:#3B0A11;font-weight:600;">Starting Capital: ${escapeHtml(locObj.startingPrice)} | Avg Rate: ${escapeHtml(locObj.avgSqftRate)} | Rental Yield: ${escapeHtml(locObj.rentalYield)}</p>
+        </section>
+        ${connHtml ? `<section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;"><h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Connectivity &amp; Infrastructure</h2><ul style="padding-left:20px;line-height:1.75;color:#3A3A3A;">${connHtml}</ul></section>` : ""}
+        ${locPropsHtml ? `<section style="margin:28px 0;padding:24px;background:#F9F6F0;border:1px solid #E8DED2;border-radius:8px;"><h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Verified Projects in ${escapeHtml(locObj.name)}</h2><div>${locPropsHtml}</div></section>` : ""}
+        ${faqHtml ? `<section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;"><h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Frequently Asked Questions: ${escapeHtml(locObj.name)}</h2>${faqHtml}</section>` : ""}
+      `;
+    }
+  }
+  if (!sectionsHtml) {
+    sectionsHtml = (page.sections || [])
+      .map(
+        (sec) => `
       <section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:6px;">
         <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin-bottom:12px;">${sec.h2}${/[.!?]$/.test(sec.h2) ? "" : "."}</h2>
         <p style="font-family:'Manrope',sans-serif;font-size:16px;line-height:1.75;color:#3A3A3A;">${sec.content}</p>
       </section>`
-        )
-        .join("\n");
+      )
+      .join("\n");
+  }
 
   let contextualLinksHtml = "";
 
@@ -1495,6 +1556,18 @@ function buildCrawlableBody(page, context = {}) {
         </nav>
       </header>
 
+      ${page.path === "/" ? `
+      <div style="margin-bottom:32px;padding:32px 28px;border-radius:14px;background:linear-gradient(135deg,#31070C 0%,#450C13 60%,#260508 100%);color:#FFF8EF;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:#F2D49A;margin-bottom:10px;">
+          WBRERA-Registered Real Estate Consultant · Est. 2026
+        </div>
+        <h1 style="font-family:'Playfair Display','Cinzel',serif;font-size:34px;color:#FFF8EF;line-height:1.18;margin:0 0 14px;">
+          ${page.h1}
+        </h1>
+        <p style="font-size:16px;line-height:1.7;color:#FAEFE5;max-width:860px;margin:0;">
+          ${page.lead}
+        </p>
+      </div>` : `
       <div style="margin-bottom:32px;">
         <h1 style="font-family:'Cinzel',serif;font-size:32px;color:#3B0A11;line-height:1.25;margin:0 0 16px;">
           ${page.h1}
@@ -1502,7 +1575,7 @@ function buildCrawlableBody(page, context = {}) {
         <p style="font-size:17px;line-height:1.75;color:#4A4A4A;max-width:880px;margin:0;">
           ${page.lead}
         </p>
-      </div>
+      </div>`}
 
       <main>
         ${sectionsHtml}
@@ -1561,6 +1634,11 @@ function renderHtml(templateHtml, page, context = {}) {
       .replace(/<h1(\s[^>]*)?>([\s\S]*?)<\/h1>/gi, '<div style="font-size:24px;font-weight:700;margin-bottom:12px;color:#3B0A11;">$2</div>')
       .replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/gi, '<div style="font-size:18px;font-weight:600;margin:16px 0 8px;color:#3B0A11;">$2</div>');
   });
+
+  // Only preload the homepage hero image on / (non-home routes shouldn't download homepage hero asset)
+  if (normalizedPath !== "/") {
+    html = html.replace(/<link\s+rel="preload"\s+as="image"\s+href="\/images\/luxe\/biswa_bangla_gate(?:-mobile)?\.webp"[^>]*>\s*/gi, "");
+  }
 
   // Replace Title
   html = html.replace(/<title>.*?<\/title>/i, `<title>${finalTitle}</title>`);
@@ -1749,7 +1827,7 @@ function updateHtaccessPropertyIdRedirects(baseBuildDir, idRedirects = []) {
   return sortedEntries.length;
 }
 
-async function fetchAllPropertiesReadOnlyFromMongo() {
+async function fetchAllCollectionsReadOnlyFromMongo() {
   try {
     const dbModPath = path.resolve(__dirname, "../../backend/node/db.js");
     if (!fs.existsSync(dbModPath)) return null;
@@ -1757,13 +1835,17 @@ async function fetchAllPropertiesReadOnlyFromMongo() {
     if (!process.env.MONGODB_URI && !process.env.MONGO_URL) return null;
     const { client, db } = await connectToDatabase();
     if (!db) return null;
-    const allDocs = await db.collection("properties").find({}).toArray();
+    const [allProps, allBlogs] = await Promise.all([
+      db.collection("properties").find({}).toArray(),
+      db.collection("blogs").find({}).toArray(),
+    ]);
     try {
       await client.close();
     } catch {}
-    if (Array.isArray(allDocs) && allDocs.length > 0) {
-      return allDocs.map((d) => ({ ...d, id: String(d._id) }));
-    }
+    return {
+      properties: Array.isArray(allProps) ? allProps.map((d) => ({ ...d, id: String(d._id) })) : [],
+      blogs: Array.isArray(allBlogs) ? allBlogs.map((d) => ({ ...d, id: String(d._id) })) : [],
+    };
   } catch (err) {
     // Graceful fallback when running without Mongo credentials (e.g. CI verify job)
   }
@@ -1773,8 +1855,9 @@ async function fetchAllPropertiesReadOnlyFromMongo() {
 async function fetchDynamicPages() {
   const pages = [];
 
-  // 1. Fetch ALL properties read-only (including inactive/sold/archived for complete ID->slug 301 map)
-  const dbAllProperties = await fetchAllPropertiesReadOnlyFromMongo();
+  // 1. Fetch ALL properties & blogs read-only from MongoDB so full descriptions and blog bodies are available
+  const dbSnapshot = await fetchAllCollectionsReadOnlyFromMongo();
+  const dbAllProperties = dbSnapshot?.properties || null;
   let apiProperties = await fetchJson("http://localhost:8000/api/properties?limit=500", 1500);
   if (!apiProperties || !Array.isArray(apiProperties) || apiProperties.length === 0) {
     apiProperties = await fetchRenderJsonWithRetry("https://astittva-backend.onrender.com/api/properties?limit=500");
@@ -1835,7 +1918,7 @@ async function fetchDynamicPages() {
         sections: [
           {
             h2: "Property Specifications & Configuration",
-            content: `Bedrooms: ${p.bedrooms || "Luxury configurations"} | Area: ${displayArea} | Price: ${displayPrice} | Possession: ${p.possession_date || "Contact Advisor"} | RERA Registration: ${p.rera_number || "Verified"}. Designed for modern discerning living with premium finishes.`,
+            content: `Builder: ${p.builder || "Verified Developer"} | Bedrooms: ${p.bedrooms || "Luxury configurations"} | Area: ${displayArea} | Price: ${displayPrice} | Status: ${p.availability || "Available"} | Possession: ${p.possession_date || "Contact Advisor"} | WBRERA Registration: ${p.rera_number || "Verified"}.${Array.isArray(p.amenities) && p.amenities.length > 0 ? ` Key Amenities: ${p.amenities.slice(0, 12).join(", ")}.` : ""}`,
           },
           {
             h2: "Prime Location & Transit Connectivity",
@@ -1850,10 +1933,44 @@ async function fetchDynamicPages() {
     }
   }
 
-  // 2. Fetch blogs (local first with 1.5s timeout, then Render with cold-start tolerance)
-  let blogs = await fetchJson("http://localhost:8000/api/blogs?limit=100", 1500);
+  // 2. Fetch full blogs read-only (MongoDB first for complete body HTML, then API/seed fallback)
+  let blogs = dbSnapshot?.blogs || null;
+  if (Array.isArray(blogs) && blogs.length > 0) {
+    console.log(`[Pre-renderer] Loaded ${blogs.length} blog doc(s) read-only from MongoDB (with full article bodies)`);
+  }
   if (!blogs || !Array.isArray(blogs) || blogs.length === 0) {
-    blogs = await fetchRenderJsonWithRetry("https://astittva-backend.onrender.com/api/blogs?limit=100");
+    blogs = await fetchJson("http://localhost:8000/api/blogs?limit=100", 1500);
+    if (!blogs || !Array.isArray(blogs) || blogs.length === 0) {
+      blogs = await fetchRenderJsonWithRetry("https://astittva-backend.onrender.com/api/blogs?limit=100");
+    }
+  }
+
+  // Ensure any API-fetched summary blogs without `.body` get hydrated from `/api/blogs/:slug` or seedBlogs
+  let seedBlogsFallbackMap = null;
+  const getSeedBlogBody = (slug) => {
+    if (!seedBlogsFallbackMap) {
+      seedBlogsFallbackMap = new Map();
+      try {
+        const seedBlogsPath = path.resolve(__dirname, "../src/data/seedBlogs.json");
+        if (fs.existsSync(seedBlogsPath)) {
+          const arr = JSON.parse(fs.readFileSync(seedBlogsPath, "utf8"));
+          for (const sb of arr) {
+            if (sb?.slug && sb?.body) seedBlogsFallbackMap.set(sb.slug, sb.body);
+          }
+        }
+      } catch {}
+    }
+    return seedBlogsFallbackMap.get(slug) || "";
+  };
+
+  if (Array.isArray(blogs)) {
+    for (const b of blogs) {
+      if (b && b.slug && !b.body) {
+        const detail = await fetchJson(`http://localhost:8000/api/blogs/${encodeURIComponent(b.slug)}`, 1000);
+        if (detail?.body) b.body = detail.body;
+        else b.body = getSeedBlogBody(b.slug);
+      }
+    }
   }
 
   // Graceful fallback to bundled seed blogs for instant offline/isolated builds

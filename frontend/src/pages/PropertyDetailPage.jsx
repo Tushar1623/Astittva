@@ -1,11 +1,10 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { MapPin, Building2, Calendar, BadgeCheck, Home, ArrowLeft, Phone, MessageCircle, FileDown, X, Loader2 } from "lucide-react";
-import api, { formatApiErrorDetail, isGoogleDriveImage, driveImageUrl, driveDirectFallbackUrl, fileUrl } from "@/lib/api";
+import { MapPin, Building2, BadgeCheck, ArrowLeft, Phone, MessageCircle, FileDown, X, Loader2 } from "lucide-react";
+import api, { formatApiErrorDetail, isGoogleDriveImage, driveImageUrl, fileUrl } from "@/lib/api";
 import { pickPropertyFallback } from "@/components/PropertyCard";
 import { toast } from "sonner";
-import { whatsappLink, PHONE_DISPLAY } from "@/lib/site";
+import { PHONE_DISPLAY } from "@/lib/site";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema } from "@/lib/seoConfig";
 import {
@@ -20,6 +19,7 @@ import {
 } from "@/lib/propertySeo";
 import ShareButton from "@/components/ShareButton";
 import SafeImage from "@/components/SafeImage";
+import DesktopStickyLeadCard from "@/components/DesktopStickyLeadCard";
 import seedProperties from "@/data/seedProperties.json";
 
 function findInitialProperty(slugOrId) {
@@ -161,8 +161,6 @@ export default function PropertyDetailPage() {
   const [property, setProperty] = useState(() => findInitialProperty(slug));
   const [loading, setLoading] = useState(() => !findInitialProperty(slug));
   const [activeImg, setActiveImg] = useState(0);
-  const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
-  const [submitting, setSubmitting] = useState(false);
   const [brochureOpen, setBrochureOpen] = useState(false);
   const [brochureForm, setBrochureForm] = useState({ name: "", phone: "", email: "" });
   const [brochureError, setBrochureError] = useState("");
@@ -195,33 +193,6 @@ export default function PropertyDetailPage() {
   }, [slug, navigate]);
 
   const canonicalSlug = (property && buildPropertySlug(property)) || slug;
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-    try {
-      await api.post("/leads/property", {
-        name: form.name,
-        phone: form.phone,
-        email: form.email,
-        propertyId: property?.id || slug || "",
-        propertyName: property?.project_name || property?.title || "Property Enquiry",
-        location: property?.location || property?.city || "",
-        leadType: "Property Enquiry",
-        message: form.message,
-        source: `property:${canonicalSlug}`,
-        project: property?.project_name || "",
-        property_location: property?.location || property?.city || "",
-        interest: property?.project_name || "Property Enquiry",
-      });
-      toast.success("Enquiry sent. Our team will reach out shortly.");
-      setForm({ name: "", email: "", phone: "", message: "" });
-    } catch (err) {
-      toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Failed");
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const submitBrochure = async (e) => {
     e.preventDefault();
@@ -304,7 +275,7 @@ export default function PropertyDetailPage() {
   );
 
   const resolvedImages = uniqueRawList
-    .map((img) => (isGoogleDriveImage(img) ? driveImageUrl(img, 1200) : fileUrl(img, 1200)))
+    .map((img) => (isGoogleDriveImage(img) ? driveImageUrl(img, 900) : fileUrl(img, 900)))
     .filter(Boolean);
 
   const images = resolvedImages.length > 0 ? resolvedImages : [primaryFallback];
@@ -368,7 +339,7 @@ export default function PropertyDetailPage() {
         </div>
 
         {/* Gallery */}
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }} className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-12">
           <div
             onTouchStart={(e) => {
               galleryTouchX.current = e.touches[0].clientX;
@@ -390,7 +361,9 @@ export default function PropertyDetailPage() {
                 type="property"
                 seed={property.id || canonicalSlug}
                 fallbackSrc={primaryFallback}
-                width={1200}
+                width={900}
+                imgWidth={900}
+                imgHeight={562}
                 className="w-full h-full object-cover"
               />
             ) : (
@@ -406,7 +379,8 @@ export default function PropertyDetailPage() {
                 <button
                   key={i}
                   onClick={() => setActiveImg(i)}
-                  className={`relative aspect-[4/3] lg:aspect-auto lg:flex-1 lg:min-h-0 overflow-hidden rounded-lg border ${activeImg === i ? "border-[#8A501C] ring-2 ring-[#8A501C]/25" : "border-[#DAC1BF]"} transition-all bg-[#FFF8F4]`}
+                  aria-label={`View gallery image ${i + 1}`}
+                  className={`relative aspect-[4/3] lg:aspect-auto lg:flex-1 lg:min-h-[48px] overflow-hidden rounded-lg border ${activeImg === i ? "border-[#8A501C] ring-2 ring-[#8A501C]/25" : "border-[#DAC1BF]"} transition-all bg-[#FFF8F4]`}
                 >
                   <SafeImage
                     src={img}
@@ -414,14 +388,16 @@ export default function PropertyDetailPage() {
                     type="property"
                     seed={`${property.id || canonicalSlug}-${i}`}
                     fallbackSrc={primaryFallback}
-                    width={400}
+                    width={240}
+                    imgWidth={240}
+                    imgHeight={180}
                     className="absolute inset-0 w-full h-full object-cover"
                   />
                 </button>
               ))}
             </div>
           )}
-        </motion.div>
+        </div>
 
         {/* Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
@@ -527,66 +503,24 @@ export default function PropertyDetailPage() {
             </div>
           </div>
 
-          {/* Enquiry */}
-          <aside className="lg:col-span-1">
-            <div id="enquiry-form" className="sticky top-28 scroll-mt-28 bg-white rounded-2xl border border-[#DAC1BF] p-6 sm:p-8 shadow-xs">
-              <div className="text-[10px] tracking-[0.3em] uppercase text-[#8A501C] font-semibold mb-3">Enquire</div>
-              <h3 className="font-serif-display text-2xl text-[#201B15] mb-2 font-medium">Request Details</h3>
-              <p className="text-[#544341] text-sm mb-6 font-light">A senior advisor will share the brochure, pricing & site visit slots.</p>
-              <form onSubmit={submit} className="space-y-4" data-testid="property-enquiry-form">
-                <input required id="detail-name" name="name" aria-label="Your full name" placeholder="Name" data-testid="enquiry-name" className="input-consultation" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} />
-                <input required type="tel" id="detail-phone" name="phone" aria-label="Your phone number" placeholder="Phone" data-testid="enquiry-phone" className="input-consultation" value={form.phone} onChange={(e) => setForm({...form, phone: e.target.value})} />
-                <input required type="email" id="detail-email" name="email" aria-label="Your email address" placeholder="Email" data-testid="enquiry-email" className="input-consultation" value={form.email} onChange={(e) => setForm({...form, email: e.target.value})} />
-                <textarea rows={3} id="detail-message" name="message" aria-label="Message or questions" placeholder="Message (optional)" data-testid="enquiry-message" className="input-consultation" value={form.message} onChange={(e) => setForm({...form, message: e.target.value})} />
-                <button type="submit" disabled={submitting} data-testid="enquiry-submit" className="btn-primary w-full disabled:opacity-50">
-                  {submitting ? "Sending..." : "Send Enquiry"}
-                </button>
-              </form>
-              <div className="mt-6 pt-6 border-t border-copper/10 space-y-3">
-                <a
-                  href={whatsappLink(`Hi Astittva, I'm interested in ${property.project_name} (${property.city}). Please share details.`)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="property-whatsapp"
-                  className="w-full inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe57] text-[#0a0a0a] py-3 text-xs tracking-[0.18em] uppercase font-medium transition"
-                >
-                  <MessageCircle className="w-4 h-4" /> WhatsApp Inquiry
-                </a>
-                <a href={`tel:${PHONE_DISPLAY.replace(/\s/g, "")}`} className="text-copper text-sm tracking-wider flex items-center justify-center gap-2 hover:text-rose-gold pt-1">
-                  <Phone className="w-4 h-4" /> {PHONE_DISPLAY}
-                </a>
-                <div className="pt-2 space-y-2.5">
-                  {Boolean(property.has_brochure) && (
-                    <button
-                      type="button"
-                      data-testid="sidebar-download-brochure-btn"
-                      onClick={() => {
-                        setBrochureError("");
-                        setBrochureOpen(true);
-                      }}
-                      className="w-full py-2.5 px-4 rounded-lg bg-[#450C13] hover:bg-[#5B1119] text-[#FFF8EF] border border-[#D9B36C]/50 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors"
-                    >
-                      <FileDown className="w-4 h-4 text-[#D9B36C]" />
-                      <span>Download Brochure (PDF)</span>
-                    </button>
-                  )}
-                  <ShareButton
-                    item={property}
-                    title={formatPropertyTitleName(property.project_name)}
-                    location={formatPropertyLocationDisplay(property)}
-                    price={formatPropertyPriceDisplay(property)}
-                    propertyType={property.bedrooms ? `${property.bedrooms} ${property.property_type || "Apartment"}` : (property.property_type || "Luxury Property")}
-                    category={property.property_category || ""}
-                    description={property.description}
-                    url={`https://astittva.in/properties/${canonicalSlug}`}
-                    image={primaryImage}
-                    type="property"
-                    variant="compact"
-                    className="w-full py-2.5 bg-copper/10 hover:bg-copper/20 border-copper/30"
-                    label="Share This Property"
-                  />
-                </div>
-              </div>
+          {/* Desktop Sticky Right-Side Lead Card */}
+          <aside className="lg:col-span-1 lg:sticky lg:top-24 self-start">
+            <div id="enquiry-form" className="scroll-mt-28">
+              <DesktopStickyLeadCard
+                priceLabel={formatPropertyPriceDisplay(property)}
+                priceCaption={property.bedrooms ? `${property.bedrooms} • Starting Price` : "Starting Price"}
+                reraNumber={property.rera_number || ""}
+                contextTitle={formatPropertyTitleName(property.project_name)}
+                contextLocation={formatPropertyLocationDisplay(property)}
+                propertyId={property.id || canonicalSlug}
+                leadType="Project Brochure & Price Enquiry"
+                whatsappMessage={`Hi Astittva Team, I'm interested in ${formatPropertyTitleName(property.project_name)} (${formatPropertyLocationDisplay(property)}). Please share the brochure, floor plans & best price.`}
+                brochureAvailable={Boolean(property.has_brochure)}
+                onBrochureClick={() => {
+                  setBrochureError("");
+                  setBrochureOpen(true);
+                }}
+              />
             </div>
 
             {/* Financial Planning & Corridor Cross-Linking Widget */}
@@ -634,7 +568,7 @@ export default function PropertyDetailPage() {
         <div className="flex items-center gap-2.5 max-w-lg mx-auto">
           <a
             href={`tel:${PHONE_DISPLAY.replace(/\s/g, "")}`}
-            className="flex-1 min-h-[44px] px-3 rounded-lg border border-[#450C13]/30 bg-white text-[#450C13] text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5"
+            className="flex-1 min-h-[48px] px-3 rounded-lg border border-[#450C13]/30 bg-white text-[#450C13] text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5"
           >
             <Phone className="w-4 h-4 text-[#8A501C]" />
             <span>Call Now</span>
@@ -644,7 +578,7 @@ export default function PropertyDetailPage() {
             onClick={() => {
               document.getElementById("enquiry-form")?.scrollIntoView({ behavior: "smooth" });
             }}
-            className="flex-1 min-h-[44px] px-3 rounded-lg bg-[#450C13] text-[#FFF8EF] border border-[#D9B36C]/60 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5"
+            className="flex-1 min-h-[48px] px-3 rounded-lg bg-[#450C13] text-[#FFF8EF] border border-[#D9B36C]/60 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5"
           >
             <MessageCircle className="w-4 h-4 text-[#D9B36C]" />
             <span>Enquire Now</span>

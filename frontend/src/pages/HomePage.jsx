@@ -35,7 +35,8 @@ import Seo from "@/components/Seo";
 import { getOrganizationSchema, getWebSiteSchema, buildFaqSchema } from "@/lib/seoConfig";
 import { formatPropertyPriceDisplay } from "@/lib/propertySeo";
 import ShareButton from "@/components/ShareButton";
-import seedProperties from "@/data/seedProperties.json";
+import LuxImage from "@/components/LuxImage";
+import featuredSeedProperties from "@/data/featuredSeedProperties.json";
 import { GUIDE_CATEGORIES, GUIDES } from "@/data/guidesData";
 
 const TRUST_SIGNALS = [
@@ -216,8 +217,8 @@ export default function HomePage() {
         }
       }
     } catch (e) { }
-    const seedFeatured = (seedProperties || []).filter((p) => p.featured || p.is_featured);
-    return seedFeatured.length > 0 ? seedFeatured.slice(0, 6) : (seedProperties || []).slice(0, 6);
+    const seedFeatured = (featuredSeedProperties || []).filter((p) => p.featured || p.is_featured);
+    return seedFeatured.length > 0 ? seedFeatured.slice(0, 6) : (featuredSeedProperties || []).slice(0, 6);
   });
 
   const initialForm = {
@@ -354,12 +355,7 @@ export default function HomePage() {
 
         {/* Main Hero Content */}
         <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8 lg:pt-12 lg:pb-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col gap-5 sm:gap-6 max-w-xl"
-          >
+          <div className="flex flex-col gap-5 sm:gap-6 max-w-xl">
             <div className="flex items-center gap-2.5 sm:gap-3" data-testid="hero-overline">
               <span className="w-6 sm:w-8 h-[2px] bg-[#D9B36C] shrink-0" aria-hidden="true" />
               <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-[#FFF8EF]/95">
@@ -424,7 +420,7 @@ export default function HomePage() {
                 className="px-5 py-3 rounded-[10px] border border-[#D9B36C]/45 bg-[#31070C]/75 hover:bg-[#5B1119] text-[#FFF8EF] text-xs font-semibold uppercase tracking-wider"
               />
             </div>
-          </motion.div>
+          </div>
 
           {/* Integrated Gold-Bordered Trust Bar */}
           <div
@@ -482,7 +478,7 @@ export default function HomePage() {
             </div>
             <Link
               to="/properties"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#2C0002] hover:underline"
+              className="inline-flex items-center gap-2 min-h-[44px] py-2 text-sm font-semibold text-[#2C0002] hover:underline"
             >
               <span>Browse All Listings</span>
               <ArrowRight className="w-4 h-4" />
@@ -521,7 +517,7 @@ export default function HomePage() {
             </div>
             <Link
               to="/properties"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#2C0002] hover:underline"
+              className="inline-flex items-center gap-2 min-h-[44px] py-2 text-sm font-semibold text-[#2C0002] hover:underline"
             >
               <span>View All Properties</span>
               <ArrowRight className="w-4 h-4" />
@@ -537,10 +533,11 @@ export default function HomePage() {
                 className="group h-full flex flex-col rounded-xl overflow-hidden bg-white border border-[#DAC1BF] hover:bg-[#FDF2E7] hover:border-[#8A501C] transition-colors"
               >
                 <div className="relative h-44 sm:h-52 overflow-hidden bg-[#F7ECE2]">
-                  <img
-                    loading="lazy"
+                  <LuxImage
                     src={loc.img}
                     alt={loc.name}
+                    width={600}
+                    height={360}
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                 </div>
@@ -602,7 +599,7 @@ export default function HomePage() {
                 <div className="pt-3 border-t border-[#DAC1BF]/60">
                   <Link
                     to="/properties"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8A501C] hover:text-[#2C0002] uppercase tracking-wider"
+                    className="inline-flex items-center gap-1.5 min-h-[44px] py-2 text-xs font-semibold text-[#8A501C] hover:text-[#2C0002] uppercase tracking-wider"
                   >
                     <span>Explore Portfolio</span>
                     <ArrowRight className="w-3.5 h-3.5" />

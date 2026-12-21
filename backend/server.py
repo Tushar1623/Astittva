@@ -8,6 +8,7 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 import os
+import asyncio
 import uuid
 import secrets
 import logging
@@ -20,9 +21,11 @@ import random
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Annotated
 from bson import ObjectId
+from bson.errors import InvalidId
+from pymongo.errors import PyMongoError
 
 from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends, UploadFile, File, Header, Query, BackgroundTasks
-from fastapi.responses import StreamingResponse, FileResponse
+from fastapi.responses import StreamingResponse, FileResponse, JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorGridFSBucket
@@ -65,10 +68,19 @@ def resolve_db_name(uri: str) -> str:
     return "astitva_realestate"
 
 
-client = AsyncIOMotorClient(mongo_url, serverSelectionTimeoutMS=5000)
+client = AsyncIOMotorClient(
+    mongo_url,
+    serverSelectionTimeoutMS=15000,
+    connectTimeoutMS=15000,
+    socketTimeoutMS=30000,
+    retryWrites=True,
+    retryReads=True,
+)
 ACTIVE_DB_NAME = resolve_db_name(mongo_url)
 db = client[ACTIVE_DB_NAME]
 logger.info(f'[MongoDB] Active database: "{ACTIVE_DB_NAME}"')
+_admin_seeded = False
+_admin_seed_lock: Optional[asyncio.Lock] = None
 
 JWT_ALGORITHM = "HS256"
 JWT_SECRET = os.environ.get("JWT_SECRET", "astitva-secret-key-change-in-prod")
@@ -227,7 +239,10 @@ async def get_current_user(request: Request) -> dict:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         if payload.get("type") != "access":
             raise HTTPException(status_code=401, detail="Invalid token type")
-        user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
+        sub = payload.get("sub")
+        if not sub or not ObjectId.is_valid(str(sub)):
+            raise HTTPException(status_code=401, detail="Invalid token")
+        user = await db.users.find_one({"_id": ObjectId(sub)})
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
         user["id"] = str(user.pop("_id"))
@@ -236,7 +251,7 @@ async def get_current_user(request: Request) -> dict:
         return user
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
-    except jwt.InvalidTokenError:
+    except (jwt.InvalidTokenError, InvalidId, TypeError):
         raise HTTPException(status_code=401, detail="Invalid token")
 
 
@@ -737,6 +752,26 @@ app = FastAPI(title="Astitva Real Estate API")
 api_router = APIRouter(prefix="/api")
 
 
+@app.exception_handler(PyMongoError)
+async def pymongo_exception_handler(request: Request, exc: PyMongoError):
+    """Ensure database outages return structured JSON inside CORSMiddleware."""
+    logger.error(f"Database error on {request.method} {request.url.path}: {exc}")
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Database service temporarily unavailable. Please try again shortly."},
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Ensure unexpected errors return JSON inside CORSMiddleware rather than CORS-less 500 text."""
+    logger.exception(f"Unhandled error on {request.method} {request.url.path}: {exc}")
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error. Please try again shortly."},
+    )
+
+
 # ---------------------- Health Checks ----------------------
 @app.get("/")
 @app.get("/healthz")
@@ -890,11 +925,45 @@ async def sitemap_xml():
 
 
 # ---------------------- Auth Routes ----------------------
+def _is_login_locked(attempt: Optional[dict]) -> bool:
+    if not attempt or attempt.get("count", 0) < 5:
+        return False
+    locked_until = attempt.get("locked_until")
+    if not locked_until:
+        return False
+    try:
+        if isinstance(locked_until, datetime):
+            dt = locked_until
+        else:
+            dt = datetime.fromisoformat(str(locked_until).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt > datetime.now(timezone.utc)
+    except (TypeError, ValueError):
+        return False
+
+
+async def ensure_admin_seeded_once():
+    """Ensure admin seeding completes even if startup encountered a transient DB delay."""
+    global _admin_seeded, _admin_seed_lock
+    if _admin_seeded:
+        return
+    if _admin_seed_lock is None:
+        _admin_seed_lock = asyncio.Lock()
+    async with _admin_seed_lock:
+        if _admin_seeded:
+            return
+        await seed_admin()
+        _admin_seeded = True
+
+
 @api_router.post("/auth/login")
 async def login(payload: LoginIn, response: Response, request: Request):
+    await ensure_admin_seeded_once()
+
     email = payload.email.lower().strip()
-    if email in ("admin@astittva.in", "admin@astitva.in"):
-        email_aliases = [email, "admin@astitva.com"]
+    if email in ("admin@astittva.in", "admin@astitva.in", "admin@astitva.com"):
+        email_aliases = ["admin@astitva.com", "admin@astittva.in", "admin@astitva.in"]
     else:
         email_aliases = [email]
 
@@ -904,13 +973,12 @@ async def login(payload: LoginIn, response: Response, request: Request):
 
     # Brute force check
     attempt = await db.login_attempts.find_one({"identifier": identifier})
-    if attempt and attempt.get("count", 0) >= 5:
-        locked_until = attempt.get("locked_until")
-        if locked_until and datetime.fromisoformat(locked_until) > datetime.now(timezone.utc):
-            raise HTTPException(status_code=429, detail="Too many failed attempts. Try again later.")
+    if _is_login_locked(attempt):
+        raise HTTPException(status_code=429, detail="Too many failed attempts. Try again later.")
 
     user = await db.users.find_one({"email": {"$in": email_aliases}})
-    if not user or not verify_password(payload.password, user["password_hash"]):
+    password_hash = user.get("password_hash", "") if user else ""
+    if not user or not password_hash or not verify_password(payload.password, password_hash):
         await db.login_attempts.update_one(
             {"identifier": identifier},
             {"$inc": {"count": 1}, "$set": {"locked_until": (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()}},
@@ -918,9 +986,11 @@ async def login(payload: LoginIn, response: Response, request: Request):
         )
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
-    await db.login_attempts.delete_one({"identifier": identifier})
+    await db.login_attempts.delete_many({"identifier": identifier})
     uid = str(user["_id"])
-    access = create_access_token(uid, user["email"], user["role"])
+    user_role = user.get("role", "admin")
+    user_name = user.get("name", "Astitva Admin")
+    access = create_access_token(uid, user["email"], user_role)
     refresh = create_refresh_token(uid)
     set_auth_cookies(response, access, refresh)
     return {
@@ -929,8 +999,8 @@ async def login(payload: LoginIn, response: Response, request: Request):
         "user": {
             "id": uid,
             "email": user["email"],
-            "name": user["name"],
-            "role": user["role"],
+            "name": user_name,
+            "role": user_role,
             "must_change_password": bool(user.get("must_change_password", False)),
         },
     }
@@ -1063,13 +1133,16 @@ async def refresh_token(request: Request, response: Response):
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         if payload.get("type") != "refresh":
             raise HTTPException(status_code=401, detail="Invalid token type")
-        user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
+        sub = payload.get("sub")
+        if not sub or not ObjectId.is_valid(str(sub)):
+            raise HTTPException(status_code=401, detail="Invalid refresh token")
+        user = await db.users.find_one({"_id": ObjectId(sub)})
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
-        access = create_access_token(str(user["_id"]), user["email"], user["role"])
+        access = create_access_token(str(user["_id"]), user["email"], user.get("role", "admin"))
         set_auth_cookies(response, access, token)
         return {"ok": True, "access_token": access}
-    except jwt.InvalidTokenError:
+    except (jwt.InvalidTokenError, InvalidId, TypeError):
         raise HTTPException(status_code=401, detail="Invalid refresh token")
 
 
@@ -3698,8 +3771,17 @@ frontend_url = os.environ.get("FRONTEND_URL", "")
 allowed = [o.strip() for o in os.environ.get("CORS_ORIGINS", "*").split(",") if o.strip()]
 if frontend_url and frontend_url not in allowed:
     allowed.append(frontend_url)
-# Always allow local dev
-for o in ["http://localhost:3000", "http://localhost:5173"]:
+# Always allow local dev and canonical production domains
+for o in [
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:8000",
+    "https://astittva.in",
+    "https://www.astittva.in",
+]:
     if o not in allowed:
         allowed.append(o)
 
@@ -3774,6 +3856,7 @@ async def seed_admin():
 
 @app.on_event("startup")
 async def on_startup():
+    global _admin_seeded
     is_prod = (
         os.environ.get("APP_ENV", "").lower() == "production"
         or os.environ.get("NODE_ENV", "").lower() == "production"
@@ -3784,36 +3867,45 @@ async def on_startup():
     if is_prod and (not admin_pwd or len(admin_pwd) < 12):
         raise RuntimeError("ADMIN_PASSWORD must be set and at least 12 characters in production.")
     try:
-        await db.users.create_index("email", unique=True)
-        await db.properties.create_index([("status", 1), ("created_at", -1)])
-        await db.properties.create_index("is_featured")
-        await db.leads.create_index("created_at")
-        await db.login_attempts.create_index("identifier")
-        # Dedicated Resale collection indexes
-        await db.resale_properties.create_index([("status", 1), ("featured", 1), ("createdAt", -1)])
-        await db.resale_properties.create_index("location")
-        await db.resale_properties.create_index("city")
-        await db.resale_properties.create_index("propertyType")
-        await db.resale_properties.create_index("price")
-        await db.resale_properties.create_index("createdAt")
-        await db.resale_leads.create_index("resalePropertyId")
-        await db.resale_leads.create_index("phone")
-        await db.resale_leads.create_index("email")
-        await db.resale_leads.create_index([("status", 1), ("createdAt", -1)])
-        await db.resale_leads.create_index("createdAt")
-        # Dedicated Recruitment System indexes (job_openings & job_applications)
-        await db.job_openings.create_index("slug", unique=True)
-        await db.job_openings.create_index([("status", 1), ("postedAt", -1), ("createdAt", -1)])
-        await db.job_openings.create_index("department")
-        await db.job_openings.create_index("location")
-        await db.job_applications.create_index("referenceNumber", unique=True)
-        await db.job_applications.create_index([("jobId", 1), ("createdAt", -1)])
-        await db.job_applications.create_index("email")
-        await db.job_applications.create_index("phone")
-        await db.job_applications.create_index([("status", 1), ("createdAt", -1)])
-        await db.job_applications.create_index("createdAt")
+        # Run index initialization concurrently to minimize Render cold-start latency
+        index_tasks = [
+            db.users.create_index("email", unique=True),
+            db.properties.create_index([("status", 1), ("created_at", -1)]),
+            db.properties.create_index("is_featured"),
+            db.leads.create_index("created_at"),
+            db.login_attempts.create_index("identifier"),
+            # Dedicated Resale collection indexes
+            db.resale_properties.create_index([("status", 1), ("featured", 1), ("createdAt", -1)]),
+            db.resale_properties.create_index("location"),
+            db.resale_properties.create_index("city"),
+            db.resale_properties.create_index("propertyType"),
+            db.resale_properties.create_index("price"),
+            db.resale_properties.create_index("createdAt"),
+            db.resale_leads.create_index("resalePropertyId"),
+            db.resale_leads.create_index("phone"),
+            db.resale_leads.create_index("email"),
+            db.resale_leads.create_index([("status", 1), ("createdAt", -1)]),
+            db.resale_leads.create_index("createdAt"),
+            # Dedicated Recruitment System indexes (job_openings & job_applications)
+            db.job_openings.create_index("slug", unique=True),
+            db.job_openings.create_index([("status", 1), ("postedAt", -1), ("createdAt", -1)]),
+            db.job_openings.create_index("department"),
+            db.job_openings.create_index("location"),
+            db.job_applications.create_index("referenceNumber", unique=True),
+            db.job_applications.create_index([("jobId", 1), ("createdAt", -1)]),
+            db.job_applications.create_index("email"),
+            db.job_applications.create_index("phone"),
+            db.job_applications.create_index([("status", 1), ("createdAt", -1)]),
+            db.job_applications.create_index("createdAt"),
+        ]
+        results = await asyncio.gather(*index_tasks, return_exceptions=True)
+        for res in results:
+            if isinstance(res, Exception):
+                logger.warning(f"Startup index notice: {res}")
         await seed_admin()
-        init_storage()
+        _admin_seeded = True
+        # Initialize object storage in background so startup never blocks on external HTTP calls
+        asyncio.create_task(asyncio.to_thread(init_storage))
         logger.info("Astitva backend started with recruitment & resale indexes")
     except Exception as e:  # noqa: BLE001
         logger.error(f"Startup error: {e}")

@@ -28,7 +28,7 @@ let cachedDb = null;
 let connectPromise = null;
 let lastFailTime = 0;
 let lastFailError = null;
-const RETRY_COOLDOWN_MS = 5000;
+const RETRY_COOLDOWN_MS = 2000;
 
 /**
  * Cleanly mask credentials in connection URI for safe console logging.
@@ -80,8 +80,9 @@ async function connectToDatabase() {
     const client = new MongoClient(rawUri, {
       maxPoolSize: 20,
       minPoolSize: 2,
-      serverSelectionTimeoutMS: 5000,
-      connectTimeoutMS: 10000,
+      serverSelectionTimeoutMS: 15000,
+      connectTimeoutMS: 15000,
+      socketTimeoutMS: 30000,
       retryWrites: true,
       writeConcern: { w: "majority" },
     });

@@ -10,7 +10,7 @@ import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema } from "@/lib/seoConfig";
 import { EVERGREEN_NEWS } from "@/data/evergreenNews";
 
-const TEXTURE = "/images/texture.png";
+const TEXTURE = "/images/texture.webp";
 
 const FILTERS = [
   { key: "all", label: "All" },

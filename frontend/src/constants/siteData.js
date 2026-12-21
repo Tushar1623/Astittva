@@ -4,7 +4,7 @@
  */
 import { MapPin, Building2, TrendingUp, Globe2 } from "lucide-react";
 
-export const TEXTURE_URL = "/images/texture.png";
+export const TEXTURE_URL = "/images/texture.webp";
 
 export const LOCATIONS_CATALOGUE = [
   "New Town",

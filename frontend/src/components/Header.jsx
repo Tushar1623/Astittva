@@ -19,7 +19,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CALCULATORS, CALCULATOR_CATEGORIES } from "@/data/calculatorsData";
+import { CALCULATOR_NAV_ITEMS, CALCULATOR_CATEGORIES } from "@/data/calculatorNavMeta";
 import { GUIDES, GUIDE_CATEGORIES } from "@/data/guidesData";
 import CalculatorIcon from "@/components/calculators/CalculatorIcon";
 
@@ -124,7 +124,7 @@ export default function Header() {
         }
       : {
           categories: CALCULATOR_CATEGORIES,
-          items: CALCULATORS,
+          items: CALCULATOR_NAV_ITEMS,
           countSuffix: "Tools",
           footerText: "Make smarter property decisions with verified financial math",
           footerLinkTo: "/calculators",
@@ -188,13 +188,15 @@ export default function Header() {
               <Link
                 to="/"
                 data-testid="logo-link"
-                className="flex items-center gap-2.5 sm:gap-3 group outline-none focus-visible:ring-1 focus-visible:ring-[#D9B36C]/70 rounded-[8px]"
+                className="flex items-center gap-2.5 sm:gap-3 min-h-[44px] py-1 group outline-none focus-visible:ring-1 focus-visible:ring-[#D9B36C]/70 rounded-[8px]"
               >
                 {/* Square Emblem Badge with champagne-gold rim */}
                 <div className="w-[38px] h-[38px] sm:w-[42px] sm:h-[42px] xl:w-[44px] xl:h-[44px] rounded-[9px] overflow-hidden shrink-0 border border-[#D9B36C]/65 shadow-[0_2px_10px_rgba(0,0,0,0.35)] bg-[#31070C] flex items-center justify-center transition-transform duration-250 group-hover:scale-[1.03]">
                   <img
                     src="/apple-touch-icon.png"
                     alt="Astittva Marketing - Luxury Real Estate Advisory Kolkata"
+                    width="44"
+                    height="44"
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       e.currentTarget.src = "/favicon-512x512.png";
@@ -242,12 +244,12 @@ export default function Header() {
                         <NavLink
                           to={n.to}
                           data-testid={`nav-${key}`}
-                          className="inline-flex items-center transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-[#D9B36C]/70 rounded-[8px]"
+                          className="inline-flex items-center min-h-[44px] transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-[#D9B36C]/70 rounded-[8px]"
                           aria-expanded={isDropdownOpen}
                           aria-haspopup="true"
                         >
                           <span
-                            className={`group/nav relative inline-flex items-center justify-center transition-all duration-200 px-2.5 2xl:px-3 py-2 rounded-[8px] ${
+                            className={`group/nav relative inline-flex items-center justify-center transition-all duration-200 px-2.5 2xl:px-3 py-2.5 min-h-[44px] rounded-[8px] ${
                               isItemActive
                                 ? "astittva-nav-pill-active text-[#FFF8EF] font-bold"
                                 : "text-[#FFF8EF]/95 hover:text-[#F2D49A] border border-transparent"
@@ -302,14 +304,14 @@ export default function Header() {
                       to={n.to}
                       end={n.to === "/"}
                       data-testid={`nav-${n.label.toLowerCase().replace(/\s+/g, "-")}`}
-                      className="transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-[#D9B36C]/70 rounded-[8px]"
+                      className="inline-flex items-center min-h-[44px] transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-[#D9B36C]/70 rounded-[8px]"
                     >
                       {({ isActive }) => {
                         const active =
                           isActive || (n.to === "/about" && pathname === "/contact");
                         return (
                           <span
-                            className={`group/nav relative inline-flex flex-col items-center justify-center transition-all duration-200 px-2.5 2xl:px-3 py-2 rounded-[8px] ${
+                            className={`group/nav relative inline-flex flex-col items-center justify-center transition-all duration-200 px-2.5 2xl:px-3 py-2.5 min-h-[44px] rounded-[8px] ${
                               active
                                 ? "astittva-nav-pill-active text-[#FFF8EF] font-bold"
                                 : "text-[#FFF8EF]/95 hover:text-[#F2D49A] border border-transparent"
@@ -342,7 +344,7 @@ export default function Header() {
               <Link
                 to="/contact"
                 data-testid="header-cta"
-                className="astittva-navbar-cta group relative inline-flex items-center justify-center gap-1.5 2xl:gap-2 h-[40px] 2xl:h-[42px] px-4 2xl:px-5 font-sans text-[11px] 2xl:text-[12px] font-extrabold tracking-[0.07em] uppercase rounded-[9px] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[#FFE1A3]/80"
+                className="astittva-navbar-cta group relative inline-flex items-center justify-center gap-1.5 2xl:gap-2 h-[44px] px-4 2xl:px-5 font-sans text-[11px] 2xl:text-[12px] font-extrabold tracking-[0.07em] uppercase rounded-[9px] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[#FFE1A3]/80"
               >
                 <span>Book Consultation</span>
                 <ArrowRight
@@ -353,11 +355,11 @@ export default function Header() {
             </div>
 
             {/* Mobile Actions: Compact Book Consultation CTA + Hamburger Toggle */}
-            <div className="flex xl:hidden items-center gap-2 shrink-0">
+            <div className="flex xl:hidden items-center gap-2.5 shrink-0">
               <Link
                 to="/contact"
                 data-testid="mobile-bar-cta"
-                className="astittva-navbar-cta inline-flex items-center justify-center gap-1 h-[36px] sm:h-[38px] px-2.5 sm:px-3.5 font-sans text-[10px] sm:text-[11px] font-extrabold tracking-[0.04em] rounded-[8px] whitespace-nowrap"
+                className="astittva-navbar-cta inline-flex items-center justify-center gap-1 h-[44px] min-h-[44px] px-3 sm:px-4 font-sans text-[10.5px] sm:text-[11px] font-extrabold tracking-[0.04em] rounded-[8px] whitespace-nowrap"
               >
                 <span className="max-[374px]:hidden">Book Consultation</span>
                 <span className="hidden max-[374px]:inline">Consult</span>
@@ -511,7 +513,7 @@ export default function Header() {
                     const isExpanded = mobileExpandedKey === key;
                     const isItemActive = key === "guides" ? isGuidesActive : isCalculatorsActive;
                     const categories = key === "guides" ? GUIDE_CATEGORIES : CALCULATOR_CATEGORIES;
-                    const items = key === "guides" ? GUIDES : CALCULATORS;
+                    const items = key === "guides" ? GUIDES : CALCULATOR_NAV_ITEMS;
                     const viewAllLabel = key === "guides" ? "View All 12 Guides →" : "View All 12 Calculators →";
 
                     return (
@@ -571,7 +573,7 @@ export default function Header() {
                                           key={item.id}
                                           to={item.path}
                                           onClick={() => setMobileOpen(false)}
-                                          className={`flex items-center gap-2 px-2.5 py-2 rounded-[5px] text-[12px] font-medium transition-colors ${
+                                          className={`flex items-center gap-2 px-3 py-2.5 min-h-[44px] rounded-[5px] text-[12px] font-medium transition-colors ${
                                             pathname === item.path
                                               ? "text-[#D4A359] bg-white/[0.08]"
                                               : "text-[#E8DCD5] hover:text-white"

@@ -1018,12 +1018,18 @@ app.post("/api/auth/login", async (req, res) => {
     if (!email || !password) {
       return res.status(400).json({ detail: "Email and password required" });
     }
-    let cleanEmail = email.toLowerCase().trim();
-    if (cleanEmail === "admin@astittva.in" || cleanEmail === "admin@astitva.in") {
-      cleanEmail = "admin@astitva.com";
-    }
+    const cleanEmail = email.toLowerCase().trim();
+    const emailAliases =
+      cleanEmail === "admin@astittva.in" ||
+      cleanEmail === "admin@astitva.in" ||
+      cleanEmail === "admin@astitva.com"
+        ? ["admin@astitva.com", "admin@astittva.in", "admin@astitva.in"]
+        : [cleanEmail];
     const db = getDb();
-    const user = await db.collection("users").findOne({ email: cleanEmail });
+    if (!db) {
+      return res.status(503).json({ detail: "Database service temporarily unavailable. Please try again shortly." });
+    }
+    const user = await db.collection("users").findOne({ email: { $in: emailAliases } });
 
     if (!user || !user.password_hash) {
       return res.status(401).json({ detail: "Invalid credentials" });
@@ -1035,7 +1041,9 @@ app.post("/api/auth/login", async (req, res) => {
     }
 
     const uid = String(user._id);
-    const access = createAccessToken(uid, user.email, user.role);
+    const userRole = user.role || "admin";
+    const userName = user.name || "Astitva Admin";
+    const access = createAccessToken(uid, user.email, userRole);
     const refresh = createRefreshToken(uid);
     setAuthCookies(res, access, refresh);
 
@@ -1045,8 +1053,8 @@ app.post("/api/auth/login", async (req, res) => {
       user: {
         id: uid,
         email: user.email,
-        name: user.name,
-        role: user.role,
+        name: userName,
+        role: userRole,
         must_change_password: Boolean(user.must_change_password),
       },
     });

@@ -121,6 +121,12 @@ function runSeoCheck() {
     if (!/RewriteRule\s+\^properties\/\[a-f0-9\]\{24\}\/\?\$\s+404\.html\s+\[R=404,L,NC\]/i.test(htaccess)) {
       errors.push("build/.htaccess is missing HTTP 404 rule for unknown 24-char property ObjectIDs");
     }
+    if (!/<IfModule\s+mod_deflate\.c>/i.test(htaccess)) {
+      errors.push("build/.htaccess is missing mod_deflate compression block");
+    }
+    if (!/IMMUTABLE_STATIC/i.test(htaccess) || !/max-age=31536000,\s*immutable/i.test(htaccess)) {
+      errors.push("build/.htaccess is missing long-lived immutable Cache-Control rules for static bundles/fonts");
+    }
   }
 
   // 1b. Ensure seedBlogs.json has no duplicate slugs
@@ -265,8 +271,9 @@ function runSeoCheck() {
     }
 
     // 3g. Prerendered chrome & noscript fallback use data-nosnippet while main content remains snippetable
-    const noscriptMatch = html.match(/<noscript>([\s\S]*?)<\/noscript>/i);
-    if (noscriptMatch && !/<div\b[^>]*\bdata-nosnippet\b/i.test(noscriptMatch[1])) {
+    const noscriptBlocks = [...html.matchAll(/<noscript>([\s\S]*?)<\/noscript>/gi)].map((m) => m[1]);
+    const contentNoscript = noscriptBlocks.find((blk) => /<div\b|Welcome to Astittva|Browse Properties/i.test(blk));
+    if (contentNoscript && !/<div\b[^>]*\bdata-nosnippet\b/i.test(contentNoscript)) {
       errors.push(`${rel}: <noscript> fallback block is missing data-nosnippet`);
     }
     if (html.includes('class="prerender-shell"')) {
@@ -351,6 +358,35 @@ function runSeoCheck() {
       } else if (!Array.isArray(faqSchema.mainEntity) || faqSchema.mainEntity.length < 4) {
         const count = Array.isArray(faqSchema.mainEntity) ? faqSchema.mainEntity.length : 0;
         errors.push(`${rel}: FAQPage JSON-LD has ${count} question(s) (expected >= 4)`);
+      }
+    }
+
+    // 3j. Problem 6: Static HTML completeness on Property, Location, and Blog pages
+    if (/^(properties|locations|blogs)\/[^/]+\/index\.html$/i.test(rel)) {
+      if (!mainBlockMatch) {
+        errors.push(`${rel}: Missing <main> container for static HTML content`);
+      } else {
+        const mainText = decodeHtmlEntities(mainBlockMatch[2].replace(/<[^>]+>/g, " "))
+          .replace(/\s+/g, " ")
+          .trim();
+        const words = mainText ? mainText.split(/\s+/).filter(Boolean) : [];
+        if (rel.startsWith("properties/") && words.length < 80) {
+          errors.push(`${rel}: Property static <main> too thin (${words.length} words < 80)`);
+        } else if (rel.startsWith("locations/")) {
+          if (words.length < 250) {
+            errors.push(`${rel}: Location static <main> too thin (${words.length} words < 250)`);
+          }
+          if (!/href="\/properties\/[a-z0-9-]+"/i.test(mainBlockMatch[2])) {
+            errors.push(`${rel}: Location static <main> is missing verified /properties/<slug> links`);
+          }
+        } else if (rel.startsWith("blogs/")) {
+          if (words.length < 180) {
+            errors.push(`${rel}: Blog static <main> too thin (${words.length} words < 180)`);
+          }
+          if (!/<article\b[^>]*class="blog-prose"/i.test(mainBlockMatch[2])) {
+            errors.push(`${rel}: Blog static <main> is missing full prerendered <article class="blog-prose"> body`);
+          }
+        }
       }
     }
   }

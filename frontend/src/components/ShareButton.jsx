@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, lazy, Suspense } from "react";
 import { Share2 } from "lucide-react";
-import ShareModal from "./ShareModal";
+
+const ShareModal = lazy(() => import("./ShareModal"));
 
 /**
  * Reusable Standardised ShareButton Component
@@ -42,6 +43,7 @@ export default function ShareButton({
   ...props
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [hasOpened, setHasOpened] = useState(false);
   const resolvedContentType = contentType || type || "property";
 
   const resolvedItem = item || {
@@ -83,21 +85,24 @@ export default function ShareButton({
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
+          setHasOpened(true);
           setIsOpen(true);
         }}
         aria-label={`Share ${title || resolvedItem?.project_name || resolvedItem?.title || "this item"}`}
-        className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] sm:min-h-[44px] rounded-lg text-xs font-semibold tracking-wider transition-all duration-200 cursor-pointer ${getVariantStyles()} ${className}`}
+        className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] min-w-[44px] rounded-lg text-xs font-semibold tracking-wider transition-all duration-200 cursor-pointer ${getVariantStyles()} ${className}`}
         {...props}
       >
         <Share2 className="w-3.5 h-3.5 shrink-0" />
         {variant !== "iconOnly" && label && <span>{label}</span>}
       </button>
 
-      <ShareModal
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-        item={resolvedItem}
-        contentType={resolvedContentType}
+      {hasOpened && (
+        <Suspense fallback={null}>
+          <ShareModal
+            isOpen={isOpen}
+            onClose={() => setIsOpen(false)}
+            item={resolvedItem}
+            contentType={resolvedContentType}
         title={title || resolvedItem?.project_name || resolvedItem?.title}
         description={description || resolvedItem?.description || resolvedItem?.short_description}
         url={url}
@@ -107,6 +112,8 @@ export default function ShareButton({
         propertyType={propertyType || resolvedItem?.property_type}
         category={category || resolvedItem?.category}
       />
+        </Suspense>
+      )}
     </>
   );
 }

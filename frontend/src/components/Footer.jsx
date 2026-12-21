@@ -29,6 +29,10 @@ export default function Footer() {
                 <img
                   src={LOGO_URL}
                   alt="Astittva Marketing"
+                  width="88"
+                  height="88"
+                  loading="lazy"
+                  decoding="async"
                   className="h-[68px] w-[68px] sm:h-[80px] sm:w-[80px] md:h-[88px] md:w-[88px] object-contain shrink-0"
                 />
                 <div className="md:border-l md:border-[#C78B47]/40 md:pl-5">
@@ -92,30 +96,30 @@ export default function Footer() {
             </div>
 
             <div className="md:col-span-2">
-              <h4 className="text-[10px] tracking-[0.4em] uppercase text-[#C78B47] mb-6 font-semibold">Explore</h4>
-              <ul className="space-y-3.5 text-[14px] text-[#F5EFE7]/90 font-normal">
-                <li><Link to="/" className="hover:text-[#C78B47] transition">Home</Link></li>
-                <li><Link to="/properties" className="hover:text-[#C78B47] transition">Properties</Link></li>
-                <li><Link to="/resale" className="hover:text-[#C78B47] transition">Resale Homes</Link></li>
-                <li><Link to="/calculators" className="hover:text-[#C78B47] transition">Calculators</Link></li>
-                <li><Link to="/blogs" className="hover:text-[#C78B47] transition">Real Estate Blog</Link></li>
-                <li><Link to="/news" className="hover:text-[#C78B47] transition">Market News</Link></li>
-                <li><Link to="/career" className="hover:text-[#C78B47] transition">Careers</Link></li>
-                <li><Link to="/about" className="hover:text-[#C78B47] transition">About &amp; Contact</Link></li>
-                <li><Link to="/calculators/home-loan-emi" className="hover:text-[#C78B47] transition">Home Loan EMI</Link></li>
-                <li><Link to="/calculators/registration-cost" className="hover:text-[#C78B47] transition">Stamp Duty &amp; Registration</Link></li>
-                <li><Link to="/admin/login" rel="nofollow" className="hover:text-[#C78B47] transition text-[#F5EFE7]/60 text-xs">Advisor Portal (Login)</Link></li>
+              <h4 className="text-[10px] tracking-[0.4em] uppercase text-[#C78B47] mb-5 font-semibold">Explore</h4>
+              <ul className="space-y-1 text-[14px] text-[#F5EFE7]/90 font-normal">
+                <li><Link to="/" className="hover:text-[#C78B47] transition inline-flex items-center min-w-[44px] min-h-[44px] py-1">Home</Link></li>
+                <li><Link to="/properties" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">Properties</Link></li>
+                <li><Link to="/resale" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">Resale Homes</Link></li>
+                <li><Link to="/calculators" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">Calculators</Link></li>
+                <li><Link to="/blogs" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">Real Estate Blog</Link></li>
+                <li><Link to="/news" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">Market News</Link></li>
+                <li><Link to="/career" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">Careers</Link></li>
+                <li><Link to="/about" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">About &amp; Contact</Link></li>
+                <li><Link to="/calculators/home-loan-emi" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">Home Loan EMI</Link></li>
+                <li><Link to="/calculators/registration-cost" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">Stamp Duty &amp; Registration</Link></li>
+                <li><Link to="/admin/login" rel="nofollow" className="hover:text-[#C78B47] transition text-[#F5EFE7]/60 text-xs inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">Advisor Portal (Login)</Link></li>
               </ul>
             </div>
 
             <div className="md:col-span-2">
-              <h4 className="text-[10px] tracking-[0.4em] uppercase text-[#C78B47] mb-6 font-semibold">Locality Hubs</h4>
-              <ul className="space-y-3.5 text-[14px] text-[#F5EFE7]/90 font-normal">
-                <li><Link to="/locations/new-town-rajarhat" className="hover:text-[#C78B47] transition">New Town &amp; Rajarhat</Link></li>
-                <li><Link to="/locations/em-bypass" className="hover:text-[#C78B47] transition">EM Bypass</Link></li>
-                <li><Link to="/locations/new-alipore" className="hover:text-[#C78B47] transition">New Alipore</Link></li>
-                <li><Link to="/properties?location=Salt+Lake" className="hover:text-[#C78B47] transition">Salt Lake Sector V</Link></li>
-                <li><Link to="/properties" className="hover:text-[#C78B47] transition">All Kolkata Properties</Link></li>
+              <h4 className="text-[10px] tracking-[0.4em] uppercase text-[#C78B47] mb-5 font-semibold">Locality Hubs</h4>
+              <ul className="space-y-1 text-[14px] text-[#F5EFE7]/90 font-normal">
+                <li><Link to="/locations/new-town-rajarhat" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">New Town &amp; Rajarhat</Link></li>
+                <li><Link to="/locations/em-bypass" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">EM Bypass</Link></li>
+                <li><Link to="/locations/new-alipore" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">New Alipore</Link></li>
+                <li><Link to="/properties?location=Salt+Lake" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">Salt Lake Sector V</Link></li>
+                <li><Link to="/properties" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] md:min-h-[32px] py-1">All Kolkata Properties</Link></li>
                 <li className="text-[#F5EFE7]/55 italic font-serif-display text-xs pt-2">Greater Kolkata · India · Global</li>
               </ul>
             </div>
@@ -129,11 +133,11 @@ export default function Footer() {
                 </li>
                 <li className="flex items-center gap-3">
                   <Phone className="w-4 h-4 text-[#C78B47] shrink-0" strokeWidth={1.5} />
-                  <a href={`tel:${PHONE_DISPLAY.replace(/\s/g, "")}`} className="hover:text-[#C78B47] transition">{PHONE_DISPLAY}</a>
+                  <a href={`tel:${PHONE_DISPLAY.replace(/\s/g, "")}`} className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">{PHONE_DISPLAY}</a>
                 </li>
                 <li className="flex items-center gap-3">
                   <Mail className="w-4 h-4 text-[#C78B47] shrink-0" strokeWidth={1.5} />
-                  <a href={`mailto:${EMAIL}`} className="hover:text-[#C78B47] transition">{EMAIL}</a>
+                  <a href={`mailto:${EMAIL}`} className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">{EMAIL}</a>
                 </li>
                 <li className="pt-1 text-[13px] text-[#C78B47] font-medium tracking-wide">
                   {RERA_REGISTRATION.displayFull}

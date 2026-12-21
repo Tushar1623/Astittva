@@ -43,7 +43,7 @@ export function openSocialLink(e, link) {
 
 export const EMAIL = "admin@astittva.in";
 
-export const LOGO_URL = "/images/brand-logo.png";
+export const LOGO_URL = "/images/brand-logo.webp";
 export const BRAND_LOGO_ABSOLUTE = "https://astittva.in/images/brand-logo.png";
 
 export const BRAND_NAME = "ASTITTVA MARKETING";

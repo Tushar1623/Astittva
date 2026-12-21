@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { isGoogleDriveImage, driveImageUrl, driveDirectFallbackUrl, getGoogleDriveFileId } from "@/lib/api";
+import { isGoogleDriveImage, driveImageUrl, driveDirectFallbackUrl, optimizeImageUrl } from "@/lib/api";
 import { pickPropertyFallback } from "@/components/PropertyCard";
 import { pickBlogFallback } from "@/lib/blogImages";
 import { Building2, Image as ImageIcon } from "lucide-react";
@@ -23,7 +23,9 @@ export default function SafeImage({
   type = "property", // "property" | "blog" | "resale" | "generic"
   seed = "", // id, slug, or title for deterministic fallback matching
   fallbackSrc = null,
-  width = 1000,
+  width = 640,
+  imgWidth = null,
+  imgHeight = null,
   priority = false,
   eager = false,
   className = "",
@@ -65,12 +67,12 @@ export default function SafeImage({
     if (isGoogleDriveImage(clean)) {
       return driveImageUrl(clean, width);
     }
-    // HTTP to HTTPS auto-upgrade for security & CSP compliance
-    if (clean.startsWith("http://")) {
-      return clean.replace(/^http:\/\//i, "https://");
+    // External HTTPS/HTTP CDNs (Cloudinary / ImageKit / Google CDN)
+    if (clean.startsWith("http://") || clean.startsWith("https://")) {
+      return optimizeImageUrl(clean, { width });
     }
-    // Absolute or local relative path
-    if (clean.startsWith("https://") || clean.startsWith("/")) {
+    // Local relative path
+    if (clean.startsWith("/")) {
       return clean;
     }
     return contextualFallback;
@@ -151,13 +153,18 @@ export default function SafeImage({
     );
   }
 
+  const explicitWidth = imgWidth || width;
+  const explicitHeight = imgHeight || Math.round(explicitWidth * 0.625);
+
   return (
     <img
       src={currentSrc}
       alt={alt}
+      width={explicitWidth}
+      height={explicitHeight}
       loading={isEager ? "eager" : "lazy"}
       decoding={isEager ? "sync" : "async"}
-      fetchPriority={isEager ? "high" : "auto"}
+      fetchPriority={isEager ? "high" : "low"}
       referrerPolicy="no-referrer"
       sizes={sizes}
       onError={handleError}

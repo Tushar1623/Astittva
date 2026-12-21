@@ -1,4 +1,4 @@
-import { isGoogleDriveImage, driveImageUrl } from "@/lib/api";
+import { isGoogleDriveImage, driveImageUrl, optimizeImageUrl } from "@/lib/api";
 
 export const BLOG_FALLBACK_IMAGES = [
   {
@@ -77,7 +77,7 @@ export function pickBlogFallback(blogOrKey) {
  * If featured_image is a valid Google Drive or HTTP URL, return its resolved URL.
  * If missing, invalid, or legacy storage path, return the editorial fallback.
  */
-export function resolveBlogImage(blog, width = 1000) {
+export function resolveBlogImage(blog, width = 640) {
   if (!blog) return BLOG_FALLBACK_IMAGES[0].src;
 
   const raw = typeof blog === "string" ? blog : blog.featured_image;
@@ -94,7 +94,7 @@ export function resolveBlogImage(blog, width = 1000) {
       !clean.includes("drive.google.com") &&
       !clean.includes("docs.google.com")
     ) {
-      return clean;
+      return clean.startsWith("http") ? optimizeImageUrl(clean, { width }) : clean;
     }
   }
 

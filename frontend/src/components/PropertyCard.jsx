@@ -72,8 +72,10 @@ export default function PropertyCard({
           type="property"
           seed={p.id}
           fallbackSrc={fallback}
-          width={1000}
-          priority={index < 3}
+          width={520}
+          imgWidth={520}
+          imgHeight={390}
+          priority={false}
           className="w-full h-full object-cover transition-transform duration-[1.8s] ease-out group-hover:scale-105"
         />
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/40 via-black/10 to-transparent pointer-events-none" />
@@ -132,7 +134,7 @@ export default function PropertyCard({
               image={primaryCandidate}
               type="property"
               variant="iconOnly"
-              className="w-10 h-10 min-w-[40px] min-h-[40px] sm:w-11 sm:h-11 sm:min-w-[44px] sm:min-h-[44px] !p-0"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] !p-0"
               label=""
             />
             <Link

@@ -27,9 +27,9 @@ function resolveProjectImage(p) {
   );
   const raw = driveImg || anyHttpImg || candidateImages[0];
   const src = driveImg
-    ? driveImageUrl(driveImg, 1000)
+    ? driveImageUrl(driveImg, 440)
     : raw
-      ? fileUrl(raw)
+      ? fileUrl(raw, 440)
       : fallback;
   return { src, fallback };
 }
@@ -53,6 +53,7 @@ export default function PropertyCarousel({ projects = [] }) {
   const [viewportWidth, setViewportWidth] = useState(
     typeof window !== "undefined" ? window.innerWidth : 1280
   );
+  const [loadAllCardImages, setLoadAllCardImages] = useState(false);
 
   const trackRef = useRef(null);
   const touchStartX = useRef(null);
@@ -104,6 +105,7 @@ export default function PropertyCarousel({ projects = [] }) {
   const goTo = useCallback(
     (idx, manual = true) => {
       if (total <= 1) return;
+      setLoadAllCardImages(true);
       const wrapped = idx < 0 ? maxIndex : idx > maxIndex ? 0 : idx;
       setCurrentIndex(wrapped);
       if (manual) scheduleAutoplayResume();
@@ -130,6 +132,7 @@ export default function PropertyCarousel({ projects = [] }) {
 
     const tick = () => {
       if (typeof document !== "undefined" && document.hidden) return;
+      setLoadAllCardImages(true);
       setCurrentIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
     };
 
@@ -262,7 +265,11 @@ export default function PropertyCarousel({ projects = [] }) {
       aria-label="Featured Properties"
       tabIndex={0}
       onKeyDown={handleKeyDown}
-      onMouseEnter={() => setIsHovered(true)}
+      onMouseEnter={() => {
+        setIsHovered(true);
+        setLoadAllCardImages(true);
+      }}
+      onTouchStart={() => setLoadAllCardImages(true)}
       onMouseLeave={() => setIsHovered(false)}
       className="relative outline-none focus-visible:ring-2 focus-visible:ring-[#D9B36C] rounded-xl"
     >
@@ -292,6 +299,7 @@ export default function PropertyCarousel({ projects = [] }) {
           {projects.map((p, idx) => {
             const href = `/properties/${buildPropertySlug(p) || p.slug || p.id}`;
             const { src, fallback } = resolveProjectImage(p);
+            const shouldLoadRealImg = loadAllCardImages || idx <= (isDesktop ? 1 : 0);
             const price = formatProjectPrice(p);
             const locText = formatPropertyLocationDisplay(p);
             const displayName = formatPropertyTitleName(p.project_name);
@@ -310,13 +318,15 @@ export default function PropertyCarousel({ projects = [] }) {
                     className="block relative aspect-[16/10] overflow-hidden bg-[#F7ECE2]"
                   >
                     <SafeImage
-                      src={src}
+                      src={shouldLoadRealImg ? src : fallback}
                       alt={`${displayName} - ${p.bedrooms || p.property_type || "Luxury Property"} in ${locText}`}
                       type="property"
                       seed={p.id}
                       fallbackSrc={fallback}
-                      width={1000}
-                      priority={idx < 2}
+                      width={440}
+                      imgWidth={440}
+                      imgHeight={275}
+                      priority={false}
                       className="w-full h-full object-cover transition-transform ease-out group-hover:scale-[1.04]"
                       style={{ transitionDuration: "400ms" }}
                     />
@@ -328,7 +338,7 @@ export default function PropertyCarousel({ projects = [] }) {
                         {locText}
                         {p.builder ? ` · ${p.builder}` : ""}
                       </span>
-                      <Link to={href}>
+                      <Link to={href} className="inline-flex items-center min-h-[44px] py-1">
                         <h3 className="font-serif-display max-[374px]:text-[18px] text-[20px] sm:text-[26px] leading-snug font-semibold text-[#201B15] group-hover:text-[#8A501C] transition-colors">
                           {displayName}
                         </h3>
@@ -361,7 +371,7 @@ export default function PropertyCarousel({ projects = [] }) {
                     <ShareButton item={p} contentType="property" variant="compact" label="Share" />
                     <Link
                       to={href}
-                      className="inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-0 px-3 py-2 rounded-lg bg-[#450C13] hover:bg-[#5B1119] text-[#FFF8EF] text-xs font-semibold transition-colors group/explore"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-lg bg-[#450C13] hover:bg-[#5B1119] text-[#FFF8EF] text-xs font-semibold transition-colors group/explore"
                     >
                       <span>Explore Project</span>
                       <ArrowRight className="w-3.5 h-3.5 text-[#D9B36C] transition-transform duration-200 group-hover/explore:translate-x-1" />
@@ -387,7 +397,7 @@ export default function PropertyCarousel({ projects = [] }) {
                 type="button"
                 onClick={() => setIsManualPaused((p) => !p)}
                 aria-label={isManualPaused ? "Resume auto swipe" : "Pause auto swipe"}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[#DAC1BF] bg-white text-[10px] font-bold uppercase tracking-wider text-[#450C13] hover:border-[#D9B36C] transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-full border border-[#DAC1BF] bg-white text-[10px] font-bold uppercase tracking-wider text-[#450C13] hover:border-[#D9B36C] transition-colors"
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
@@ -398,7 +408,7 @@ export default function PropertyCarousel({ projects = [] }) {
               </button>
             )}
 
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Property slides">
+            <div className="flex items-center gap-2" role="tablist" aria-label="Property slides">
               {Array.from({ length: maxIndex + 1 }).map((_, idx) => {
                 const active = idx === currentIndex;
                 return (
@@ -409,24 +419,28 @@ export default function PropertyCarousel({ projects = [] }) {
                     aria-selected={active}
                     aria-label={`Go to slide ${idx + 1}`}
                     onClick={() => goTo(idx, true)}
-                    className={`h-2 rounded-full transition-all duration-300 ${
-                      active
-                        ? "w-7 bg-[#450C13] ring-1 ring-[#D9B36C]"
-                        : "w-2 bg-[#DAC1BF] hover:bg-[#C9854C]"
-                    }`}
-                  />
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-[#450C13]/5 transition-colors cursor-pointer"
+                  >
+                    <span
+                      className={`h-2 rounded-full transition-all duration-300 ${
+                        active
+                          ? "w-7 bg-[#450C13] ring-1 ring-[#D9B36C]"
+                          : "w-2.5 bg-[#DAC1BF] hover:bg-[#C9854C]"
+                      }`}
+                    />
+                  </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => goPrev(true)}
               aria-label="Previous property"
               data-testid="carousel-prev-btn"
-              className="w-10 h-10 rounded-full bg-[#450C13] hover:bg-[#5B1119] border border-[#D9B36C]/70 text-[#D9B36C] flex items-center justify-center shadow-sm transition-all hover:scale-105 active:scale-95"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#450C13] hover:bg-[#5B1119] border border-[#D9B36C]/70 text-[#D9B36C] flex items-center justify-center shadow-sm transition-all hover:scale-105 active:scale-95"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -435,7 +449,7 @@ export default function PropertyCarousel({ projects = [] }) {
               onClick={() => goNext(true)}
               aria-label="Next property"
               data-testid="carousel-next-btn"
-              className="w-10 h-10 rounded-full bg-[#450C13] hover:bg-[#5B1119] border border-[#D9B36C]/70 text-[#D9B36C] flex items-center justify-center shadow-sm transition-all hover:scale-105 active:scale-95"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#450C13] hover:bg-[#5B1119] border border-[#D9B36C]/70 text-[#D9B36C] flex items-center justify-center shadow-sm transition-all hover:scale-105 active:scale-95"
             >
               <ChevronRight className="w-5 h-5" />
             </button>

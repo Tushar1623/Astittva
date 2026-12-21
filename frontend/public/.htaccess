@@ -16,13 +16,30 @@ DirectorySlash Off
   AddType image/png .png
   AddType image/jpeg .jpg .jpeg
   AddType image/svg+xml .svg
+  AddType font/woff2 .woff2
+  AddType font/woff .woff
+  AddType application/javascript .js
+</IfModule>
+
+# 1b. Enable Gzip / Deflate Compression
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css application/xml application/xhtml+xml application/rss+xml application/javascript text/javascript application/json image/svg+xml font/woff2 font/woff
 </IfModule>
 
 # 2. Character Encoding
 AddDefaultCharset UTF-8
 
 # 3. HTTP Headers & Caching
+<IfModule mod_setenvif.c>
+  SetEnvIf Request_URI "^/static/" IMMUTABLE_STATIC=1
+</IfModule>
+
 <IfModule mod_headers.c>
+  # Keep HTML uncached so deploys update immediately
+  <FilesMatch "\.(html|htm)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+
   # Cache control for sitemap and robots.txt
   <FilesMatch "^(sitemap\.xml|robots\.txt)$">
     Header set Cache-Control "public, max-age=3600, stale-while-revalidate=86400"
@@ -32,10 +49,16 @@ AddDefaultCharset UTF-8
   Header set X-Robots-Tag "noindex, follow" env=NOINDEX_FILTER
   Header set X-Robots-Tag "noindex, follow" env=REDIRECT_NOINDEX_FILTER
 
-  # Allow search engines and social platforms to access preview images
+  # Long-term immutable caching for content-hashed /static/ JS & CSS bundles and fonts
+  Header set Cache-Control "public, max-age=31536000, immutable" env=IMMUTABLE_STATIC
+  <FilesMatch "\.(woff2|woff|ttf|eot)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # Allow search engines and social platforms to access preview images cleanly with 30-day cache
   <FilesMatch "\.(png|jpg|jpeg|webp|ico|svg)$">
     Header set Access-Control-Allow-Origin "*"
-    Header set Cache-Control "public, max-age=2592000, immutable"
+    Header set Cache-Control "public, max-age=2592000"
   </FilesMatch>
 </IfModule>
 

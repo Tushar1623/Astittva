@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import { AdminThemeProvider, useAdminTheme, AdminThemeToggle } from "@/context/AdminThemeContext";
 import { LOGO_URL } from "@/lib/site";
@@ -58,7 +58,7 @@ function ForcePasswordChangeGate({ onLogout, onSuccess }) {
       toast.success("Admin password updated.");
       await onSuccess();
     } catch (err) {
-      setError(formatApiErrorDetail(err.response?.data?.detail) || err.message);
+      setError(extractApiErrorMessage(err, "Failed to update password."));
     } finally {
       setSaving(false);
     }
