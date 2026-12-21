@@ -432,22 +432,47 @@ export function formatPropertyPriceDisplay(propertyOrPrice) {
  */
 export function getLocalityBreadcrumbTarget(property = {}) {
   const name = formatCleanAreaName(property);
-  const lower = name.toLowerCase();
-  if (lower.includes("em bypass")) {
+  const fullContext = `${name} ${cleanSpaces(property.location)} ${cleanSpaces(property.slug)}`.toLowerCase();
+  if (fullContext.includes("em bypass") || fullContext.includes("ruby") || fullContext.includes("kankurgachi")) {
     return { name, path: "/locations/em-bypass" };
   }
-  if (lower.includes("new alipore")) {
+  if (fullContext.includes("new alipore")) {
     return { name, path: "/locations/new-alipore" };
   }
+  if (fullContext.includes("howrah") || fullContext.includes("shibpur")) {
+    return { name, path: "/locations/howrah" };
+  }
+  if (fullContext.includes("joka") || fullContext.includes("diamond harbour") || fullContext.includes("thakurpukur")) {
+    return { name, path: "/locations/joka" };
+  }
   if (
-    lower.includes("new town") ||
-    lower.includes("action area") ||
-    lower.includes("rajarhat")
+    fullContext.includes("bt road") ||
+    fullContext.includes("bonhooghly") ||
+    fullContext.includes("baranagar") ||
+    fullContext.includes("madhyamgram") ||
+    fullContext.includes("dunlop")
+  ) {
+    return { name, path: "/locations/bt-road-madhyamgram" };
+  }
+  if (fullContext.includes("salt lake") || fullContext.includes("sector v") || fullContext.includes("sec v") || fullContext.includes("aquaview")) {
+    return { name, path: "/locations/salt-lake" };
+  }
+  if (
+    fullContext.includes("rashbehari") ||
+    fullContext.includes("ballygunge") ||
+    fullContext.includes("tollygunge") ||
+    fullContext.includes("bhowanipore") ||
+    fullContext.includes("south kolkata") ||
+    fullContext.includes("garia")
+  ) {
+    return { name, path: "/locations/south-kolkata" };
+  }
+  if (
+    fullContext.includes("new town") ||
+    fullContext.includes("action area") ||
+    fullContext.includes("rajarhat")
   ) {
     return { name, path: "/locations/new-town-rajarhat" };
-  }
-  if (lower.includes("salt lake") || lower.includes("sector v") || lower.includes("lake town")) {
-    return { name, path: "/salt-lake-real-estate-agent" };
   }
   return {
     name,

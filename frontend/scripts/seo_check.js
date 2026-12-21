@@ -114,6 +114,12 @@ function runSeoCheck() {
   if (!sitemapUrls.has("https://astittva.in/for-developers")) {
     errors.push('sitemap.xml is missing "https://astittva.in/for-developers"');
   }
+  for (const locSlug of ["em-bypass", "new-alipore", "new-town-rajarhat", "salt-lake", "howrah", "joka", "south-kolkata", "bt-road-madhyamgram"]) {
+    const locUrl = `https://astittva.in/locations/${locSlug}`;
+    if (!sitemapUrls.has(locUrl)) {
+      errors.push(`sitemap.xml is missing location hub "${locUrl}"`);
+    }
+  }
   if (/https-astittva-in-aramya-greens/i.test(sitemapXml)) {
     errors.push('sitemap.xml must not contain broken slug "https-astittva-in-aramya-greens"');
   }
@@ -581,6 +587,16 @@ function runSeoCheck() {
           if (rel === "locations/em-bypass/index.html" && (!/Top EM Bypass Projects/i.test(mainBlockMatch[2]) || !/mirania-evara-em-bypass/i.test(mainBlockMatch[2]))) {
             errors.push(`${rel}: em-bypass static <main> must include Top EM Bypass Projects comparison table linking to /properties/`);
           }
+          if (
+            (rel === "locations/salt-lake/index.html" ||
+              rel === "locations/howrah/index.html" ||
+              rel === "locations/joka/index.html" ||
+              rel === "locations/south-kolkata/index.html" ||
+              rel === "locations/bt-road-madhyamgram/index.html") &&
+            (!/<table\b/i.test(mainBlockMatch[2]) || !/Indicative 2026 ranges/i.test(mainBlockMatch[2]))
+          ) {
+            errors.push(`${rel}: New location hub static <main> must include comparison table and indicative 2026 range footnote`);
+          }
           if (/Varies\s+by\s+project|ask\s+us\s+for\s+current/i.test(html)) {
             errors.push(`${rel}: Location HTML still contains "Varies by project" / "ask us" placeholder`);
           }
@@ -644,8 +660,8 @@ function runSeoCheck() {
   if (checkedForDevPages !== 1) {
     errors.push(`Expected 1 prerendered for-developers/index.html page, found ${checkedForDevPages}`);
   }
-  if (checkedLocationPages < 3) {
-    errors.push(`Expected at least 3 prerendered location hub pages, found ${checkedLocationPages}`);
+  if (checkedLocationPages < 8) {
+    errors.push(`Expected at least 8 prerendered location hub pages, found ${checkedLocationPages}`);
   }
   if (checkedBlogPages < 50) {
     errors.push(`Expected at least 50 prerendered blog pages, found ${checkedBlogPages}`);

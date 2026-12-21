@@ -518,6 +518,49 @@ export default function BlogDetailPage() {
               </section>
             )}
 
+            {(blog.slug === "real-estate-in-salt-lake-city-kolkata-property-prices-investment-returns-financial-guide" ||
+              blog.slug === "orange-line-metro-to-sector-v-what-it-means-for-kolkata-property-buyers" ||
+              blog.slug === "buying-flat-near-sector-v-it-professionals-guide" ||
+              blog.slug === "new-alipore-vs-south-kolkata-heritage-addresses-property-guide") && (
+              <div
+                data-testid="blog-corridor-callout"
+                className="mt-10 p-6 rounded-xl bg-[#FDF2E7] border border-[#D9B36C]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#8A501C]">
+                    Deep-Dive Corridor Price Guide
+                  </span>
+                  <p className="text-sm font-semibold text-[#2C0002] mt-0.5">
+                    {blog.slug === "new-alipore-vs-south-kolkata-heritage-addresses-property-guide"
+                      ? "Compare verified Rashbehari, Tollygunge & New Alipore properties with 2026 benchmarks"
+                      : "Explore Salt Lake & Sector V 2026 flat prices, Green/Orange Line metro connectivity & WBRERA projects"}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2.5 shrink-0">
+                  <Link
+                    to={
+                      blog.slug === "new-alipore-vs-south-kolkata-heritage-addresses-property-guide"
+                        ? "/locations/south-kolkata"
+                        : "/locations/salt-lake"
+                    }
+                    className="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-lg bg-[#4B0F0F] hover:bg-[#31070C] text-white text-xs font-bold uppercase tracking-wider"
+                  >
+                    {blog.slug === "new-alipore-vs-south-kolkata-heritage-addresses-property-guide"
+                      ? "South Kolkata Hub →"
+                      : "Salt Lake & Sector V Hub →"}
+                  </Link>
+                  {blog.slug === "new-alipore-vs-south-kolkata-heritage-addresses-property-guide" && (
+                    <Link
+                      to="/locations/new-alipore"
+                      className="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-lg border border-[#4B0F0F] bg-white text-[#4B0F0F] text-xs font-bold uppercase tracking-wider"
+                    >
+                      New Alipore Hub →
+                    </Link>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Contextual Locality & Investment Linking */}
             <div className="mt-12 p-6 rounded-[8px] bg-white border border-[#DAC1BF] text-[#201B15]">
               <h3 className="font-serif text-lg font-bold mb-2">Explore Kolkata's Key Real Estate Corridors</h3>
@@ -531,6 +574,11 @@ export default function BlogDetailPage() {
                 <Link to="/locations/em-bypass" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">EM Bypass Hub</Link>
                 <Link to="/locations/new-town-rajarhat" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">New Town &amp; Rajarhat Hub</Link>
                 <Link to="/locations/new-alipore" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">New Alipore Hub</Link>
+                <Link to="/locations/salt-lake" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">Salt Lake &amp; Sector V Hub</Link>
+                <Link to="/locations/howrah" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">Howrah Waterfront Hub</Link>
+                <Link to="/locations/joka" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">Joka &amp; DH Road Hub</Link>
+                <Link to="/locations/south-kolkata" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">South Kolkata Hub</Link>
+                <Link to="/locations/bt-road-madhyamgram" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">BT Road &amp; Madhyamgram Hub</Link>
                 <Link to="/properties/ps-sansara-howrah" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">PS Sansara Howrah (Ganga-View)</Link>
                 <Link to="/properties/sattvik-gateway-new-town" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">Sattvik Gateway New Town</Link>
                 <Link to="/properties" className="btn-primary text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">Browse Properties</Link>

@@ -27,7 +27,14 @@ import { LOCATIONS_DATA } from "@/data/locationsData";
 import { buildBreadcrumbSchema, buildFaqSchema, SITE_URL } from "@/lib/seoConfig";
 import seedProperties from "@/data/seedProperties.json";
 import { EM_BYPASS_COMPARISON_SNAPSHOT } from "@/data/blogEnhancements";
-import { formatPropertyPriceDisplay } from "@/lib/propertySeo";
+import {
+  buildPropertySlug,
+  formatBhkSummary,
+  formatPropertyAreaDisplay,
+  formatPropertyLocationDisplay,
+  formatPropertyPriceDisplay,
+  formatPropertyTitleName,
+} from "@/lib/propertySeo";
 import { PHONE_DISPLAY } from "@/lib/site";
 import { useSetPageLeadContext } from "@/context/ContextualLeadContext";
 import api from "@/lib/api";
@@ -86,11 +93,16 @@ export default function LocationDetailPage({ locationKey }) {
       .map((id) => all.find((p) => String(p.id) === String(id) || String(p._id) === String(id)))
       .filter(Boolean);
 
-    // 2. Second priority: keyword matching in location, project_name, or description
+    // 2. Second priority: keyword matching (strict location/title fields only when strictLocationFilter is enabled)
     const keywords = locationData.propertyFilterKeywords || [];
+    const excluded = locationData.excludedPropertyKeywords || [];
     const matchedByKeyword = all.filter((p) => {
-      if (featured.some((f) => f.id === p.id)) return false;
-      const haystack = `${p.location || ""} ${p.city || ""} ${p.project_name || ""} ${p.description || ""}`.toLowerCase();
+      if (featured.some((f) => String(f.id || f._id) === String(p.id || p._id))) return false;
+      const strictHaystack = `${p.location || ""} ${p.locality || ""} ${p.city || ""} ${p.project_name || ""} ${p.slug || ""}`.toLowerCase();
+      if (excluded.some((ex) => strictHaystack.includes(ex.toLowerCase()))) return false;
+      const haystack = locationData.strictLocationFilter
+        ? strictHaystack
+        : `${strictHaystack} ${p.description || ""}`;
       return keywords.some((kw) => haystack.includes(kw.toLowerCase()));
     });
 
@@ -352,6 +364,27 @@ export default function LocationDetailPage({ locationKey }) {
               </div>
             </section>
 
+            {locationData.buyerNotes && Array.isArray(locationData.buyerNotes.paragraphs) && (
+              <section
+                data-testid="corridor-buyer-notes"
+                className="p-6 sm:p-8 rounded-2xl bg-white border border-[#DAC1BF] shadow-xs"
+              >
+                <div className="eyebrow-line mb-4">
+                  <span className="text-[10px] tracking-[0.45em] uppercase text-[#544341]">
+                    Buyer Due Diligence &amp; Local Intelligence
+                  </span>
+                </div>
+                <h2 className="font-serif-display text-2xl sm:text-3xl text-[#201B15] leading-[1.15] mb-5">
+                  {locationData.buyerNotes.heading}
+                </h2>
+                <div className="space-y-4 text-[#544341] text-sm sm:text-base leading-[1.8] font-light">
+                  {locationData.buyerNotes.paragraphs.map((para, idx) => (
+                    <p key={idx}>{para}</p>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* CONNECTIVITY & INFRASTRUCTURE */}
             <section className="p-6 sm:p-8 rounded-2xl bg-[#FDF2E7] border border-[#DAC1BF]">
               <div className="max-w-2xl mb-8">
@@ -424,7 +457,7 @@ export default function LocationDetailPage({ locationKey }) {
                 ))}
               </div>
 
-              {locationData.slug === "em-bypass" && (
+              {locationData.slug === "em-bypass" ? (
                 <div
                   data-testid="em-bypass-top-projects-table"
                   className="mt-8 p-6 rounded-2xl bg-white border border-[#DAC1BF] shadow-xs"
@@ -477,7 +510,66 @@ export default function LocationDetailPage({ locationKey }) {
                     </table>
                   </div>
                 </div>
-              )}
+              ) : locationData.showComparisonTable && matchingProperties.length > 0 ? (
+                <div
+                  data-testid="corridor-projects-table"
+                  className="mt-8 p-6 rounded-2xl bg-white border border-[#DAC1BF] shadow-xs"
+                >
+                  <div className="mb-4">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8A501C]">
+                      Verified 2026 Catalog Comparison
+                    </span>
+                    <h3 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#2C0002] mt-1">
+                      Verified Projects in {locationData.name} (2026 Prices)
+                    </h3>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-sm">
+                      <thead>
+                        <tr className="border-b-2 border-[#DAC1BF] bg-[#FDF2E7] text-[#2C0002] text-xs uppercase tracking-wider">
+                          <th className="py-3 px-4 font-bold">Project Name</th>
+                          <th className="py-3 px-4 font-bold">Configurations</th>
+                          <th className="py-3 px-4 font-bold">Area / Size</th>
+                          <th className="py-3 px-4 font-bold">Starting Price</th>
+                          <th className="py-3 px-4 font-bold">WBRERA / Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#DAC1BF]/60">
+                        {matchingProperties.map((p) => {
+                          const propSlug = buildPropertySlug(p);
+                          return (
+                            <tr key={p.id || propSlug} className="hover:bg-[#FFF8F4]">
+                              <td className="py-3 px-4 font-semibold">
+                                <Link
+                                  to={`/properties/${propSlug}`}
+                                  className="text-[#4B0F0F] hover:text-[#8A501C] underline underline-offset-2"
+                                >
+                                  {formatPropertyTitleName(p.project_name)}
+                                </Link>
+                                <div className="text-xs font-normal text-[#544341]">
+                                  {formatPropertyLocationDisplay(p)}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-[#201B15] font-medium">
+                                {formatBhkSummary(p.bedrooms) || p.property_type || "Apartment / Plot"}
+                              </td>
+                              <td className="py-3 px-4 text-[#544341]">
+                                {formatPropertyAreaDisplay(p.area_sqft)}
+                              </td>
+                              <td className="py-3 px-4 font-bold text-[#2C0002]">
+                                {formatPropertyPriceDisplay(p)}
+                              </td>
+                              <td className="py-3 px-4 text-xs text-[#544341]">
+                                {p.rera_number || p.possession_date || "WBRERA Verified"}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : null}
             </section>
 
             {/* SOCIAL INFRASTRUCTURE */}

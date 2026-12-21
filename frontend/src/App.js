@@ -86,6 +86,7 @@ function App() {
                     <Route path="/locations/em-bypass" element={<LocationDetailPage locationKey="em-bypass" />} />
                     <Route path="/locations/new-alipore" element={<LocationDetailPage locationKey="new-alipore" />} />
                     <Route path="/locations/new-town-rajarhat" element={<LocationDetailPage locationKey="new-town-rajarhat" />} />
+                    <Route path="/locations" element={<Navigate to="/guides" replace />} />
                     <Route path="/locations/:slug" element={<LocationDetailPage />} />
                     <Route path="/new-town-real-estate-agent" element={<AgentLandingPage pageKey="new-town-real-estate-agent" />} />
                     <Route path="/rajarhat-property-consultant" element={<AgentLandingPage pageKey="rajarhat-property-consultant" />} />

@@ -124,7 +124,11 @@ export default function Footer() {
                 <li><Link to="/locations/new-town-rajarhat" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">New Town &amp; Rajarhat</Link></li>
                 <li><Link to="/locations/em-bypass" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">EM Bypass</Link></li>
                 <li><Link to="/locations/new-alipore" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">New Alipore</Link></li>
-                <li><Link to="/properties?location=Salt+Lake" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">Salt Lake Sector V</Link></li>
+                <li><Link to="/locations/salt-lake" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">Salt Lake &amp; Sector V</Link></li>
+                <li><Link to="/locations/howrah" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">Howrah Waterfront</Link></li>
+                <li><Link to="/locations/joka" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">Joka &amp; DH Road</Link></li>
+                <li><Link to="/locations/south-kolkata" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">South Kolkata</Link></li>
+                <li><Link to="/locations/bt-road-madhyamgram" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">BT Road &amp; Madhyamgram</Link></li>
                 <li><Link to="/properties" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">All Kolkata Properties</Link></li>
                 <li className="text-[#F5EFE7]/55 italic font-serif-display text-xs pt-2">Greater Kolkata · India · Global</li>
               </ul>

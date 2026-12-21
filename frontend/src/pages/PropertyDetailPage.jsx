@@ -639,15 +639,24 @@ export default function PropertyDetailPage() {
                   </p>
                 </Link>
               </div>
-              {property.location && (
-                <div className="mt-4 text-xs text-[#544341] flex flex-wrap items-center gap-1">
-                  <span>Looking for other projects nearby?</span>
-                  <Link
-                    to={`/properties?location=${encodeURIComponent(property.location)}`}
-                    className="inline-flex items-center min-h-[44px] py-2 text-copper underline hover:text-rose-gold ml-1"
-                  >
-                    View more properties in {property.location}
-                  </Link>
+              {(property.location || (localityBc?.path && localityBc.path.startsWith("/locations/"))) && (
+                <div className="mt-4 text-xs text-[#544341] flex flex-wrap items-center gap-3">
+                  {localityBc?.path && localityBc.path.startsWith("/locations/") && (
+                    <Link
+                      to={localityBc.path}
+                      className="inline-flex items-center min-h-[44px] py-2 font-semibold text-[#4B0F0F] underline hover:text-[#8A501C]"
+                    >
+                      Explore {localityBc.name} Hub &amp; 2026 Price Benchmarks &rarr;
+                    </Link>
+                  )}
+                  {property.location && (
+                    <Link
+                      to={`/properties?location=${encodeURIComponent(property.location)}`}
+                      className="inline-flex items-center min-h-[44px] py-2 text-copper underline hover:text-rose-gold"
+                    >
+                      View more properties in {property.location}
+                    </Link>
+                  )}
                 </div>
               )}
             </div>

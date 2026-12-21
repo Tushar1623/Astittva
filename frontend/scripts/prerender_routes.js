@@ -955,6 +955,18 @@ const STATIC_PAGES = [
       },
     ],
   },
+  ...["salt-lake", "howrah", "joka", "south-kolkata", "bt-road-madhyamgram"]
+    .map((locSlug) => LOCATIONS_DATA_PARSED[locSlug])
+    .filter(Boolean)
+    .map((loc) => ({
+      path: `/locations/${loc.slug}`,
+      title: loc.seoTitle,
+      rawTitle: loc.seoTitle,
+      description: loc.seoDescription,
+      h1: loc.headline,
+      lead: `${loc.tagline}. ${(loc.overview || [])[0] || ""}`,
+      sections: [],
+    })),
 ];
 
 const CALCULATOR_PAGES = [
@@ -1519,13 +1531,20 @@ function buildCrawlableBody(page, context = {}) {
       const overviewParas = (locObj.overview || [])
         .map((p) => `<p style="font-size:16px;line-height:1.75;color:#3A3A3A;margin:10px 0;">${escapeHtml(p)}</p>`)
         .join("\n");
+      const featuredIds = locObj.featuredPropertyIds || [];
+      const featuredMatches = featuredIds
+        .map((fid) => topProperties.find((p) => String(p.id || p._id) === String(fid)))
+        .filter(Boolean);
       const keywords = locObj.propertyFilterKeywords || [];
-      const locMatchedProps = topProperties
-        .filter((p) => {
-          const haystack = `${p.location || ""} ${p.city || ""} ${p.project_name || ""} ${p.description || ""}`.toLowerCase();
-          return keywords.some((kw) => haystack.includes(kw.toLowerCase()));
-        })
-        .slice(0, 6);
+      const excluded = locObj.excludedPropertyKeywords || [];
+      const keywordMatches = topProperties.filter((p) => {
+        if (featuredMatches.some((f) => String(f.id || f._id) === String(p.id || p._id))) return false;
+        const strictHaystack = `${p.location || ""} ${p.locality || ""} ${p.city || ""} ${p.project_name || ""} ${p.slug || ""}`.toLowerCase();
+        if (excluded.some((ex) => strictHaystack.includes(ex.toLowerCase()))) return false;
+        const haystack = locObj.strictLocationFilter ? strictHaystack : `${strictHaystack} ${p.description || ""}`;
+        return keywords.some((kw) => haystack.includes(kw.toLowerCase()));
+      });
+      const locMatchedProps = [...featuredMatches, ...keywordMatches].slice(0, 6);
       const locPropsHtml = locMatchedProps
         .map(
           (p) => `
@@ -1534,6 +1553,15 @@ function buildCrawlableBody(page, context = {}) {
           </a>`
         )
         .join("");
+      const buyerNotesHtml =
+        locObj.buyerNotes && Array.isArray(locObj.buyerNotes.paragraphs)
+          ? `<section style="margin:28px 0;padding:24px;background:#FFFFFF;border:1px solid #DAC1BF;border-radius:8px;">
+              <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">${escapeHtml(locObj.buyerNotes.heading)}</h2>
+              ${locObj.buyerNotes.paragraphs
+                .map((para) => `<p style="font-size:15.5px;line-height:1.75;color:#3A3A3A;margin:10px 0;">${escapeHtml(para)}</p>`)
+                .join("\n")}
+            </section>`
+          : "";
       const connHtml = (locObj.connectivity || [])
         .map((c) => `<li><strong>${escapeHtml(c.title)}:</strong> ${escapeHtml(c.desc)}</li>`)
         .join("");
@@ -1541,7 +1569,7 @@ function buildCrawlableBody(page, context = {}) {
         .map((f) => `<div style="margin:12px 0;padding:14px;background:#FFF8F4;border:1px solid #EAE0D5;border-radius:6px;"><h3 style="margin:0 0 6px;font-size:16px;color:#201B15;">${escapeHtml(f.q)}</h3><p style="margin:0;font-size:14px;color:#4A4A4A;line-height:1.65;">${escapeHtml(f.a)}</p></div>`)
         .join("");
 
-      let emBypassTableHtml = "";
+      let corridorComparisonTableHtml = "";
       if (locSlug === "em-bypass" && Array.isArray(EM_BYPASS_COMPARISON_SNAPSHOT) && EM_BYPASS_COMPARISON_SNAPSHOT.length > 0) {
         const emRows = EM_BYPASS_COMPARISON_SNAPSHOT.map((row) => {
           const liveMatch = topProperties.find((p) => PROPERTY_SEO.buildPropertySlug(p) === row.slug);
@@ -1554,9 +1582,24 @@ function buildCrawlableBody(page, context = {}) {
             <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;font-weight:700;color:#2C0002;">${escapeHtml(price)}</td>
           </tr>`;
         }).join("");
-        emBypassTableHtml = `<section style="margin:28px 0;padding:24px;background:#FFFFFF;border:1px solid #DAC1BF;border-radius:8px;">
+        corridorComparisonTableHtml = `<section style="margin:28px 0;padding:24px;background:#FFFFFF;border:1px solid #DAC1BF;border-radius:8px;">
           <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Top EM Bypass Projects (2026 Prices)</h2>
           <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;border:1px solid #DAC1BF;font-size:14px;"><thead><tr><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Project Name</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Stretch / Node</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Configurations</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Super Built-up Area</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Starting Price</th></tr></thead><tbody>${emRows}</tbody></table></div>
+        </section>`;
+      } else if (locObj.showComparisonTable && locMatchedProps.length > 0) {
+        const dynRows = locMatchedProps.map((p) => {
+          const propSlug = PROPERTY_SEO.buildPropertySlug(p);
+          return `<tr>
+            <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;"><a href="/properties/${escapeHtml(propSlug)}" style="color:#4B0F0F;font-weight:700;text-decoration:underline;">${escapeHtml(PROPERTY_SEO.formatPropertyTitleName(p.project_name))}</a></td>
+            <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;color:#3A3A3A;">${escapeHtml(PROPERTY_SEO.formatPropertyLocationDisplay(p))}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;color:#201B15;">${escapeHtml(PROPERTY_SEO.formatBhkSummary(p.bedrooms) || p.property_type || "Apartment / Plot")}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;color:#3A3A3A;">${escapeHtml(PROPERTY_SEO.formatPropertyAreaDisplay(p.area_sqft))}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;font-weight:700;color:#2C0002;">${escapeHtml(PROPERTY_SEO.formatPropertyPriceDisplay(p))}</td>
+          </tr>`;
+        }).join("");
+        corridorComparisonTableHtml = `<section style="margin:28px 0;padding:24px;background:#FFFFFF;border:1px solid #DAC1BF;border-radius:8px;">
+          <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Verified Projects in ${escapeHtml(locObj.name)} (2026 Prices)</h2>
+          <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;border:1px solid #DAC1BF;font-size:14px;"><thead><tr><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Project Name</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Locality</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Configurations</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Area / Size</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Starting Price</th></tr></thead><tbody>${dynRows}</tbody></table></div>
         </section>`;
       }
 
@@ -1565,11 +1608,12 @@ function buildCrawlableBody(page, context = {}) {
           <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">${escapeHtml(locObj.name)} Real Estate Overview &amp; Price Benchmarks</h2>
           ${overviewParas}
           <p style="margin:14px 0 0;font-size:14px;color:#3B0A11;font-weight:600;">Starting Capital: ${escapeHtml(locObj.startingPrice)} | Avg Rate: ${escapeHtml(locObj.avgSqftRate)} | Rental Yield: ${escapeHtml(locObj.rentalYield)}</p>
-          <p style="margin:6px 0 0;font-size:12.5px;color:#544341;">Indicative 2026 market ranges; exact rates vary by tower, floor rise &amp; RERA phase.</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:#544341;">Indicative 2026 ranges; exact rates vary by tower, floor rise &amp; RERA phase.</p>
         </section>
+        ${buyerNotesHtml}
         ${connHtml ? `<section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;"><h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Connectivity &amp; Infrastructure</h2><ul style="padding-left:20px;line-height:1.75;color:#3A3A3A;">${connHtml}</ul></section>` : ""}
         ${locPropsHtml ? `<section style="margin:28px 0;padding:24px;background:#F9F6F0;border:1px solid #E8DED2;border-radius:8px;"><h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Verified Projects in ${escapeHtml(locObj.name)}</h2><div>${locPropsHtml}</div></section>` : ""}
-        ${emBypassTableHtml}
+        ${corridorComparisonTableHtml}
         ${faqHtml ? `<section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;"><h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Frequently Asked Questions: ${escapeHtml(locObj.name)}</h2>${faqHtml}</section>` : ""}
       `;
     }
@@ -1611,11 +1655,17 @@ function buildCrawlableBody(page, context = {}) {
       </a>
     `).join("");
 
+    const locBc = PROPERTY_SEO.getLocalityBreadcrumbTarget(page.property || {});
+    const corridorHubLinkHtml =
+      locBc && locBc.path && locBc.path.startsWith("/locations/")
+        ? `<a href="${escapeHtml(locBc.path)}" style="color:#4B0F0F;text-decoration:underline;">Explore ${escapeHtml(locBc.name)} Corridor Hub &rarr;</a><span style="color:#CCC;">•</span>`
+        : "";
     contextualLinksHtml = `
       <section style="margin:28px 0;padding:20px;background:#F9F6F0;border:1px solid #E8DED2;border-radius:6px;">
         <h3 style="font-family:'Cinzel',serif;font-size:18px;color:#3B0A11;margin:0 0 10px;">Buyer Advisory &amp; Related Kolkata Portals</h3>
         <p style="font-size:14px;color:#555;margin-bottom:12px;">Planning to purchase or evaluate this luxury development? Use our verified advisory resources:</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:600;margin-bottom:14px;">
+          ${corridorHubLinkHtml}
           <a href="/properties" style="color:#B4773F;text-decoration:none;">← Browse All Kolkata Properties</a>
           <span style="color:#CCC;">•</span>
           <a href="/calculators/home-loan-emi" style="color:#B4773F;text-decoration:none;">Calculate Home Loan EMI</a>
@@ -1642,7 +1692,27 @@ function buildCrawlableBody(page, context = {}) {
       </a>
     `).join("");
 
+    const slugClean = String(page.path || "").replace(/^\/blogs\//, "").replace(/\/+$/, "");
+    let blogCorridorBannerHtml = "";
+    if (
+      slugClean === "real-estate-in-salt-lake-city-kolkata-property-prices-investment-returns-financial-guide" ||
+      slugClean === "orange-line-metro-to-sector-v-what-it-means-for-kolkata-property-buyers" ||
+      slugClean === "buying-flat-near-sector-v-it-professionals-guide"
+    ) {
+      blogCorridorBannerHtml = `<section style="margin:20px 0 0;padding:18px 20px;background:#FDF2E7;border:1px solid #D9B36C;border-radius:8px;">
+        <p style="margin:0 0 8px;font-size:14px;font-weight:700;color:#2C0002;">Explore Salt Lake &amp; Sector V 2026 Property Guide:</p>
+        <a href="/locations/salt-lake" style="color:#4B0F0F;font-weight:700;text-decoration:underline;">Open Salt Lake &amp; Sector V Location Hub →</a>
+      </section>`;
+    } else if (slugClean === "new-alipore-vs-south-kolkata-heritage-addresses-property-guide") {
+      blogCorridorBannerHtml = `<section style="margin:20px 0 0;padding:18px 20px;background:#FDF2E7;border:1px solid #D9B36C;border-radius:8px;">
+        <p style="margin:0 0 8px;font-size:14px;font-weight:700;color:#2C0002;">Compare Verified South Kolkata &amp; New Alipore Corridors:</p>
+        <a href="/locations/south-kolkata" style="color:#4B0F0F;font-weight:700;text-decoration:underline;margin-right:16px;">South Kolkata Hub →</a>
+        <a href="/locations/new-alipore" style="color:#4B0F0F;font-weight:700;text-decoration:underline;">New Alipore Hub →</a>
+      </section>`;
+    }
+
     contextualLinksHtml = `
+      ${blogCorridorBannerHtml}
       <section style="margin:28px 0;padding:20px;background:#F9F6F0;border:1px solid #E8DED2;border-radius:6px;">
         <h3 style="font-family:'Cinzel',serif;font-size:18px;color:#3B0A11;margin:0 0 10px;">Editorial Resources &amp; Related Analysis</h3>
         <p style="font-size:14px;color:#555;margin-bottom:12px;">Explore verified property developments and financial modeling related to this analysis:</p>
@@ -1654,6 +1724,16 @@ function buildCrawlableBody(page, context = {}) {
           <a href="/locations/new-town-rajarhat" style="color:#B4773F;text-decoration:none;">New Town &amp; Rajarhat Insights</a>
           <span style="color:#CCC;">•</span>
           <a href="/locations/em-bypass" style="color:#B4773F;text-decoration:none;">EM Bypass Developments</a>
+          <span style="color:#CCC;">•</span>
+          <a href="/locations/salt-lake" style="color:#B4773F;text-decoration:none;">Salt Lake &amp; Sector V Hub</a>
+          <span style="color:#CCC;">•</span>
+          <a href="/locations/howrah" style="color:#B4773F;text-decoration:none;">Howrah Waterfront Hub</a>
+          <span style="color:#CCC;">•</span>
+          <a href="/locations/joka" style="color:#B4773F;text-decoration:none;">Joka &amp; DH Road Hub</a>
+          <span style="color:#CCC;">•</span>
+          <a href="/locations/south-kolkata" style="color:#B4773F;text-decoration:none;">South Kolkata Hub</a>
+          <span style="color:#CCC;">•</span>
+          <a href="/locations/bt-road-madhyamgram" style="color:#B4773F;text-decoration:none;">BT Road &amp; Madhyamgram Hub</a>
           <span style="color:#CCC;">•</span>
           <a href="/properties/ps-sansara-howrah" style="color:#B4773F;text-decoration:none;">PS Sansara Howrah (Ganga-View)</a>
           <span style="color:#CCC;">•</span>
@@ -1756,6 +1836,16 @@ function buildCrawlableBody(page, context = {}) {
           <span style="color:#CCC;">•</span>
           <a href="/locations/new-alipore" style="color:#B4773F;text-decoration:none;">New Alipore Kolkata</a>
           <span style="color:#CCC;">•</span>
+          <a href="/locations/salt-lake" style="color:#B4773F;text-decoration:none;">Salt Lake &amp; Sector V</a>
+          <span style="color:#CCC;">•</span>
+          <a href="/locations/howrah" style="color:#B4773F;text-decoration:none;">Howrah Waterfront</a>
+          <span style="color:#CCC;">•</span>
+          <a href="/locations/joka" style="color:#B4773F;text-decoration:none;">Joka &amp; DH Road</a>
+          <span style="color:#CCC;">•</span>
+          <a href="/locations/south-kolkata" style="color:#B4773F;text-decoration:none;">South Kolkata</a>
+          <span style="color:#CCC;">•</span>
+          <a href="/locations/bt-road-madhyamgram" style="color:#B4773F;text-decoration:none;">BT Road &amp; Madhyamgram</a>
+          <span style="color:#CCC;">•</span>
           <a href="/properties" style="color:#B4773F;text-decoration:none;">All Kolkata Listings</a>
           <span style="color:#CCC;">•</span>
           <a href="/resale" style="color:#B4773F;text-decoration:none;">Resale Apartments</a>
@@ -1818,6 +1908,19 @@ function buildCrawlableBody(page, context = {}) {
         </div>
 
         ${featuredProps ? `
+        <div style="padding-top:14px;border-top:1px solid #E8DED2;margin-top:14px;">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#737373;letter-spacing:0.05em;margin-bottom:8px;">Explore Kolkata Property Corridors</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;font-weight:600;">
+            <a href="/locations/new-town-rajarhat" style="color:#3B0A11;background:#FAF8F5;padding:4px 10px;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;">New Town &amp; Rajarhat</a>
+            <a href="/locations/em-bypass" style="color:#3B0A11;background:#FAF8F5;padding:4px 10px;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;">EM Bypass</a>
+            <a href="/locations/new-alipore" style="color:#3B0A11;background:#FAF8F5;padding:4px 10px;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;">New Alipore</a>
+            <a href="/locations/salt-lake" style="color:#3B0A11;background:#FAF8F5;padding:4px 10px;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;">Salt Lake &amp; Sector V</a>
+            <a href="/locations/howrah" style="color:#3B0A11;background:#FAF8F5;padding:4px 10px;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;">Howrah Waterfront</a>
+            <a href="/locations/joka" style="color:#3B0A11;background:#FAF8F5;padding:4px 10px;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;">Joka &amp; DH Road</a>
+            <a href="/locations/south-kolkata" style="color:#3B0A11;background:#FAF8F5;padding:4px 10px;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;">South Kolkata</a>
+            <a href="/locations/bt-road-madhyamgram" style="color:#3B0A11;background:#FAF8F5;padding:4px 10px;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;">BT Road &amp; Madhyamgram</a>
+          </div>
+        </div>
         <div style="padding-top:14px;border-top:1px solid #E8DED2;margin-top:14px;">
           <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#737373;letter-spacing:0.05em;margin-bottom:8px;">Featured Kolkata Luxury Projects</div>
           <div>${featuredProps}</div>
@@ -1902,6 +2005,16 @@ function buildCrawlableBody(page, context = {}) {
                 <span style="color:#CCC;">•</span>
                 <a href="/locations/new-alipore" style="color:#B4773F;text-decoration:none;">New Alipore Kolkata.</a>
                 <span style="color:#CCC;">•</span>
+                <a href="/locations/salt-lake" style="color:#B4773F;text-decoration:none;">Salt Lake &amp; Sector V.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/locations/howrah" style="color:#B4773F;text-decoration:none;">Howrah Waterfront.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/locations/joka" style="color:#B4773F;text-decoration:none;">Joka &amp; DH Road.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/locations/south-kolkata" style="color:#B4773F;text-decoration:none;">South Kolkata.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/locations/bt-road-madhyamgram" style="color:#B4773F;text-decoration:none;">BT Road &amp; Madhyamgram.</a>
+                <span style="color:#CCC;">•</span>
                 <a href="/properties" style="color:#B4773F;text-decoration:none;">Luxury Properties.</a>
                 <span style="color:#CCC;">•</span>
                 <a href="/resale" style="color:#B4773F;text-decoration:none;">Resale Portfolio.</a>
@@ -1981,6 +2094,16 @@ function buildCrawlableBody(page, context = {}) {
             <a href="/locations/em-bypass" style="color:#B4773F;text-decoration:none;">EM Bypass Kolkata.</a>
             <span style="color:#CCC;">•</span>
             <a href="/locations/new-alipore" style="color:#B4773F;text-decoration:none;">New Alipore Kolkata.</a>
+            <span style="color:#CCC;">•</span>
+            <a href="/locations/salt-lake" style="color:#B4773F;text-decoration:none;">Salt Lake &amp; Sector V.</a>
+            <span style="color:#CCC;">•</span>
+            <a href="/locations/howrah" style="color:#B4773F;text-decoration:none;">Howrah Waterfront.</a>
+            <span style="color:#CCC;">•</span>
+            <a href="/locations/joka" style="color:#B4773F;text-decoration:none;">Joka &amp; DH Road.</a>
+            <span style="color:#CCC;">•</span>
+            <a href="/locations/south-kolkata" style="color:#B4773F;text-decoration:none;">South Kolkata.</a>
+            <span style="color:#CCC;">•</span>
+            <a href="/locations/bt-road-madhyamgram" style="color:#B4773F;text-decoration:none;">BT Road &amp; Madhyamgram.</a>
             <span style="color:#CCC;">•</span>
             <a href="/properties" style="color:#B4773F;text-decoration:none;">Luxury Properties.</a>
             <span style="color:#CCC;">•</span>
