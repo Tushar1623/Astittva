@@ -250,7 +250,7 @@ export default function GuidesPage() {
                 to="/contact"
                 className="px-5 py-3 rounded-lg border border-white/25 hover:bg-white/10 text-white text-xs font-bold uppercase tracking-wider transition-colors"
               >
-                Book Consultation
+                Get Price Sheet
               </Link>
             </div>
           </div>

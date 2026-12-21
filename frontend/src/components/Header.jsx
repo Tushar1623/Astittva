@@ -321,7 +321,7 @@ export default function Header() {
               </div>
             </nav>
 
-            {/* RIGHT: Vertical Gold Divider + Champagne-Gold Book Consultation CTA */}
+            {/* RIGHT: Vertical Gold Divider + Champagne-Gold Get Price Sheet CTA */}
             <div className="hidden xl:flex items-center justify-end shrink-0 gap-4 2xl:gap-5">
               <div
                 aria-hidden="true"
@@ -332,7 +332,7 @@ export default function Header() {
                 data-testid="header-cta"
                 className="astittva-navbar-cta group relative inline-flex items-center justify-center gap-1.5 2xl:gap-2 h-[44px] px-4 2xl:px-5 font-sans text-[11px] 2xl:text-[12px] font-extrabold tracking-[0.07em] uppercase rounded-[9px] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[#FFE1A3]/80"
               >
-                <span>Book Consultation</span>
+                <span>Get Price Sheet</span>
                 <ArrowRight
                   className="w-3.5 h-3.5 text-[#31070C] transition-transform duration-200 group-hover:translate-x-0.5 shrink-0"
                   strokeWidth={2.25}
@@ -340,15 +340,15 @@ export default function Header() {
               </Link>
             </div>
 
-            {/* Mobile Actions: Compact Book Consultation CTA + Hamburger Toggle */}
+            {/* Mobile Actions: Compact Get Price Sheet CTA + Hamburger Toggle */}
             <div className="flex xl:hidden items-center gap-2.5 shrink-0">
               <Link
                 to="/contact"
                 data-testid="mobile-bar-cta"
                 className="astittva-navbar-cta inline-flex items-center justify-center gap-1 h-[44px] min-h-[44px] px-3 sm:px-4 font-sans text-[10.5px] sm:text-[11px] font-extrabold tracking-[0.04em] rounded-[8px] whitespace-nowrap"
               >
-                <span className="max-[374px]:hidden">Book Consultation</span>
-                <span className="hidden max-[374px]:inline">Consult</span>
+                <span className="max-[374px]:hidden">Get Price Sheet</span>
+                <span className="hidden max-[374px]:inline">Price Sheet</span>
                 <ArrowRight className="w-3 h-3 text-[#31070C] shrink-0" strokeWidth={2.25} />
               </Link>
               <button
@@ -618,7 +618,7 @@ export default function Header() {
                     onClick={() => setMobileOpen(false)}
                     className="astittva-navbar-cta group flex items-center justify-center gap-2 w-full h-[46px] px-6 font-sans text-[12.5px] font-bold tracking-[0.07em] uppercase rounded-[9px]"
                   >
-                    <span>Book Consultation</span>
+                    <span>Get Brochure &amp; Price Sheet</span>
                     <ArrowRight
                       className="w-4 h-4 text-[#31070C] transition-transform duration-200 group-hover:translate-x-1"
                       strokeWidth={2.25}

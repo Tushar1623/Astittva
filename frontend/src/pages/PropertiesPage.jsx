@@ -439,11 +439,11 @@ export default function PropertiesPage() {
 
             <div className="mt-10 p-7 bg-white rounded-xl border border-[#E8DED2] flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-xs">
               <div>
-                <div className="text-[#1C1C1C] font-serif-display text-lg font-medium">Require Personalised Property Advisory?</div>
-                <div className="text-[#737373] text-xs mt-1">Consult with our senior Kolkata property advisors for tailored shortlists.</div>
+                <div className="text-[#1C1C1C] font-serif-display text-lg font-medium">Want Verified Price Sheets &amp; Direct Builder Offers?</div>
+                <div className="text-[#737373] text-xs mt-1">Get unit-wise floor plans, WBRERA checks, and direct pricing from our Kolkata desk.</div>
               </div>
               <div className="flex items-center gap-3">
-                <Link to="/contact" className="btn-primary text-xs py-2.5 px-6">Book Consultation</Link>
+                <Link to="/contact" className="btn-primary text-xs py-2.5 px-6">Get Price Sheet</Link>
                 <Link to="/calculators/home-loan-emi" className="btn-outline text-xs py-2.5 px-5">EMI Calculator</Link>
               </div>
             </div>

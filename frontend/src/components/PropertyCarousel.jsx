@@ -418,7 +418,7 @@ export default function PropertyCarousel({ projects = [] }) {
                       to={href}
                       className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-lg bg-[#450C13] hover:bg-[#5B1119] text-[#FFF8EF] text-xs font-semibold transition-colors group/explore"
                     >
-                      <span>Explore Project</span>
+                      <span>Unlock Floor Plans</span>
                       <ArrowRight className="w-3.5 h-3.5 text-[#D9B36C] transition-transform duration-200 group-hover/explore:translate-x-1" />
                     </Link>
                   </div>

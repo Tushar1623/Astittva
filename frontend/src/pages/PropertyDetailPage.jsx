@@ -4,7 +4,8 @@ import { MapPin, Building2, BadgeCheck, ArrowLeft, Phone, MessageCircle, FileDow
 import api, { extractApiErrorMessage, isGoogleDriveImage, driveImageUrl, fileUrl } from "@/lib/api";
 import { pickPropertyFallback } from "@/components/PropertyCard";
 import { toast } from "sonner";
-import { PHONE_DISPLAY } from "@/lib/site";
+import { PHONE_DISPLAY, whatsappLink } from "@/lib/site";
+import { useSetPageLeadContext } from "@/context/ContextualLeadContext";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema } from "@/lib/seoConfig";
 import {
@@ -162,6 +163,15 @@ export default function PropertyDetailPage() {
   const [brochureForm, setBrochureForm] = useState({ name: "", phone: "", email: "" });
   const [brochureError, setBrochureError] = useState("");
   const [submittingBrochure, setSubmittingBrochure] = useState(false);
+
+  useSetPageLeadContext(
+    property && typeof property === "object"
+      ? {
+          projectName: formatPropertyTitleName(property.project_name),
+          locationName: formatPropertyLocationDisplay(property),
+        }
+      : {}
+  );
   const galleryTouchX = useRef(null);
 
   useEffect(() => {
@@ -281,7 +291,7 @@ export default function PropertyDetailPage() {
   const localityBc = getLocalityBreadcrumbTarget(property);
 
   return (
-    <div data-testid="property-detail-page" className="pt-28 pb-32 md:pb-24">
+    <div data-testid="property-detail-page" className="pt-28 pb-24">
       <PropertySeo property={property} id={canonicalSlug} />
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         {/* Breadcrumb Navigation */}
@@ -317,7 +327,7 @@ export default function PropertyDetailPage() {
                 className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg bg-[#450C13] hover:bg-[#5B1119] text-[#FFF8EF] border border-[#D9B36C]/60 text-xs font-bold uppercase tracking-wider shadow-xs transition-colors"
               >
                 <FileDown className="w-4 h-4 text-[#D9B36C]" />
-                <span>Download Brochure</span>
+                <span>Unlock Floor Plans</span>
               </button>
             )}
             <ShareButton
@@ -420,6 +430,26 @@ export default function PropertyDetailPage() {
 
             <p className="text-[#544341] leading-relaxed font-light whitespace-pre-line text-base">{property.description}</p>
 
+            {/* Instant-Value Project CTAs */}
+            <div data-nosnippet="" className="mt-7 flex flex-wrap items-center gap-3">
+              <a
+                href={whatsappLink(`Hi Astittva, I'd like to book a free accompanied site visit for ${formatPropertyTitleName(property.project_name)} (${formatPropertyLocationDisplay(property)}).`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-xs font-extrabold uppercase tracking-wider shadow-xs transition-colors"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <span>Book Free Accompanied Site Visit</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => document.getElementById("enquiry-form")?.scrollIntoView({ behavior: "smooth" })}
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-lg border border-[#450C13]/35 bg-white hover:bg-[#FDF2E7] text-[#450C13] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                <span>Check Direct Builder Discount</span>
+              </button>
+            </div>
+
             <div className="mt-12 grid grid-cols-2 sm:grid-cols-3 gap-3">
               {[
                 ["Type", property.property_type],
@@ -512,8 +542,9 @@ export default function PropertyDetailPage() {
                 contextTitle={formatPropertyTitleName(property.project_name)}
                 contextLocation={formatPropertyLocationDisplay(property)}
                 propertyId={property.id || canonicalSlug}
-                leadType="Project Brochure & Price Enquiry"
-                whatsappMessage={`Hi Astittva Team, I'm interested in ${formatPropertyTitleName(property.project_name)} (${formatPropertyLocationDisplay(property)}). Please share the brochure, floor plans & best price.`}
+                leadType="Brochure & Price Sheet Enquiry"
+                ctaLabel="Get Brochure & Price Sheet (WhatsApp)"
+                whatsappMessage={`Hi Astittva, please share the latest price sheet and floor plan for ${formatPropertyTitleName(property.project_name)} (${formatPropertyLocationDisplay(property)}).`}
                 brochureAvailable={Boolean(property.has_brochure)}
                 onBrochureClick={() => {
                   setBrochureError("");
@@ -555,33 +586,6 @@ export default function PropertyDetailPage() {
               </ul>
             </div>
           </aside>
-        </div>
-      </div>
-
-      {/* Mobile Sticky Bottom Enquiry Bar */}
-      <div
-        data-nosnippet=""
-        data-testid="mobile-property-sticky-bar"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FFF8F4]/95 backdrop-blur-md border-t border-[#DAC1BF] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(44,0,2,0.12)]"
-      >
-        <div className="flex items-center gap-2.5 max-w-lg mx-auto">
-          <a
-            href={`tel:${PHONE_DISPLAY.replace(/\s/g, "")}`}
-            className="flex-1 min-h-[48px] px-3 rounded-lg border border-[#450C13]/30 bg-white text-[#450C13] text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5"
-          >
-            <Phone className="w-4 h-4 text-[#8A501C]" />
-            <span>Call Now</span>
-          </a>
-          <button
-            type="button"
-            onClick={() => {
-              document.getElementById("enquiry-form")?.scrollIntoView({ behavior: "smooth" });
-            }}
-            className="flex-1 min-h-[48px] px-3 rounded-lg bg-[#450C13] text-[#FFF8EF] border border-[#D9B36C]/60 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5"
-          >
-            <MessageCircle className="w-4 h-4 text-[#D9B36C]" />
-            <span>Enquire Now</span>
-          </button>
         </div>
       </div>
 
@@ -641,7 +645,7 @@ export default function PropertyDetailPage() {
 
               <div>
                 <label htmlFor="brochure-phone" className="block text-[11px] font-bold uppercase tracking-wider text-[#544341] mb-1.5">
-                  Phone Number <span className="text-rose-600">*</span>
+                  WhatsApp / Phone (India or NRI) <span className="text-rose-600">*</span>
                 </label>
                 <input
                   id="brochure-phone"
@@ -650,7 +654,7 @@ export default function PropertyDetailPage() {
                   data-testid="brochure-phone-input"
                   value={brochureForm.phone}
                   onChange={(e) => setBrochureForm({ ...brochureForm, phone: e.target.value })}
-                  placeholder="e.g. 9876543210"
+                  placeholder="+91 98300 00000 / +971 50..."
                   className="input-consultation w-full"
                 />
               </div>
@@ -699,7 +703,7 @@ export default function PropertyDetailPage() {
                   ) : (
                     <>
                       <FileDown className="w-4 h-4 text-[#D9B36C]" />
-                      <span>Download PDF</span>
+                      <span>Unlock Floor Plans PDF</span>
                     </>
                   )}
                 </button>

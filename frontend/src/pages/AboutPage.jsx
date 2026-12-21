@@ -1,6 +1,3 @@
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { useLocation } from "react-router-dom";
 import {
   Award,
   ShieldCheck,
@@ -11,44 +8,18 @@ import {
   MapPin,
   ArrowRight,
   MessageCircle,
-  Check,
-  Loader2,
   Clock,
   BadgeCheck,
 } from "lucide-react";
-import api, { extractApiErrorMessage } from "@/lib/api";
-import { toast } from "sonner";
 import { whatsappLink, PHONE_DISPLAY, EMAIL, RERA_REGISTRATION } from "@/lib/site";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema, getOrganizationSchema } from "@/lib/seoConfig";
 import ClientReviewsSection from "@/components/ClientReviewsSection";
+import MicroLeadForm from "@/components/MicroLeadForm";
 
-const LOCALITIES = [
-  "New Town",
-  "Rajarhat",
-  "Kolkata (City)",
-  "Salt Lake",
-  "Alipore",
-  "Ballygunge",
-  "Other",
-];
-const PURPOSES = ["Self-Use", "Investment", "Rental Income", "Resale / Flip", "Diversification"];
-const PROPERTY_TYPES = [
-  "Residential — Luxury",
-  "Residential — Premium",
-  "Villa / Standalone",
-  "Apartment",
-  "Commercial",
-  "Plot / Land",
-];
-const BUDGETS = ["Under ₹50 L", "₹50 L – ₹1 Cr", "₹1 – 3 Cr", "₹3 – 5 Cr", "₹5 Cr+"];
-const TIMELINES = [
-  "Immediate (< 30 days)",
-  "1 – 3 months",
-  "3 – 6 months",
-  "6 – 12 months",
-  "Just exploring",
-];
+import { useEffect } from "react";
+import { motion } from "framer-motion";
+import { useLocation } from "react-router-dom";
 
 const VALUES = [
   {
@@ -73,26 +44,8 @@ const VALUES = [
   },
 ];
 
-const initialForm = {
-  name: "",
-  email: "",
-  phone: "",
-  preferred_locality: "",
-  investment_purpose: "",
-  property_type: "",
-  budget: "",
-  timeline: "",
-  message: "",
-};
-
 export default function AboutPage({ scrollToContact = false }) {
   const location = useLocation();
-  const [form, setForm] = useState(initialForm);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
-
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   useEffect(() => {
     if (scrollToContact || location.hash === "#contact" || location.pathname === "/contact") {
@@ -103,39 +56,6 @@ export default function AboutPage({ scrollToContact = false }) {
     }
   }, [scrollToContact, location.hash, location.pathname]);
 
-  const submit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setErrorMsg("");
-    try {
-      await api.post("/leads/property", {
-        name: form.name,
-        phone: form.phone,
-        email: form.email,
-        propertyId: "",
-        propertyName: form.property_type || "Private Property Consultation",
-        location: form.preferred_locality || "Kolkata",
-        leadType: "Book Consultation",
-        message: form.message,
-        source: "about-contact-page",
-        budget: form.budget,
-        timeline: form.timeline,
-        investment_purpose: form.investment_purpose,
-        ...form,
-        interest: form.property_type,
-      });
-      setSubmitted(true);
-      setForm(initialForm);
-      toast.success("Enquiry received. An Astittva advisor will connect shortly.");
-    } catch (err) {
-      const msg = extractApiErrorMessage(err, "Submission failed. Please try again.");
-      setErrorMsg(msg);
-      toast.error(msg);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const isContactRoute = location.pathname === "/contact" || scrollToContact;
 
   const pageTitle = isContactRoute
@@ -143,7 +63,7 @@ export default function AboutPage({ scrollToContact = false }) {
     : "About Astittva Marketing | Property Consultants in Kolkata";
 
   const pageDescription = isContactRoute
-    ? "Contact Astittva Marketing for real estate advisory in Kolkata, New Town and Rajarhat. Schedule a consultation with our experienced property consultants."
+    ? "Contact Astittva Marketing in New Town, Kolkata. Get verified project price sheets, 30-year EC checks & free site visits across RERA flats."
     : "Learn about Astittva Marketing, trusted real estate advisory in Kolkata. Expert guidance for residential purchases and investments across New Town and Rajarhat.";
 
   const pagePath = isContactRoute ? "/contact" : "/about";
@@ -192,7 +112,7 @@ export default function AboutPage({ scrollToContact = false }) {
 
               <p className="text-sm sm:text-base text-[#544341] leading-relaxed max-w-2xl">
                 {isContactRoute
-                  ? "Schedule a private consultation with our Kolkata property advisory team. Whether inquiring about residences in New Town, Rajarhat, or EM Bypass, we are here to guide your real estate journey."
+                  ? "Compare WBRERA-verified Kolkata residences, request direct builder price sheets, or arrange a free accompanied site visit with our New Town desk."
                   : "Astittva Marketing is Kolkata's premier luxury real estate advisory firm. We curate verified residential and investment opportunities across New Town, Rajarhat, EM Bypass, and South Kolkata with uncompromising diligence."}
               </p>
             </div>
@@ -205,9 +125,9 @@ export default function AboutPage({ scrollToContact = false }) {
               {!isContactRoute && (
                 <a
                   href="#contact"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+                  className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-xs font-semibold uppercase tracking-wider transition-colors"
                 >
-                  <span>Book Consultation</span>
+                  <span>Get Price Sheet</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </a>
               )}
@@ -360,7 +280,7 @@ export default function AboutPage({ scrollToContact = false }) {
                 <Clock className="w-5 h-5 text-[#2C0002] shrink-0 mt-0.5" />
                 <div className="flex flex-col">
                   <span className="text-xs font-semibold text-[#8A501C] uppercase tracking-wider">
-                    Consultation Hours
+                    Advisory Desk Hours
                   </span>
                   <p className="text-sm text-[#544341] mt-0.5">
                     Mon – Sat · 10:00 AM – 7:00 PM IST
@@ -370,253 +290,43 @@ export default function AboutPage({ scrollToContact = false }) {
 
               <div className="pt-2">
                 <a
-                  href={whatsappLink("Hi Astittva, I'd like to schedule a consultation.")}
+                  href={whatsappLink("Hi Astittva, please share verified Kolkata price sheets & site-visit slots.")}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-xs sm:text-sm font-semibold uppercase tracking-wider transition-colors"
+                  className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-[#15803D] hover:bg-[#166534] text-white text-xs sm:text-sm font-semibold uppercase tracking-wider transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  <span>Chat With Our Advisor</span>
+                  <span>WhatsApp for Price Sheet</span>
                   <ArrowRight className="w-4 h-4" />
                 </a>
               </div>
             </div>
           </div>
 
-          {/* RIGHT SIDE — CONSULTATION FORM */}
+          {/* RIGHT SIDE — STREAMLINED 2-FIELD MICRO LEAD FORM */}
           <div className="lg:col-span-7 p-5 sm:p-6 lg:p-8 rounded-2xl bg-white border border-[#DAC1BF]">
-            {submitted ? (
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4 }}
-                data-testid="contact-thank-you"
-                className="py-6 flex flex-col gap-4"
-              >
-                <div className="w-12 h-12 rounded-full bg-[#1B6B46]/10 border border-[#1B6B46]/25 text-[#1B6B46] flex items-center justify-center">
-                  <Check className="w-6 h-6" />
-                </div>
-                <h3 className="font-serif-display text-2xl font-semibold text-[#201B15]">
-                  Request received.
-                </h3>
-                <p className="text-sm sm:text-base text-[#544341] leading-relaxed">
-                  Our property advisor will be in touch shortly with verified opportunities tailored to your brief.
-                </p>
-                <div className="flex flex-wrap gap-3 pt-2">
-                  <a
-                    href={whatsappLink("Hi Astittva, I just submitted a consultation request.")}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-xs sm:text-sm font-semibold transition-colors"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>Chat With Our Advisor</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => setSubmitted(false)}
-                    className="inline-flex items-center justify-center px-5 py-3 rounded border border-[#DAC1BF] hover:border-[#8A501C] text-xs sm:text-sm font-semibold text-[#2C0002] transition-colors cursor-pointer"
-                  >
-                    Submit Another Request
-                  </button>
-                </div>
-              </motion.div>
-            ) : (
-              <form onSubmit={submit} className="flex flex-col gap-5" data-testid="contact-form">
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
-                    Your Details
-                  </span>
-                  <h3 className="font-serif-display text-[22px] sm:text-2xl font-semibold text-[#201B15]">
-                    Tell us what you&apos;re looking for.
-                  </h3>
-                  <p className="text-sm text-[#544341]">
-                    Share a few details and our property advisor will help you find the right opportunity.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold text-[#201B15]">Full Name</span>
-                    <input
-                      required
-                      data-testid="contact-name"
-                      className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
-                      placeholder="Enter your full name"
-                      value={form.name}
-                      onChange={(e) => set("name", e.target.value)}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold text-[#201B15]">Phone Number</span>
-                    <input
-                      required
-                      type="tel"
-                      data-testid="contact-phone"
-                      className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
-                      placeholder="+91 98300 00000"
-                      value={form.phone}
-                      onChange={(e) => set("phone", e.target.value)}
-                    />
-                  </label>
-                  <label className="sm:col-span-2 flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold text-[#201B15]">Email Address</span>
-                    <input
-                      required
-                      type="email"
-                      data-testid="contact-email"
-                      className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
-                      placeholder="name@example.com"
-                      value={form.email}
-                      onChange={(e) => set("email", e.target.value)}
-                    />
-                  </label>
-                </div>
-
-                <div className="pt-2">
-                  <div className="flex items-center gap-3 mb-4">
-                    <span className="text-xs font-semibold tracking-wider uppercase text-[#8A501C]">
-                      Investment Brief
-                    </span>
-                    <div className="h-px flex-1 bg-[#DAC1BF]" />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <label className="flex flex-col gap-1.5">
-                      <span className="text-xs font-semibold text-[#201B15]">Preferred Locality</span>
-                      <select
-                        data-testid="contact-locality"
-                        className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm focus:border-[#2C0002] focus:outline-none"
-                        value={form.preferred_locality}
-                        onChange={(e) => set("preferred_locality", e.target.value)}
-                      >
-                        <option value="">Select locality</option>
-                        {LOCALITIES.map((l) => (
-                          <option key={l} value={l}>
-                            {l}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="flex flex-col gap-1.5">
-                      <span className="text-xs font-semibold text-[#201B15]">Investment Purpose</span>
-                      <select
-                        data-testid="contact-purpose"
-                        className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm focus:border-[#2C0002] focus:outline-none"
-                        value={form.investment_purpose}
-                        onChange={(e) => set("investment_purpose", e.target.value)}
-                      >
-                        <option value="">Select purpose</option>
-                        {PURPOSES.map((p) => (
-                          <option key={p} value={p}>
-                            {p}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="flex flex-col gap-1.5">
-                      <span className="text-xs font-semibold text-[#201B15]">Property Type</span>
-                      <select
-                        data-testid="contact-property-type"
-                        className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm focus:border-[#2C0002] focus:outline-none"
-                        value={form.property_type}
-                        onChange={(e) => set("property_type", e.target.value)}
-                      >
-                        <option value="">Select type</option>
-                        {PROPERTY_TYPES.map((p) => (
-                          <option key={p} value={p}>
-                            {p}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="flex flex-col gap-1.5">
-                      <span className="text-xs font-semibold text-[#201B15]">Budget</span>
-                      <select
-                        data-testid="contact-budget"
-                        className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm focus:border-[#2C0002] focus:outline-none"
-                        value={form.budget}
-                        onChange={(e) => set("budget", e.target.value)}
-                      >
-                        <option value="">Select budget</option>
-                        {BUDGETS.map((b) => (
-                          <option key={b} value={b}>
-                            {b}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="sm:col-span-2 flex flex-col gap-1.5">
-                      <span className="text-xs font-semibold text-[#201B15]">Timeline to Purchase</span>
-                      <select
-                        data-testid="contact-timeline"
-                        className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm focus:border-[#2C0002] focus:outline-none"
-                        value={form.timeline}
-                        onChange={(e) => set("timeline", e.target.value)}
-                      >
-                        <option value="">Select timeline</option>
-                        {TIMELINES.map((t) => (
-                          <option key={t} value={t}>
-                            {t}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                </div>
-
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-[#201B15]">
-                    Message / Specific Requirements (Optional)
-                  </span>
-                  <textarea
-                    rows={3}
-                    data-testid="contact-message"
-                    className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
-                    value={form.message}
-                    onChange={(e) => set("message", e.target.value)}
-                    placeholder="Share any preferred developers, unit configurations, or timing constraints..."
-                  />
-                </label>
-
-                {errorMsg && (
-                  <div
-                    data-testid="contact-error"
-                    className="text-[#BA1A1A] text-xs font-medium border border-[#BA1A1A]/30 bg-[#FFDAD6]/40 rounded px-4 py-2.5"
-                  >
-                    {errorMsg}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    data-testid="contact-submit"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Submitting...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Submit Consultation Request</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </>
-                    )}
-                  </button>
-                  <span className="text-xs text-[#544341]">
-                    100% Confidential · Direct Expert Advisory
-                  </span>
-                </div>
-              </form>
-            )}
+            <div className="flex flex-col gap-1 mb-5">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
+                Direct Price Sheets &amp; Free Site Visits
+              </span>
+              <h3 className="font-serif-display text-[22px] sm:text-2xl font-semibold text-[#201B15]">
+                Get Brochure, Floor Plans &amp; Best Developer Pricing
+              </h3>
+              <p className="text-sm text-[#544341]">
+                Share your name and WhatsApp / phone number — we reply quickly with curated WBRERA-verified options.
+              </p>
+            </div>
+            <MicroLeadForm
+              idPrefix="contact-micro"
+              testId="contact-form"
+              ctaLabel="Get Brochure & Price Sheet (WhatsApp)"
+              source={isContactRoute ? "contact_page_micro_form" : "about_page_micro_form"}
+              leadType="Direct Price Sheet & Site Visit"
+              contextTitle="Kolkata WBRERA Homes"
+              contextLocation="Kolkata"
+              whatsappMessage="Hi Astittva, please send direct builder price sheets, floor plans & free site-visit availability."
+              helperText="0% Primary Buyer Brokerage • WBRERA/A/NOR/2026/001132"
+            />
           </div>
         </div>
       </section>

@@ -421,6 +421,17 @@ function runSeoCheck() {
     if (/href\s*=\s*["'][^"']*https-astittva-in-aramya-greens/i.test(html)) {
       errors.push(`${rel}: Built HTML links to broken Aramya Greens slug`);
     }
+    const uiHtmlForCtaCheck = html.replace(/<article\b[^>]*class="blog-prose"[\s\S]*?<\/article>/gi, "");
+    if (
+      /<(?:a|button)\b[^>]*>[^<]*(?:Book\s+(?:a\s+|1-on-1\s+|Locality\s+)?Consultation|Book\s+1-on-1\s+Advisory\s+Session|Schedule\s+(?:a\s+)?(?:private\s+)?consultation|Schedule\s+Private\s+Inspection)[^<]*<\/(?:a|button)>/i.test(
+        uiHtmlForCtaCheck
+      ) ||
+      /(?:Book\s+1-on-1\s+Advisory\s+Session|Schedule\s+a\s+private\s+consultation|Book\s+Locality\s+Consultation)/i.test(
+        uiHtmlForCtaCheck
+      )
+    ) {
+      errors.push(`${rel}: Built HTML still contains deprecated formal consultation CTA wording`);
+    }
 
     // 3i. Calculator pages: Problem 5 guide word count (>= 250), FAQPage (>= 4 questions), and Problem 2 title/desc integrity
     if (/^calculators\/[^/]+\/index\.html$/i.test(rel)) {

@@ -13,6 +13,8 @@ import {
 
 import Seo from "@/components/Seo";
 import PropertyCard from "@/components/PropertyCard";
+import MicroLeadForm from "@/components/MicroLeadForm";
+import { useSetPageLeadContext } from "@/context/ContextualLeadContext";
 import { buildPropertySlug, formatPropertyTitleName } from "@/lib/propertySeo";
 import { AGENT_PAGES } from "@/data/agentPages";
 import seedProperties from "@/data/seedProperties.json";
@@ -29,16 +31,8 @@ export default function AgentLandingPage({ pageKey }) {
   const page = AGENT_PAGES[pageKey];
   const [openFaq, setOpenFaq] = useState(0);
   const [properties, setProperties] = useState(seedProperties || []);
-  const [form, setForm] = useState({
-    name: "",
-    phone: "",
-    email: "",
-    requirement: "Primary Purchase",
-    message: "",
-  });
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
+
+  useSetPageLeadContext(page ? { locationName: page.areaName } : {});
 
   useEffect(() => {
     let mounted = true;
@@ -75,45 +69,6 @@ export default function AgentLandingPage({ pageKey }) {
     { name: "Home", path: "/" },
     { name: page.areaName, path: page.path },
   ];
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setErrorMsg("");
-    if (!form.phone.trim()) {
-      setErrorMsg("Please enter a valid phone number.");
-      return;
-    }
-    setSubmitting(true);
-    try {
-      await api.post("/leads/property", {
-        name: form.name.trim() || "Advisory Enquiry",
-        phone: form.phone.trim(),
-        email: form.email.trim(),
-        propertyId: "",
-        propertyName: `${page.areaName} — ${form.requirement}`,
-        location: page.areaName,
-        leadType: `Consultant Advisory (${form.requirement})`,
-        message: form.message.trim(),
-        source: page.slug,
-      });
-      setSubmitted(true);
-      setForm({
-        name: "",
-        phone: "",
-        email: "",
-        requirement: "Primary Purchase",
-        message: "",
-      });
-    } catch (err) {
-      setErrorMsg(
-        err?.response?.data?.detail?.[0]?.msg ||
-          err?.response?.data?.detail ||
-          "Could not submit your enquiry right now. Please try WhatsApp or call us."
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   return (
     <div className="bg-[#FFF8F4] text-[#201B15] min-h-screen">
@@ -156,15 +111,15 @@ export default function AgentLandingPage({ pageKey }) {
 
           <div className="mt-8 flex flex-wrap gap-4">
             <a href="#agent-enquiry-form" className="btn-primary inline-flex items-center gap-2">
-              Book Site Visit &amp; EC Check <ArrowRight className="w-4 h-4" />
+              Get {page.areaName} Price Sheet <ArrowRight className="w-4 h-4" />
             </a>
             <a
-              href={whatsappLink(`Hello Astittva, I am looking for a property advisor in ${page.areaName}.`)}
+              href={whatsappLink(`Hi Astittva, I want to book a free accompanied site visit and 2026 price sheet for ${page.areaName}.`)}
               target="_blank"
               rel="noopener noreferrer"
               className="btn-outline inline-flex items-center gap-2"
             >
-              <MessageCircle className="w-4 h-4" /> WhatsApp Advisor
+              <MessageCircle className="w-4 h-4" /> Book Free Accompanied Site Visit
             </a>
           </div>
 
@@ -218,133 +173,40 @@ export default function AgentLandingPage({ pageKey }) {
 
           {/* Sticky Lead Form */}
           <aside id="agent-enquiry-form" className="lg:col-span-5">
-            <div className="bg-[#FFF8F4] border border-[#DAC1BF] rounded-xl p-6 sm:p-8 lg:sticky lg:top-28">
+            <div className="bg-white border border-[#DAC1BF] rounded-xl p-6 sm:p-8 lg:sticky lg:top-28 shadow-xs">
               <div className="text-[10px] tracking-[0.35em] uppercase text-copper font-semibold mb-2">
-                Speak With an Advisor
+                Instant Shortlist &amp; Pricing
               </div>
               <h2 className="font-serif-display text-2xl text-[#201B15]">
-                Request {page.areaName} Shortlist
+                Get {page.areaName} Price Sheet
               </h2>
-              <p className="mt-2 text-sm text-[#544341] font-light">
-                Share your budget and preferred configuration for site visits, EC checks, WBRERA verification, or resale assistance.
+              <p className="mt-2 mb-5 text-sm text-[#544341] font-light">
+                Share your name &amp; WhatsApp number for RERA-checked floor plans, site visits, EC checks, or direct builder offers.
               </p>
 
-              {submitted ? (
-                <div
-                  data-testid="agent-lead-success"
-                  className="mt-6 p-5 bg-white border border-[#DAC1BF] rounded-xl text-sm space-y-2"
-                >
-                  <div className="flex items-center gap-2 text-[#201B15] font-semibold">
-                    <CheckCircle2 className="w-4 h-4 text-copper" />
-                    Enquiry Received
-                  </div>
-                  <p className="text-[#544341]">
-                    Thank you. Our {page.areaName} desk will contact you shortly.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setSubmitted(false)}
-                    className="btn-outline text-xs py-2 px-4 mt-2"
-                  >
-                    Submit Another Enquiry
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.18em] text-[#544341] mb-1.5">
-                      Full Name
-                    </label>
-                    <input
-                      type="text"
-                      value={form.name}
-                      onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      placeholder="Your name"
-                      className="w-full px-4 py-2.5 bg-white border border-[#DAC1BF] rounded-lg text-sm focus:outline-none focus:border-copper"
-                    />
-                  </div>
+              <MicroLeadForm
+                compact
+                idPrefix={`area-${page.slug}`}
+                testId="area-micro-form"
+                ctaLabel="Get Brochure & Price Sheet (WhatsApp)"
+                source={page.slug}
+                leadType={`Locality Price Sheet (${page.areaName})`}
+                contextTitle={`${page.areaName} Verified Projects`}
+                contextLocation={page.areaName}
+                locationName={page.areaName}
+                whatsappMessage={`Hi Astittva, please share the 2026 verified project price sheet and floor plans for ${page.areaName}.`}
+                helperText={`0% primary buyer brokerage • ${PHONE_DISPLAY}`}
+              />
 
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.18em] text-[#544341] mb-1.5">
-                      Phone Number *
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      value={form.phone}
-                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                      placeholder="+91 98300 XXXXX"
-                      className="w-full px-4 py-2.5 bg-white border border-[#DAC1BF] rounded-lg text-sm focus:outline-none focus:border-copper"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.18em] text-[#544341] mb-1.5">
-                      Email Address
-                    </label>
-                    <input
-                      type="email"
-                      value={form.email}
-                      onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      placeholder="you@example.com"
-                      className="w-full px-4 py-2.5 bg-white border border-[#DAC1BF] rounded-lg text-sm focus:outline-none focus:border-copper"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.18em] text-[#544341] mb-1.5">
-                      Requirement Type
-                    </label>
-                    <select
-                      value={form.requirement}
-                      onChange={(e) => setForm({ ...form, requirement: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-white border border-[#DAC1BF] rounded-lg text-sm focus:outline-none focus:border-copper"
-                    >
-                      <option value="Primary Purchase">Primary Developer Flat</option>
-                      <option value="Resale Handling">Resale Flat / House</option>
-                      <option value="Legal & EC Check">Title, EC &amp; Stamp Duty Guidance</option>
-                      <option value="Home Loan Help">Home Loan &amp; Site Visit</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.18em] text-[#544341] mb-1.5">
-                      Notes / Preferred Budget
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={form.message}
-                      onChange={(e) => setForm({ ...form, message: e.target.value })}
-                      placeholder="Preferred BHK, timeline, or projects to visit"
-                      className="w-full px-4 py-2.5 bg-white border border-[#DAC1BF] rounded-lg text-sm focus:outline-none focus:border-copper"
-                    />
-                  </div>
-
-                  {errorMsg && (
-                    <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-                      {errorMsg}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="btn-primary w-full justify-center"
-                  >
-                    {submitting ? "Submitting..." : "Request Advisory Call"}
-                  </button>
-
-                  <div className="pt-3 border-t border-[#DAC1BF] flex items-center justify-between text-xs text-[#544341]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-copper" />
-                      {PHONE_DISPLAY}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-copper" /> New Town Office
-                    </span>
-                  </div>
-                </form>
-              )}
+              <div className="mt-4 pt-3 border-t border-[#DAC1BF] flex items-center justify-between text-xs text-[#544341]">
+                <a href={`tel:${PHONE_DISPLAY.replace(/\s/g, "")}`} className="inline-flex items-center gap-1.5 font-semibold text-[#4B0F0F] hover:underline">
+                  <Phone className="w-3.5 h-3.5 text-copper" />
+                  {PHONE_DISPLAY}
+                </a>
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-copper" /> New Town Desk
+                </span>
+              </div>
             </div>
           </aside>
         </div>

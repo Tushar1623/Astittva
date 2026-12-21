@@ -256,10 +256,10 @@ export default function BlogsListPage() {
               <div className="mt-10 p-6 bg-[#F5F1EC] rounded-xl border border-[#E8DED2] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <div className="text-[#1C1C1C] font-medium text-sm">Have a Question About a Kolkata Property?</div>
-                  <div className="text-[#5F5F5F] text-xs mt-0.5">Speak with our editorial research team or book an advisor consultation.</div>
+                  <div className="text-[#5F5F5F] text-xs mt-0.5">Get direct builder price sheets, discounts &amp; WBRERA checks from our desk.</div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Link to="/contact" className="btn-primary text-xs py-2 px-5">Contact Advisory</Link>
+                  <Link to="/contact" className="btn-primary text-xs py-2 px-5">Get Price Sheet</Link>
                   <Link to="/properties" className="btn-outline text-xs py-2 px-4">Browse Properties</Link>
                 </div>
               </div>

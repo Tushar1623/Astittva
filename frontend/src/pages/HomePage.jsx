@@ -17,17 +17,14 @@ import {
   MessageCircle,
   Check,
   ChevronDown,
-  Loader2,
   ExternalLink,
   Scale,
   Phone,
-  Mail,
   Clock,
   Calendar,
 } from "lucide-react";
-import api, { extractApiErrorMessage } from "@/lib/api";
+import api from "@/lib/api";
 import PropertyCarousel from "@/components/PropertyCarousel";
-import { toast } from "sonner";
 import { whatsappLink, PHONE_DISPLAY } from "@/lib/site";
 import CinematicHero from "@/components/CinematicHero";
 import Seo from "@/components/Seo";
@@ -36,6 +33,7 @@ import { formatPropertyPriceDisplay } from "@/lib/propertySeo";
 import ShareButton from "@/components/ShareButton";
 import LuxImage from "@/components/LuxImage";
 import ClientReviewsSection from "@/components/ClientReviewsSection";
+import MicroLeadForm from "@/components/MicroLeadForm";
 import featuredSeedProperties from "@/data/featuredSeedProperties.json";
 import { GUIDE_CATEGORIES, GUIDES } from "@/data/guidesData";
 
@@ -176,8 +174,6 @@ const ROADMAP = [
   { phase: "Vision", area: "Global investment destinations", icon: Globe2 },
 ];
 
-const BUDGETS = ["Under ₹50 L", "₹50 L – ₹1 Cr", "₹1 – 3 Cr", "₹3 – 5 Cr", "₹5 Cr+"];
-
 export default function HomePage() {
   const [projects, setProjects] = useState(() => {
     try {
@@ -194,21 +190,6 @@ export default function HomePage() {
     return seedFeatured.length > 0 ? seedFeatured.slice(0, 6) : (featuredSeedProperties || []).slice(0, 6);
   });
 
-  const initialForm = {
-    prefix: "Mr",
-    first_name: "",
-    last_name: "",
-    phone_code: "+91",
-    email: "",
-    phone: "",
-    interest: "",
-    budget: "",
-    message: "",
-  };
-  const [formData, setFormData] = useState(initialForm);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [submitError, setSubmitError] = useState("");
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
   useEffect(() => {
@@ -221,37 +202,6 @@ export default function HomePage() {
       })
       .catch(() => { });
   }, []);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setSubmitError("");
-    try {
-      const fullName = `${formData.first_name || ""} ${formData.last_name || ""}`.trim() || formData.prefix;
-      await api.post("/leads/property", {
-        name: fullName,
-        phone: formData.phone,
-        email: formData.email,
-        propertyId: "",
-        propertyName: formData.interest || "Astittva Consultation",
-        location: "Kolkata",
-        leadType: formData.interest ? `Property Enquiry: ${formData.interest}` : "General Enquiry",
-        message: formData.message,
-        source: "homepage",
-        budget: formData.budget,
-        interest: formData.interest,
-        ...formData,
-      });
-      setSubmitted(true);
-      setFormData(initialForm);
-    } catch (err) {
-      const msg = extractApiErrorMessage(err, "Submission failed. Please try again.");
-      setSubmitError(msg);
-      toast.error(msg);
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const faqSchema = buildFaqSchema(HOMEPAGE_FAQS);
 
@@ -374,7 +324,7 @@ export default function HomePage() {
                 className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-[10px] border border-[#FFF8EF]/55 bg-[#31070C]/75 hover:bg-[#5B1119] text-[#FFF8EF] text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors"
               >
                 <Calendar className="w-4 h-4 text-[#F2D49A]" strokeWidth={1.85} />
-                <span>Book a Consultation</span>
+                <span>Book Free Accompanied Site Visit</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={2} />
               </a>
 
@@ -854,7 +804,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ===================== BOOK A CONSULTATION (STITCH SPLIT LAYOUT) ===================== */}
+      {/* ===================== GET BROCHURE & PRICE SHEET (SPLIT LAYOUT) ===================== */}
       <section id="consultation" data-testid="lead-form-section" className="py-10 sm:py-14 lg:py-16 bg-[#FDF2E7]">
         <div
           data-testid="whatsapp-cta"
@@ -864,13 +814,13 @@ export default function HomePage() {
           <div className="lg:col-span-5 flex flex-col gap-5 sm:gap-6">
             <div className="flex flex-col gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
-                Book a Consultation
+                Get Brochure &amp; Direct Price Sheet
               </span>
               <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-[#201B15]">
-                Let&apos;s design your investment journey.
+                Get verified floor plans &amp; direct builder pricing.
               </h2>
               <p className="text-sm sm:text-base text-[#544341] leading-relaxed">
-                Share a few details. A senior advisor will reach out within one business day with a curated shortlist tailored to your goals.
+                Drop your name and WhatsApp number to receive WBRERA-checked brochures, itemized cost sheets, or a free accompanied site visit slot.
               </p>
             </div>
 
@@ -889,14 +839,14 @@ export default function HomePage() {
               </div>
               <div className="flex flex-wrap gap-3 pt-1">
                 <a
-                  href={whatsappLink("Hi Astittva, I'd like advice on premium properties.")}
+                  href={whatsappLink("Hi Astittva, please share verified Kolkata price sheets & floor plans.")}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="whatsapp-section-cta"
-                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-xs sm:text-sm font-semibold transition-colors"
+                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded bg-[#15803D] hover:bg-[#166534] text-white text-xs sm:text-sm font-semibold transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  <span>Chat on WhatsApp</span>
+                  <span>WhatsApp for Price Sheet</span>
                 </a>
               </div>
             </div>
@@ -904,251 +854,36 @@ export default function HomePage() {
             <div className="flex flex-col gap-2 text-sm text-[#544341]">
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-[#2C0002] shrink-0" />
-                <span>No spam — ever · Confidential &amp; RERA-compliant</span>
+                <span>0% primary buyer brokerage · Confidential &amp; WBRERA-verified</span>
               </div>
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#2C0002] shrink-0" />
-                <span>Most conversations begin within 30 minutes</span>
+                <span>Direct cost sheets shared within 30 minutes</span>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Consultation Form Card */}
+          {/* Right Column: Streamlined 2-Field MicroLeadForm */}
           <div className="lg:col-span-7 p-5 sm:p-6 lg:p-8 rounded-2xl bg-white border border-[#DAC1BF]">
-            {submitted ? (
-              <div
-                data-testid="lead-thank-you"
-                className="py-6 flex flex-col gap-4 transition-opacity duration-300"
-              >
-                <div className="w-12 h-12 rounded-full bg-[#FDF2E7] border border-[#C9854C]/50 flex items-center justify-center text-[#8A501C]">
-                  <Check className="w-6 h-6" />
-                </div>
-                <h3 className="font-serif-display text-2xl font-semibold text-[#201B15]">
-                  Request received.
-                </h3>
-                <p className="text-sm sm:text-base text-[#544341] leading-relaxed">
-                  Our property advisor will be in touch within 24 hours with a curated shortlist tailored to your requirements.
-                </p>
-                <div className="flex flex-wrap gap-3 pt-2">
-                  <a
-                    href={whatsappLink("Hi Astittva, I just submitted a consultation request.")}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-xs sm:text-sm font-semibold transition-colors"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>Instant WhatsApp Advisory</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => setSubmitted(false)}
-                    className="inline-flex items-center justify-center min-h-[48px] px-5 py-3 rounded border border-[#DAC1BF] hover:border-[#8A501C] text-xs sm:text-sm font-semibold text-[#2C0002] transition-colors cursor-pointer"
-                  >
-                    Submit Another
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="flex flex-col gap-5" data-testid="lead-form">
-                <div className="flex flex-col gap-1">
-                  <h3 className="font-serif-display text-[22px] font-semibold text-[#201B15]">
-                    Tell us what you&apos;re looking for.
-                  </h3>
-                  <p className="text-sm text-[#544341]">
-                    100% Confidential · Direct Expert Advisory
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-12 gap-4">
-                  <label className="col-span-4 md:col-span-2 flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold text-[#201B15]">Prefix</span>
-                    <select
-                      id="lead-prefix-home"
-                      name="prefix"
-                      data-testid="lead-prefix-select"
-                      value={formData.prefix}
-                      onChange={(e) => setFormData({ ...formData, prefix: e.target.value })}
-                      className="w-full min-h-[44px] px-3 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm focus:border-[#2C0002] focus:outline-none"
-                    >
-                      <option>Mr</option>
-                      <option>Ms</option>
-                      <option>Mrs</option>
-                      <option>Dr</option>
-                    </select>
-                  </label>
-
-                  <label className="col-span-8 md:col-span-5 flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold text-[#201B15]">First Name</span>
-                    <input
-                      required
-                      id="lead-firstname-home"
-                      name="first_name"
-                      type="text"
-                      data-testid="lead-first-name-input"
-                      value={formData.first_name}
-                      onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
-                      placeholder="Anirban"
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
-                    />
-                  </label>
-
-                  <label className="col-span-12 md:col-span-5 flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold text-[#201B15]">Last Name</span>
-                    <input
-                      required
-                      id="lead-lastname-home"
-                      name="last_name"
-                      type="text"
-                      data-testid="lead-last-name-input"
-                      value={formData.last_name}
-                      onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
-                      placeholder="Chatterjee"
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
-                    />
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                  <div className="md:col-span-6 grid grid-cols-12 gap-2.5">
-                    <label className="col-span-4 flex flex-col gap-1.5">
-                      <span className="text-xs font-semibold text-[#201B15]">Code</span>
-                      <input
-                        required
-                        id="lead-phonecode-home"
-                        name="phone_code"
-                        type="text"
-                        data-testid="lead-phone-code-input"
-                        value={formData.phone_code}
-                        onChange={(e) => setFormData({ ...formData, phone_code: e.target.value })}
-                        placeholder="+91"
-                        className="w-full min-h-[44px] px-3 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm focus:border-[#2C0002] focus:outline-none"
-                      />
-                    </label>
-                    <label className="col-span-8 flex flex-col gap-1.5">
-                      <span className="text-xs font-semibold text-[#201B15]">Phone Number</span>
-                      <input
-                        required
-                        id="lead-phone-home"
-                        name="phone"
-                        type="tel"
-                        inputMode="tel"
-                        data-testid="lead-phone-input"
-                        value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        placeholder="98300 00000"
-                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
-                      />
-                    </label>
-                  </div>
-
-                  <label className="md:col-span-6 flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold text-[#201B15]">Email Address</span>
-                    <div className="relative flex items-center">
-                      <Mail className="w-4 h-4 absolute left-3 text-[#544341] pointer-events-none" />
-                      <input
-                        required
-                        id="lead-email-home"
-                        name="email"
-                        type="email"
-                        inputMode="email"
-                        data-testid="lead-email-input"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        placeholder="anirban@domain.com"
-                        className="w-full min-h-[44px] pl-9 pr-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
-                      />
-                    </div>
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                  <label className="md:col-span-6 flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold text-[#201B15]">Property Interest</span>
-                    <select
-                      id="lead-interest-home"
-                      name="interest"
-                      data-testid="lead-interest-select"
-                      value={formData.interest}
-                      onChange={(e) => setFormData({ ...formData, interest: e.target.value })}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm focus:border-[#2C0002] focus:outline-none"
-                    >
-                      <option value="">Select an interest</option>
-                      <option>Residential — Luxury</option>
-                      <option>Residential — Premium</option>
-                      <option>Commercial</option>
-                      <option>Plot / Land</option>
-                      <option>Investment Advisory</option>
-                    </select>
-                  </label>
-
-                  <label className="md:col-span-6 flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold text-[#201B15]">Budget</span>
-                    <select
-                      id="lead-budget-home"
-                      name="budget"
-                      data-testid="lead-budget-select"
-                      value={formData.budget}
-                      onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm focus:border-[#2C0002] focus:outline-none"
-                    >
-                      <option value="">Select budget</option>
-                      {BUDGETS.map((b) => (
-                        <option key={b}>{b}</option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-[#201B15]">
-                    Message / Specific Requirements (Optional)
-                  </span>
-                  <textarea
-                    rows={3}
-                    id="lead-message-home"
-                    name="message"
-                    data-testid="lead-message-input"
-                    value={formData.message}
-                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    placeholder="Preferred locality, BHK configuration, or site visit timing..."
-                    className="w-full px-3.5 py-2.5 rounded-sm border border-[#877270] bg-white text-[#201B15] text-sm placeholder:text-[#544341]/70 focus:border-[#2C0002] focus:outline-none"
-                  />
-                </label>
-
-                {submitError && (
-                  <div
-                    data-testid="lead-error"
-                    className="text-[#BA1A1A] text-xs font-medium border border-[#BA1A1A]/30 bg-[#FFDAD6]/40 rounded px-4 py-2.5"
-                  >
-                    {submitError}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    data-testid="lead-submit-btn"
-                    className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-[#2C0002] hover:bg-[#4B0F0F] text-white text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Submitting...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Submit Request</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </>
-                    )}
-                  </button>
-                  <span className="text-xs text-[#544341]">
-                    100% Confidential · Direct Expert Advisory
-                  </span>
-                </div>
-              </form>
-            )}
+            <div className="flex flex-col gap-1 mb-5">
+              <h3 className="font-serif-display text-[22px] font-semibold text-[#201B15]">
+                Request Verified Kolkata Price Sheets
+              </h3>
+              <p className="text-sm text-[#544341]">
+                Just your name &amp; WhatsApp number — zero 6-question forms.
+              </p>
+            </div>
+            <MicroLeadForm
+              idPrefix="home-micro"
+              testId="lead-form"
+              ctaLabel="Get Brochure & Price Sheet (WhatsApp)"
+              source="homepage_micro_form"
+              leadType="Homepage Brochure & Price Sheet"
+              contextTitle="Kolkata WBRERA Homes"
+              contextLocation="Kolkata"
+              whatsappMessage="Hi Astittva, please share the brochure & verified 2026 price sheets for Kolkata flats."
+              helperText="100% Confidential • Direct Builder Discount & Cost Sheets"
+            />
           </div>
         </div>
       </section>

@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { ArrowRight, MapPin } from "lucide-react";
+import { ArrowRight, MapPin, MessageCircle } from "lucide-react";
+import { whatsappLink } from "@/lib/site";
 import { isGoogleDriveImage, driveImageUrl, driveDirectFallbackUrl, fileUrl } from "@/lib/api";
 import {
   buildPropertySlug,
@@ -116,35 +117,48 @@ export default function PropertyCard({
           {p.description}
         </p>
 
-        <div className="mt-auto flex items-center justify-between pt-4 border-t border-[#DAC1BF]">
-          <div>
-            <div className="text-[10px] tracking-[0.15em] uppercase text-[#544341] mb-0.5 font-semibold">Starting</div>
-            <span className="text-[#2C0002] font-semibold text-lg tabular-nums">{price}</span>
+        <div className="mt-auto pt-4 border-t border-[#DAC1BF] space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[10px] tracking-[0.15em] uppercase text-[#544341] mb-0.5 font-semibold">Starting</div>
+              <span className="text-[#2C0002] font-semibold text-lg tabular-nums">{price}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <ShareButton
+                item={p}
+                title={p.project_name}
+                location={p.location ? `${p.location}, ${p.city || "Kolkata"}` : (p.city || "Kolkata")}
+                price={price}
+                propertyType={p.bedrooms ? `${p.bedrooms} ${p.property_type || "Apartment"}` : (p.property_type || "Luxury Property")}
+                category={p.property_category}
+                description={p.description}
+                url={`https://astittva.in${propHref}`}
+                image={primaryCandidate}
+                type="property"
+                variant="iconOnly"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] !p-0"
+                label=""
+              />
+              <Link
+                to={propHref}
+                aria-label={`Unlock floor plans for ${p.project_name} in ${displayLoc}`}
+                className="inline-flex items-center gap-1 text-[#2C0002] text-xs tracking-[0.06em] uppercase font-bold hover:text-[#8A501C] transition-colors py-2 px-2 min-h-[44px]"
+              >
+                Unlock Floor Plans <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+              </Link>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <ShareButton
-              item={p}
-              title={p.project_name}
-              location={p.location ? `${p.location}, ${p.city || "Kolkata"}` : (p.city || "Kolkata")}
-              price={price}
-              propertyType={p.bedrooms ? `${p.bedrooms} ${p.property_type || "Apartment"}` : (p.property_type || "Luxury Property")}
-              category={p.property_category}
-              description={p.description}
-              url={`https://astittva.in${propHref}`}
-              image={primaryCandidate}
-              type="property"
-              variant="iconOnly"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] !p-0"
-              label=""
-            />
-            <Link
-              to={propHref}
-              aria-label={`Explore ${p.project_name} in ${p.location ? `${p.location}, ${p.city || "Kolkata"}` : p.city || "Kolkata"}`}
-              className="inline-flex items-center gap-1.5 text-[#2C0002] text-xs tracking-[0.12em] uppercase font-semibold hover:text-[#8A501C] transition-colors py-2 px-1 min-h-[44px]"
-            >
-              Explore <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
+
+          <a
+            href={whatsappLink(`Hi Astittva, please share the brochure and latest price sheet for ${displayName} (${displayLoc}).`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-nosnippet=""
+            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-[11px] font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>Get Brochure &amp; Price Sheet (WhatsApp)</span>
+          </a>
         </div>
       </div>
     </motion.article>

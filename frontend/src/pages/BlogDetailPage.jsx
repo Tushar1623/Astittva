@@ -1,15 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Calendar, ArrowLeft, ArrowUpRight } from "lucide-react";
-import api, { isGoogleDriveImage, driveImageUrl, driveProxyUrl, getGoogleDriveFileId } from "@/lib/api";
+import api from "@/lib/api";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema, buildFaqSchema, BRAND_LOGO_URL, SITE_URL } from "@/lib/seoConfig";
 import { sanitizeBlogHtml } from "@/lib/sanitize";
 import { extractOrBuildBlogFaqs } from "@/lib/blogFaqs";
+import { resolveBlogMidCtaConfig, splitSanitizedBlogHtml } from "@/lib/blogMidCta";
 import { resolveBlogImage, pickBlogFallback } from "@/lib/blogImages";
 import ShareButton from "@/components/ShareButton";
 import SafeImage from "@/components/SafeImage";
 import DesktopStickyLeadCard from "@/components/DesktopStickyLeadCard";
+import BlogMidArticleCta from "@/components/BlogMidArticleCta";
+import { useSetPageLeadContext } from "@/context/ContextualLeadContext";
 import seedBlogs from "@/data/seedBlogs.json";
 import { BLOG_SEO_OVERRIDES } from "@/data/seoOverrides";
 
@@ -65,6 +68,13 @@ export default function BlogDetailPage() {
       })
       .finally(() => setLoading(false));
   }, [slug]);
+
+  useSetPageLeadContext(blog ? { blogTitle: blog.title } : {});
+
+  const { firstHalfHtml, secondHalfHtml } = useMemo(
+    () => splitSanitizedBlogHtml(sanitizeBlogHtml(blog?.body || "")),
+    [blog?.body]
+  );
 
   if (loading) {
     return (
@@ -277,8 +287,18 @@ export default function BlogDetailPage() {
             <article
               className="blog-prose"
               data-testid="blog-body"
-              dangerouslySetInnerHTML={{ __html: sanitizeBlogHtml(blog.body) }}
+              dangerouslySetInnerHTML={{ __html: firstHalfHtml }}
             />
+
+            <BlogMidArticleCta blog={blog} />
+
+            {secondHalfHtml && (
+              <article
+                className="blog-prose"
+                data-testid="blog-body-tail"
+                dangerouslySetInnerHTML={{ __html: secondHalfHtml }}
+              />
+            )}
 
             {!hasInlineFaqSection && blogFaqs.length > 0 && (
               <section
@@ -354,7 +374,7 @@ export default function BlogDetailPage() {
                   to="/contact"
                   className="inline-flex items-center gap-2 min-h-[44px] py-2 text-[10px] tracking-[0.3em] uppercase text-copper hover:text-copper-hover transition"
                 >
-                  Speak to an Advisor <ArrowUpRight className="w-3 h-3" />
+                  Speak With Our Advisory Desk <ArrowUpRight className="w-3 h-3" />
                 </Link>
               </div>
             </div>
@@ -372,8 +392,10 @@ export default function BlogDetailPage() {
               priceCaption={`Verified ${matchedArea} Flats`}
               contextTitle={blog.title}
               contextLocation={matchedArea}
-              leadType="Blog Editorial Enquiry"
-              whatsappMessage={`Hi Astittva Team, I was reading "${blog.title}" and would like the brochure & best pricing for verified ${matchedArea} projects.`}
+              blogSlug={blog.slug}
+              leadType="Blog Price Sheet & Floor Plan Enquiry"
+              ctaLabel="Get Brochure & Price Sheet (WhatsApp)"
+              whatsappMessage={resolveBlogMidCtaConfig(blog).whatsappText}
             />
           </aside>
         </div>

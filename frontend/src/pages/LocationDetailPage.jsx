@@ -27,6 +27,7 @@ import { LOCATIONS_DATA } from "@/data/locationsData";
 import { buildBreadcrumbSchema, buildFaqSchema, SITE_URL } from "@/lib/seoConfig";
 import seedProperties from "@/data/seedProperties.json";
 import { PHONE_DISPLAY } from "@/lib/site";
+import { useSetPageLeadContext } from "@/context/ContextualLeadContext";
 import api from "@/lib/api";
 
 export default function LocationDetailPage({ locationKey }) {
@@ -41,6 +42,8 @@ export default function LocationDetailPage({ locationKey }) {
   const [psSubmitting, setPsSubmitting] = useState(false);
   const [psError, setPsError] = useState("");
   const [psSubmitted, setPsSubmitted] = useState(false);
+
+  useSetPageLeadContext(locationData ? { locationName: locationData.name } : {});
   const [properties, setProperties] = useState(() => {
     try {
       const cached = localStorage.getItem("astitva_cache_properties");
@@ -230,9 +233,9 @@ export default function LocationDetailPage({ locationKey }) {
               </a>
               <a
                 href="#advisory-contact"
-                className="inline-flex items-center gap-2 px-7 py-3.5 text-xs tracking-[0.25em] uppercase font-semibold text-white bg-white/10 hover:bg-white hover:text-[#201B15] border border-white/40 transition-all duration-300"
+                className="inline-flex items-center gap-2 min-h-[48px] px-7 py-3.5 text-xs tracking-[0.2em] uppercase font-semibold text-white bg-white/10 hover:bg-white hover:text-[#201B15] border border-white/40 transition-all duration-300"
               >
-                Book Locality Consultation
+                Book Free Accompanied Site Visit
               </a>
             </div>
           </div>
@@ -634,7 +637,7 @@ export default function LocationDetailPage({ locationKey }) {
               to="/contact"
               className="btn-primary inline-flex items-center gap-2 px-8 py-3.5"
             >
-              Book an Appointment <ArrowRight className="w-3.5 h-3.5" />
+              Get Brochure &amp; Price Sheet <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <a
               href={`tel:${PHONE_DISPLAY.replace(/\s/g, "")}`}

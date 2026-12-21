@@ -36,6 +36,8 @@ import {
   getTargetBudgetFromCalculator,
   getMatchingFlatsForBudget,
 } from "@/lib/calculatorMatcher";
+import { useSetPageLeadContext } from "@/context/ContextualLeadContext";
+import { validatePhoneNumber } from "@/lib/contextualWhatsApp";
 
 // Format helper for Indian Rupee amounts
 function formatIndianCurrency(amount) {
@@ -79,6 +81,8 @@ function CalculatorInner({ calculator }) {
   const [leadEmail, setLeadEmail] = useState("");
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadSubmitted, setLeadSubmitted] = useState(null);
+
+  useSetPageLeadContext({ calculatorName: calculator.name });
 
   useEffect(() => {
     let active = true;
@@ -174,12 +178,9 @@ function CalculatorInner({ calculator }) {
       });
 
       if (pdfTab === "whatsapp") {
-        let digits = leadPhone.replace(/\D/g, "");
-        if (digits.length === 12 && digits.startsWith("91")) {
-          digits = digits.slice(2);
-        }
-        if (digits.length !== 10) {
-          toast.error("Please enter a valid 10-digit WhatsApp number.");
+        const cleanPhone = leadPhone.trim();
+        if (!validatePhoneNumber(cleanPhone)) {
+          toast.error("Please enter a valid Indian or NRI WhatsApp number.");
           return;
         }
 
@@ -201,7 +202,7 @@ function CalculatorInner({ calculator }) {
         try {
           await api.post("/leads/property", {
             name: cleanName,
-            phone: digits,
+            phone: cleanPhone,
             project_name: summary.flatRows[0]?.name || calculator.name,
             property_id: matchedFlats[0]?.id || matchedFlats[0]?._id || null,
             location: formatPropertyLocationDisplay(
@@ -614,14 +615,14 @@ function CalculatorInner({ calculator }) {
                         {pdfTab === "whatsapp" ? (
                           <div>
                             <label className="block text-[11px] font-semibold text-[#544341] mb-1">
-                              10-Digit WhatsApp Number
+                              WhatsApp / Phone (India or NRI)
                             </label>
                             <input
                               type="tel"
                               required
                               value={leadPhone}
                               onChange={(e) => setLeadPhone(e.target.value)}
-                              placeholder="98300 00000"
+                              placeholder="+91 98300 00000 / +971 50..."
                               className="w-full px-3 py-2 text-[13px] bg-white border border-[#DAC1BF] rounded-[6px] text-[#201B15] focus:outline-none focus:ring-1 focus:ring-[#15803D]"
                             />
                           </div>

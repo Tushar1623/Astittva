@@ -746,9 +746,9 @@ const STATIC_PAGES = [
   {
     path: "/contact",
     rawTitle: "Contact Astittva Marketing",
-    description: "Contact Astittva Marketing for real estate advisory in Kolkata, New Town and Rajarhat. Schedule a consultation with our experienced property consultants.",
+    description: "Contact Astittva Marketing in New Town, Kolkata. Get verified project price sheets, 30-year EC checks & free site visits across RERA flats.",
     h1: "Contact Astittva Marketing: Kolkata Real Estate Consultants & Advisory",
-    lead: "Schedule a private consultation with Kolkata's leading luxury real estate advisors. Whether you are seeking a premier residence in New Town, evaluating commercial assets along EM Bypass, or listing a secondary market property, our senior team provides responsive, confidential guidance.",
+    lead: "Reach our New Town real estate consultants for verified Kolkata flat shortlists, WBRERA and 30-year EC checks, direct builder price sheets, and free accompanied site visits across New Town, Rajarhat, EM Bypass, Salt Lake, and South Kolkata.",
     sections: [
       {
         h2: "Direct Advisory Channels & Rapid Response",

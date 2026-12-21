@@ -18,11 +18,12 @@ import {
 } from "lucide-react";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema } from "@/lib/seoConfig";
-import api, { extractApiErrorMessage, isGoogleDriveImage, driveImageUrl } from "@/lib/api";
-import { toast } from "sonner";
-import { PHONE_DISPLAY, EMAIL } from "@/lib/site";
+import api, { isGoogleDriveImage, driveImageUrl } from "@/lib/api";
+import { PHONE_DISPLAY, whatsappLink } from "@/lib/site";
 import ShareButton from "@/components/ShareButton";
 import SafeImage from "@/components/SafeImage";
+import MicroLeadForm from "@/components/MicroLeadForm";
+import { useSetPageLeadContext } from "@/context/ContextualLeadContext";
 
 function formatPriceINR(val) {
   if (!val || isNaN(val)) return "Price on Request";
@@ -42,16 +43,9 @@ export default function ResaleDetailPage() {
   const [loading, setLoading] = useState(true);
   const [selectedImg, setSelectedImg] = useState("");
 
-  // Enquiry Form State
-  const [form, setForm] = useState({
-    name: "",
-    phone: "",
-    email: "",
-    message: "",
-  });
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
+  useSetPageLeadContext(
+    property ? { projectName: property.title, locationName: property.locality || property.location } : {}
+  );
 
   useEffect(() => {
     setLoading(true);
@@ -66,36 +60,6 @@ export default function ResaleDetailPage() {
       })
       .finally(() => setLoading(false));
   }, [id]);
-
-  const handleEnquirySubmit = async (e) => {
-    e.preventDefault();
-    if (!form.name.trim() || !form.phone.trim()) {
-      toast.error("Please enter your name and contact phone number");
-      return;
-    }
-
-    setSubmitting(true);
-    setErrorMsg("");
-    try {
-      await api.post("/leads/resale", {
-        resalePropertyId: id,
-        propertyTitle: property?.title || "Resale Property Enquiry",
-        name: form.name.trim(),
-        phone: form.phone.trim(),
-        email: form.email.trim(),
-        message: form.message.trim() || `Interested in resale property: ${property?.title || id}`,
-        source: "resale-detail-page",
-      });
-      setSubmitted(true);
-      toast.success("Enquiry sent! Our secondary market advisory desk will contact you.");
-    } catch (err) {
-      const msg = extractApiErrorMessage(err, "Failed to submit enquiry. Please try again.");
-      setErrorMsg(msg);
-      toast.error(msg);
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
 
 
@@ -440,115 +404,39 @@ export default function ResaleDetailPage() {
               </div>
 
               {/* Lead Form */}
-              <div>
+              <div data-nosnippet="">
                 <h3 className="font-serif-display text-xl text-[#201B15] mb-1.5">
-                  Enquire About This Property
+                  Get Resale Price Sheet &amp; EC Status
                 </h3>
                 <p className="text-xs text-[#666] mb-5">
-                  Connect with our dedicated Resale Advisor for property inspections and confidential negotiations.
+                  Request the 30-year title report, society NOC status, and direct owner pricing or a free accompanied site visit.
                 </p>
 
-                {submitted ? (
-                  <div className="text-center py-6 bg-emerald-50 border border-emerald-200 rounded-lg p-5">
-                    <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
-                    <h4 className="font-serif-display text-lg text-emerald-900 mb-1">
-                      Enquiry Registered
-                    </h4>
-                    <p className="text-xs text-emerald-700 mb-4">
-                      Thank you! Our Resale Desk has received your request regarding this property and will connect with you within 2 business hours.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSubmitted(false);
-                        setForm({ name: "", phone: "", email: "", message: "" });
-                      }}
-                      className="text-xs font-semibold uppercase tracking-wider text-[#8A501C] hover:underline"
-                    >
-                      Send Another Message
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleEnquirySubmit} className="space-y-4">
-                    {errorMsg && (
-                      <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded">
-                        {errorMsg}
-                      </div>
-                    )}
-
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#555] mb-1">
-                        Your Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. Anirban Roy"
-                        value={form.name}
-                        onChange={(e) => setForm({ ...form, name: e.target.value })}
-                        className="w-full h-11 px-3 bg-[#FFF8F4] border border-[#DAC1BF] rounded text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#555] mb-1">
-                        Phone Number *
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        placeholder="e.g. +91 98300 00000"
-                        value={form.phone}
-                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                        className="w-full h-11 px-3 bg-[#FFF8F4] border border-[#DAC1BF] rounded text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#555] mb-1">
-                        Email Address
-                      </label>
-                      <input
-                        type="email"
-                        placeholder="e.g. anirban@example.com"
-                        value={form.email}
-                        onChange={(e) => setForm({ ...form, email: e.target.value })}
-                        className="w-full h-11 px-3 bg-[#FFF8F4] border border-[#DAC1BF] rounded text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#555] mb-1">
-                        Message / Query
-                      </label>
-                      <textarea
-                        rows={3}
-                        placeholder="I would like to schedule a site visit or know more details..."
-                        value={form.message}
-                        onChange={(e) => setForm({ ...form, message: e.target.value })}
-                        className="w-full p-3 bg-[#FFF8F4] border border-[#DAC1BF] rounded text-xs text-[#201B15] focus:outline-none focus:border-[#8A501C]"
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="w-full h-11 font-sans text-xs font-semibold uppercase tracking-widest text-white rounded transition-all shadow-md flex items-center justify-center gap-2"
-                      style={{
-                        background: "linear-gradient(135deg, #8A501C 0%, #C9854C 100%)",
-                      }}
-                    >
-                      {submitting ? "Sending Request…" : "Schedule Private Inspection"}
-                    </button>
-                  </form>
-                )}
+                <MicroLeadForm
+                  compact
+                  endpoint="/leads/resale"
+                  extraPayload={{
+                    resalePropertyId: id,
+                    propertyTitle: property.title || "Resale Property Enquiry",
+                  }}
+                  idPrefix="resale-micro"
+                  testId="resale-micro-form"
+                  ctaLabel="Book Free Accompanied Site Visit"
+                  source="resale_detail_micro_form"
+                  leadType="Resale Site Visit & EC Check"
+                  contextTitle={property.title}
+                  contextLocation={property.locality || property.location || "Kolkata"}
+                  propertyId={id}
+                  whatsappMessage={`Hi Astittva, please share the price sheet, floor details & 30-year EC status for resale property "${property.title}".`}
+                  helperText="30-Year Title & EC Checked • Confidential Negotiation"
+                />
               </div>
 
               {/* Direct Call / Contact Bar */}
               <div className="pt-6 mt-6 border-t border-[#DAC1BF] flex items-center justify-between text-xs">
                 <span className="text-[#777]">Direct Resale Desk:</span>
                 <a
-                  href={`tel:${PHONE_DISPLAY}`}
+                  href={`tel:${PHONE_DISPLAY.replace(/\s/g, "")}`}
                   className="font-medium text-[#8A501C] hover:underline flex items-center gap-1"
                 >
                   <Phone className="w-3.5 h-3.5" />
