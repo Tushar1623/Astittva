@@ -153,6 +153,11 @@ function nowUtcIso() {
   return new Date().toISOString();
 }
 
+function parseObjectIdOrNull(raw) {
+  const clean = String(raw || "").trim();
+  return ObjectId.isValid(clean) && /^[a-f0-9]{24}$/i.test(clean) ? new ObjectId(clean) : null;
+}
+
 function createAccessToken(userId, email, role) {
   return jwt.sign(
     {
@@ -3053,17 +3058,21 @@ app.patch("/api/admin/blogs/:id/status", requireStaff, async (req, res) => {
     if (!["draft", "published"].includes(status)) {
       return res.status(400).json({ detail: "Invalid status" });
     }
+    const blogOid = parseObjectIdOrNull(req.params.id);
+    if (!blogOid) {
+      return res.status(400).json({ detail: "Invalid blog ID" });
+    }
     const db = getDb();
     const update = { status, updated_at: nowUtcIso() };
     if (status === "published") {
-      const existing = await db.collection("blogs").findOne({ _id: new ObjectId(req.params.id) });
+      const existing = await db.collection("blogs").findOne({ _id: blogOid });
       if (existing && !existing.publish_date) {
         update.publish_date = update.updated_at.substring(0, 10);
       }
     }
     const result = await db
       .collection("blogs")
-      .updateOne({ _id: new ObjectId(req.params.id) }, { $set: update });
+      .updateOne({ _id: blogOid }, { $set: update });
     if (result.matchedCount === 0) return res.status(404).json({ detail: "Blog not found" });
     cacheInvalidatePrefix("blog:");
     return res.json({ ok: true, status });
@@ -3074,8 +3083,10 @@ app.patch("/api/admin/blogs/:id/status", requireStaff, async (req, res) => {
 
 app.delete("/api/admin/blogs/:id", requireAdmin, async (req, res) => {
   try {
+    const blogOid = parseObjectIdOrNull(req.params.id);
+    if (!blogOid) return res.status(400).json({ detail: "Invalid blog ID" });
     const db = getDb();
-    const result = await db.collection("blogs").deleteOne({ _id: new ObjectId(req.params.id) });
+    const result = await db.collection("blogs").deleteOne({ _id: blogOid });
     if (result.deletedCount === 0) return res.status(404).json({ detail: "Blog not found" });
     cacheInvalidatePrefix("blog:");
     return res.json({ ok: true });
@@ -3357,8 +3368,10 @@ app.get("/api/admin/leads/career/:id", requireStaff, async (req, res) => {
 
 app.get("/api/admin/leads/career/:id/resume", requireStaff, async (req, res) => {
   try {
+    const appOid = parseObjectIdOrNull(req.params.id);
+    if (!appOid) return res.status(400).json({ detail: "Invalid application ID" });
     const db = getDb();
-    const appDoc = await db.collection("career_applications").findOne({ _id: new ObjectId(req.params.id) });
+    const appDoc = await db.collection("career_applications").findOne({ _id: appOid });
     if (!appDoc) return res.status(404).json({ detail: "Application not found" });
 
     if (!appDoc.resumeFileId) {
@@ -3368,8 +3381,9 @@ app.get("/api/admin/leads/career/:id/resume", requireStaff, async (req, res) => 
       return res.status(404).json({ detail: "No resume file stored for this application" });
     }
 
+    const fileId = parseObjectIdOrNull(appDoc.resumeFileId);
+    if (!fileId) return res.status(404).json({ detail: "Resume file not found in storage" });
     const bucket = new GridFSBucket(db, { bucketName: "career_resumes" });
-    const fileId = new ObjectId(appDoc.resumeFileId);
     const files = await bucket.find({ _id: fileId }).toArray();
     if (!files.length) return res.status(404).json({ detail: "Resume file not found in storage" });
 
@@ -4032,17 +4046,22 @@ app.get("/api/admin/leads", requireStaff, async (req, res) => {
 
 app.patch("/api/admin/leads/:id", requireStaff, async (req, res) => {
   try {
-    const { status } = req.body;
+    const leadOid = parseObjectIdOrNull(req.params.id);
+    if (!leadOid) return res.status(400).json({ detail: "Invalid lead ID" });
+    const status = req.body?.status;
+    if (!status || typeof status !== "string") {
+      return res.status(400).json({ detail: "Invalid status" });
+    }
     const db = getDb();
     await db
       .collection("property_leads")
       .updateOne(
-        { _id: new ObjectId(req.params.id) },
-        { $set: { status: status, updatedAt: nowUtcIso() } }
+        { _id: leadOid },
+        { $set: { status, updatedAt: nowUtcIso() } }
       );
     await db
       .collection("leads")
-      .updateOne({ _id: new ObjectId(req.params.id) }, { $set: { status: status.toLowerCase() } });
+      .updateOne({ _id: leadOid }, { $set: { status: status.toLowerCase() } });
     return res.json({ ok: true });
   } catch {
     return res.status(400).json({ detail: "Failed to update lead" });
@@ -4051,9 +4070,11 @@ app.patch("/api/admin/leads/:id", requireStaff, async (req, res) => {
 
 app.delete("/api/admin/leads/:id", requireAdmin, async (req, res) => {
   try {
+    const leadOid = parseObjectIdOrNull(req.params.id);
+    if (!leadOid) return res.status(400).json({ detail: "Invalid lead ID" });
     const db = getDb();
-    await db.collection("property_leads").deleteOne({ _id: new ObjectId(req.params.id) });
-    await db.collection("leads").deleteOne({ _id: new ObjectId(req.params.id) });
+    await db.collection("property_leads").deleteOne({ _id: leadOid });
+    await db.collection("leads").deleteOne({ _id: leadOid });
     return res.json({ ok: true });
   } catch {
     return res.status(400).json({ detail: "Failed to delete lead" });

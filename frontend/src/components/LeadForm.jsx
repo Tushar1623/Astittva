@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, MessageCircle, ChevronDown, Loader2 } from "lucide-react";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import { whatsappLink } from "@/lib/site";
 import {
@@ -90,9 +90,7 @@ export default function LeadForm({
       });
       if (onSuccess) onSuccess();
     } catch (err) {
-      const msg =
-        formatApiErrorDetail(err.response?.data?.detail) ||
-        "Submission failed. Please try again.";
+      const msg = extractApiErrorMessage(err, "Submission failed. Please try again.");
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -134,9 +132,7 @@ export default function LeadForm({
       });
       if (onSuccess) onSuccess();
     } catch (err) {
-      const msg =
-        formatApiErrorDetail(err.response?.data?.detail) ||
-        "Submission failed. Please try again.";
+      const msg = extractApiErrorMessage(err, "Submission failed. Please try again.");
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -169,8 +165,7 @@ export default function LeadForm({
       setPropForm({ name: "", email: "", phone: "", message: "" });
       if (onSuccess) onSuccess();
     } catch (err) {
-      const msg =
-        formatApiErrorDetail(err.response?.data?.detail) || "Submission failed";
+      const msg = extractApiErrorMessage(err, "Submission failed");
       setErrorMsg(msg);
       toast.error(msg);
     } finally {

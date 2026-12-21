@@ -130,9 +130,12 @@ export default function BlogsListPage() {
   const [blogs, setBlogs] = useState(() => {
     try {
       const cached = localStorage.getItem("astitva_cache_blogs");
-      if (cached) return JSON.parse(cached);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
     } catch {}
-    return seedBlogs || [];
+    return Array.isArray(seedBlogs) ? seedBlogs : [];
   });
   const [loading, setLoading] = useState(() => blogs.length === 0);
 

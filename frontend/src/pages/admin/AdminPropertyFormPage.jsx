@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
-import api, { formatApiErrorDetail, isGoogleDriveImage, driveImageUrl, driveDirectFallbackUrl, fileUrl } from "@/lib/api";
+import api, { extractApiErrorMessage, isGoogleDriveImage, driveImageUrl, driveDirectFallbackUrl, fileUrl } from "@/lib/api";
 import { ArrowLeft, X, Save, FileText, ExternalLink, CheckCircle2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import AdminHeader from "@/components/admin/AdminHeader";
@@ -177,7 +177,7 @@ export default function AdminPropertyFormPage() {
       }
       navigate("/admin/properties");
     } catch (err) {
-      toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Save failed");
+      toast.error(extractApiErrorMessage(err, "Save failed"));
     } finally {
       setSaving(false);
     }

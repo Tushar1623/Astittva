@@ -83,9 +83,12 @@ export default function PropertiesPage() {
   const [properties, setProperties] = useState(() => {
     try {
       const cached = localStorage.getItem("astitva_cache_properties");
-      if (cached) return JSON.parse(cached);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
     } catch {}
-    return seedProperties || [];
+    return Array.isArray(seedProperties) ? seedProperties : [];
   });
   const [loading, setLoading] = useState(() => properties.length === 0);
   const [mobileOpen, setMobileOpen] = useState(false);

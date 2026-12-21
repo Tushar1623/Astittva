@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import { Plus, Trash2, Users, ShieldCheck, Mail, Lock, User, X } from "lucide-react";
 import AdminHeader from "@/components/admin/AdminHeader";
@@ -35,7 +35,7 @@ export default function AdminUsersPage() {
       .then(({ data }) => setUsers(Array.isArray(data) ? data : []))
       .catch((e) => {
         setUsers([]);
-        toast.error(formatApiErrorDetail(e.response?.data?.detail));
+        toast.error(extractApiErrorMessage(e, "Failed to load users."));
       })
       .finally(() => setLoading(false));
   };
@@ -54,7 +54,7 @@ export default function AdminUsersPage() {
       setShowForm(false);
       load();
     } catch (err) {
-      toast.error(formatApiErrorDetail(err.response?.data?.detail));
+      toast.error(extractApiErrorMessage(err, "Failed to create user."));
     } finally {
       setSubmitting(false);
     }
@@ -69,7 +69,7 @@ export default function AdminUsersPage() {
       setDeleteTarget(null);
       load();
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to delete user account");
+      toast.error(extractApiErrorMessage(e, "Failed to delete user account"));
     } finally {
       setIsDeleting(false);
     }

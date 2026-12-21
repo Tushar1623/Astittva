@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { MapPin, Building2, BadgeCheck, ArrowLeft, Phone, MessageCircle, FileDown, X, Loader2 } from "lucide-react";
-import api, { formatApiErrorDetail, isGoogleDriveImage, driveImageUrl, fileUrl } from "@/lib/api";
+import api, { extractApiErrorMessage, isGoogleDriveImage, driveImageUrl, fileUrl } from "@/lib/api";
 import { pickPropertyFallback } from "@/components/PropertyCard";
 import { toast } from "sonner";
 import { PHONE_DISPLAY } from "@/lib/site";
@@ -242,7 +242,7 @@ export default function PropertyDetailPage() {
       link.click();
       document.body.removeChild(link);
     } catch (err) {
-      const msg = formatApiErrorDetail(err.response?.data?.detail) || err.message || "Unable to download brochure.";
+      const msg = extractApiErrorMessage(err, "Unable to download brochure.");
       setBrochureError(msg);
       toast.error(msg);
     } finally {

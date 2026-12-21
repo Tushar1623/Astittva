@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import {
   Briefcase,
@@ -71,8 +71,9 @@ export default function AdminCareerApplicationsPage() {
       setApplications(Array.isArray(data) ? data : []);
     } catch (e) {
       setApplications([]);
-      setError(formatApiErrorDetail(e.response?.data?.detail) || "Failed to load career applications");
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to load career applications");
+      const msg = extractApiErrorMessage(e, "Failed to load career applications");
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -125,7 +126,7 @@ export default function AdminCareerApplicationsPage() {
       }
       toast.success(`Applicant status updated to "${status}"`);
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to update status");
+      toast.error(extractApiErrorMessage(e, "Failed to update status"));
     } finally {
       setUpdatingStatus(false);
     }
@@ -147,7 +148,7 @@ export default function AdminCareerApplicationsPage() {
       setSelectedApp((prev) => ({ ...prev, notes: finalNotes }));
       toast.success("Notes saved successfully");
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to save notes");
+      toast.error(extractApiErrorMessage(e, "Failed to save notes"));
     } finally {
       setSavingNotes(false);
     }
@@ -163,7 +164,7 @@ export default function AdminCareerApplicationsPage() {
       toast.success("Career applicant deleted successfully");
       setDeleteCandidate(null);
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to delete applicant");
+      toast.error(extractApiErrorMessage(e, "Failed to delete applicant"));
     } finally {
       setIsDeleting(false);
     }

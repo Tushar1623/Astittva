@@ -16,7 +16,7 @@ import {
   Clock,
   BadgeCheck,
 } from "lucide-react";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import { whatsappLink, PHONE_DISPLAY, EMAIL, RERA_REGISTRATION } from "@/lib/site";
 import Seo from "@/components/Seo";
@@ -127,9 +127,7 @@ export default function AboutPage({ scrollToContact = false }) {
       setForm(initialForm);
       toast.success("Enquiry received. An Astittva advisor will connect shortly.");
     } catch (err) {
-      const msg =
-        formatApiErrorDetail(err.response?.data?.detail) ||
-        "Submission failed. Please try again.";
+      const msg = extractApiErrorMessage(err, "Submission failed. Please try again.");
       setErrorMsg(msg);
       toast.error(msg);
     } finally {

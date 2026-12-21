@@ -20,7 +20,7 @@ import {
   getCleanFilterLocationOptions,
   formatPropertyLocation,
 } from "@/lib/locations";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import SafeImage from "@/components/SafeImage";
 import { toast } from "sonner";
 import { PHONE_DISPLAY, EMAIL } from "@/lib/site";
@@ -293,7 +293,7 @@ export default function ResalePage() {
       setSubmittedSeller(true);
       toast.success("Listing enquiry received! Our Resale Desk will contact you.");
     } catch (err) {
-      toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Failed to submit request");
+      toast.error(extractApiErrorMessage(err, "Failed to submit request"));
     } finally {
       setSubmittingSeller(false);
     }

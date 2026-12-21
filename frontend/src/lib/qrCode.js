@@ -1,3 +1,4 @@
+/* global define */
 /**
  * Astittva QR Code Engine
  * Zero-dependency, offline QR code generator based on Kazuhiko Arase's algorithm (MIT).

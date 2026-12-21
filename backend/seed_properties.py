@@ -136,18 +136,23 @@ SAMPLES = [
 
 
 async def main():
-    client = AsyncIOMotorClient(os.environ['MONGO_URL'])
-    db = client[os.environ['DB_NAME']]
-    existing = await db.properties.count_documents({})
-    if existing > 0:
-        print(f"Properties collection already has {existing} docs — skipping seed.")
-        return
-    now = datetime.now(timezone.utc).isoformat()
-    for p in SAMPLES:
-        p["created_at"] = now
-        p["updated_at"] = now
-    await db.properties.insert_many(SAMPLES)
-    print(f"Inserted {len(SAMPLES)} sample properties.")
+    mongo_url = os.environ.get("MONGODB_URI") or os.environ.get("MONGO_URL", "mongodb://localhost:27017")
+    db_name = os.environ.get("DB_NAME", "astitva_realestate")
+    client = AsyncIOMotorClient(mongo_url, serverSelectionTimeoutMS=15000)
+    try:
+        db = client[db_name]
+        existing = await db.properties.count_documents({})
+        if existing > 0:
+            print(f"Properties collection already has {existing} docs — skipping seed.")
+            return
+        now = datetime.now(timezone.utc).isoformat()
+        for p in SAMPLES:
+            p["created_at"] = now
+            p["updated_at"] = now
+        await db.properties.insert_many(SAMPLES)
+        print(f"Inserted {len(SAMPLES)} sample properties.")
+    finally:
+        client.close()
 
 
 if __name__ == "__main__":

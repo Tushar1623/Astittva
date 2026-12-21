@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import {
   Building2,
   Inbox,
@@ -28,11 +28,7 @@ export default function AdminDashboardPage() {
       .get("/admin/stats")
       .then(({ data }) => setStats(data))
       .catch((err) => {
-        setError(
-          formatApiErrorDetail(err.response?.data?.detail) ||
-            err.message ||
-            "Failed to load dashboard metrics."
-        );
+        setError(extractApiErrorMessage(err, "Failed to load dashboard metrics."));
       })
       .finally(() => setLoading(false));
   };

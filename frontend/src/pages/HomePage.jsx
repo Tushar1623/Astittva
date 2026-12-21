@@ -26,7 +26,7 @@ import {
   Clock,
   Calendar,
 } from "lucide-react";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import PropertyCarousel from "@/components/PropertyCarousel";
 import { toast } from "sonner";
 import { whatsappLink, PHONE_DISPLAY } from "@/lib/site";
@@ -185,26 +185,6 @@ const fadeUp = {
   transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] },
 };
 
-function resolveProjectImage(p) {
-  const fallback = pickPropertyFallback(p.id);
-  const candidateImages = [
-    ...(p.featured_image ? [p.featured_image] : []),
-    ...(Array.isArray(p.images) ? p.images : []),
-  ];
-  const driveImg = candidateImages.find(isGoogleDriveImage);
-  const anyHttpImg = candidateImages.find(
-    (img) =>
-      typeof img === "string" &&
-      (img.startsWith("http") || img.startsWith("/uploads/")) &&
-      !img.includes("astitva-realestate")
-  );
-  return { src: driveImg || anyHttpImg || candidateImages[0] || fallback, fallback };
-}
-
-function formatProjectPrice(p) {
-  return formatPropertyPriceDisplay(p);
-}
-
 export default function HomePage() {
   const [projects, setProjects] = useState(() => {
     try {
@@ -272,7 +252,7 @@ export default function HomePage() {
       setSubmitted(true);
       setFormData(initialForm);
     } catch (err) {
-      const msg = formatApiErrorDetail(err.response?.data?.detail) || "Submission failed. Please try again.";
+      const msg = extractApiErrorMessage(err, "Submission failed. Please try again.");
       setSubmitError(msg);
       toast.error(msg);
     } finally {

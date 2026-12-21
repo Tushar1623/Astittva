@@ -10,7 +10,7 @@ import {
   ExternalLink,
   Users,
 } from "lucide-react";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import AdminHeader from "@/components/admin/AdminHeader";
 import StatusBadge from "@/components/admin/StatusBadge";
@@ -57,7 +57,7 @@ export default function AdminRecruitmentJobsPage() {
       setJobs(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       setJobs([]);
-      setError(formatApiErrorDetail(err.response?.data?.detail));
+      setError(extractApiErrorMessage(err, "Failed to load job openings."));
     } finally {
       setLoading(false);
     }
@@ -82,7 +82,7 @@ export default function AdminRecruitmentJobsPage() {
       setDeleteTarget(null);
       fetchJobs();
     } catch (err) {
-      toast.error(formatApiErrorDetail(err.response?.data?.detail));
+      toast.error(extractApiErrorMessage(err, "Failed to delete job opening."));
     } finally {
       setIsDeleting(false);
     }

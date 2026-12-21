@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import api, {
-  formatApiErrorDetail,
+  extractApiErrorMessage,
   isGoogleDriveImage,
   driveImageUrl,
   driveDirectFallbackUrl,
@@ -41,7 +41,7 @@ export default function AdminPropertiesPage() {
       .then(({ data }) => setProperties(Array.isArray(data) ? data : []))
       .catch((e) => {
         setProperties([]);
-        toast.error(formatApiErrorDetail(e.response?.data?.detail));
+        toast.error(extractApiErrorMessage(e, "Failed to load properties."));
       })
       .finally(() => setLoading(false));
   };
@@ -56,7 +56,7 @@ export default function AdminPropertiesPage() {
       toast.success(`Property status updated to "${status}"`);
       load();
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail));
+      toast.error(extractApiErrorMessage(e, "Failed to update property status."));
     }
   };
 
@@ -69,7 +69,7 @@ export default function AdminPropertiesPage() {
       setDeleteTarget(null);
       load();
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to delete property");
+      toast.error(extractApiErrorMessage(e, "Failed to delete property"));
     } finally {
       setIsDeleting(false);
     }

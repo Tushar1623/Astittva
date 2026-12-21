@@ -18,7 +18,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import Seo from "@/components/Seo";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 
 export default function JobApplyPage() {
@@ -223,7 +223,7 @@ export default function JobApplyPage() {
         });
         toast.warning("Duplicate application detected.");
       } else {
-        const msg = formatApiErrorDetail(err.response?.data?.detail) || "Failed to submit application. Please try again.";
+        const msg = extractApiErrorMessage(err, "Failed to submit application. Please try again.");
         setServerError(msg);
         toast.error(msg);
       }

@@ -35,9 +35,12 @@ export default function LocationDetailPage({ locationKey }) {
   const [properties, setProperties] = useState(() => {
     try {
       const cached = localStorage.getItem("astitva_cache_properties");
-      if (cached) return JSON.parse(cached);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
     } catch {}
-    return seedProperties || [];
+    return Array.isArray(seedProperties) ? seedProperties : [];
   });
 
   // Fetch fresh properties in background

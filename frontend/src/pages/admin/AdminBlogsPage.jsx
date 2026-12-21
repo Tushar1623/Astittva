@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import api, { formatApiErrorDetail, getGoogleDriveFileId, driveProxyUrl } from "@/lib/api";
+import api, { extractApiErrorMessage, getGoogleDriveFileId, driveProxyUrl } from "@/lib/api";
 import { Plus, Pencil, Trash2, Eye, EyeOff, ExternalLink, BookOpen } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
@@ -33,7 +33,7 @@ export default function AdminBlogsPage() {
     api
       .get("/admin/blogs")
       .then(({ data }) => setBlogs(Array.isArray(data) ? data : []))
-      .catch((e) => toast.error(formatApiErrorDetail(e.response?.data?.detail)))
+      .catch((e) => toast.error(extractApiErrorMessage(e, "Failed to load blogs.")))
       .finally(() => setLoading(false));
   };
 
@@ -47,7 +47,7 @@ export default function AdminBlogsPage() {
       toast.success(`Blog status updated to "${status}"`);
       load();
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail));
+      toast.error(extractApiErrorMessage(e, "Failed to update blog status."));
     }
   };
 
@@ -60,7 +60,7 @@ export default function AdminBlogsPage() {
       setDeleteTarget(null);
       load();
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to delete blog article");
+      toast.error(extractApiErrorMessage(e, "Failed to delete blog article"));
     } finally {
       setIsDeleting(false);
     }

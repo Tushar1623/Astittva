@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BadgeCheck, Phone, MessageCircle, ArrowRight, CheckCircle2, FileDown } from "lucide-react";
 import { toast } from "sonner";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import { PHONE_DISPLAY, PHONE_E164, RERA_REGISTRATION, whatsappLink } from "@/lib/site";
 
 function validateInternationalOrIndianPhone(raw) {
@@ -74,9 +74,10 @@ export default function DesktopStickyLeadCard({
       setPhone("");
       toast.success("Request sent! Our advisor will share the brochure & pricing shortly.");
     } catch (err) {
-      const msg =
-        formatApiErrorDetail(err?.response?.data?.detail) ||
-        "Could not submit your request. Please try WhatsApp or call us.";
+      const msg = extractApiErrorMessage(
+        err,
+        "Could not submit your request. Please try WhatsApp or call us."
+      );
       setErrorMsg(msg);
       toast.error(msg);
     } finally {

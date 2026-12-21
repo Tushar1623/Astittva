@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import {
   Building2,
@@ -60,7 +60,7 @@ export default function AdminPropertyLeadsPage() {
       .then(({ data }) => setLeads(Array.isArray(data) ? data : []))
       .catch((e) => {
         setLeads([]);
-        toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to load property leads");
+        toast.error(extractApiErrorMessage(e, "Failed to load property leads"));
       })
       .finally(() => setLoading(false));
   };
@@ -78,7 +78,7 @@ export default function AdminPropertyLeadsPage() {
       }
       toast.success(`Lead status updated to "${status}"`);
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to update status");
+      toast.error(extractApiErrorMessage(e, "Failed to update status"));
     }
   };
 
@@ -104,7 +104,7 @@ export default function AdminPropertyLeadsPage() {
       }));
       toast.success("Lead details saved successfully");
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to save details");
+      toast.error(extractApiErrorMessage(e, "Failed to save details"));
     } finally {
       setSavingDetails(false);
     }
@@ -120,7 +120,7 @@ export default function AdminPropertyLeadsPage() {
       toast.success("Property lead deleted successfully");
       setDeleteTarget(null);
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to delete lead");
+      toast.error(extractApiErrorMessage(e, "Failed to delete lead"));
     } finally {
       setIsDeleting(false);
     }

@@ -11,7 +11,7 @@ import {
   Calendar,
   IndianRupee,
 } from "lucide-react";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import AdminHeader from "@/components/admin/AdminHeader";
 
@@ -90,7 +90,7 @@ export default function AdminRecruitmentJobFormPage() {
       } catch (err) {
         if (isMounted) {
           console.error("Failed to load job:", err);
-          setServerError(formatApiErrorDetail(err.response?.data?.detail));
+          setServerError(extractApiErrorMessage(err, "Failed to load job."));
         }
       } finally {
         if (isMounted) setLoading(false);
@@ -184,7 +184,7 @@ export default function AdminRecruitmentJobFormPage() {
       navigate("/admin/recruitment/jobs");
     } catch (err) {
       console.error("Save job error:", err);
-      const detail = formatApiErrorDetail(err.response?.data?.detail) || "Failed to save job opening";
+      const detail = extractApiErrorMessage(err, "Failed to save job opening");
       setServerError(detail);
       toast.error(detail);
     } finally {

@@ -12,7 +12,7 @@ import {
   Calendar,
   AlertTriangle,
 } from "lucide-react";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import AdminHeader from "@/components/admin/AdminHeader";
 import StatusBadge from "@/components/admin/StatusBadge";
 
@@ -28,7 +28,7 @@ export default function AdminRecruitmentDashboardPage() {
       const res = await api.get("/admin/recruitment/dashboard");
       setData(res.data);
     } catch (err) {
-      setError(formatApiErrorDetail(err.response?.data?.detail));
+      setError(extractApiErrorMessage(err, "Failed to load recruitment overview."));
     } finally {
       setLoading(false);
     }

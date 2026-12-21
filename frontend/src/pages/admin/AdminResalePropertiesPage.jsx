@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import api, { formatApiErrorDetail, isGoogleDriveImage, driveImageUrl } from "@/lib/api";
+import api, { extractApiErrorMessage, isGoogleDriveImage, driveImageUrl } from "@/lib/api";
 import { Plus, Pencil, Trash2, Star, Search, RotateCcw, ExternalLink, Repeat, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
@@ -67,7 +67,7 @@ export default function AdminResalePropertiesPage() {
         setProperties(Array.isArray(data) ? data : []);
       })
       .catch((e) => {
-        toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to load resale inventory");
+        toast.error(extractApiErrorMessage(e, "Failed to load resale inventory"));
       })
       .finally(() => setLoading(false));
   };
@@ -98,7 +98,7 @@ export default function AdminResalePropertiesPage() {
         prev.map((p) => (p.id === id ? { ...p, status } : p))
       );
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to update status");
+      toast.error(extractApiErrorMessage(e, "Failed to update status"));
     }
   };
 
@@ -111,7 +111,7 @@ export default function AdminResalePropertiesPage() {
         prev.map((p) => (p.id === id ? { ...p, featured: nextVal } : p))
       );
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to toggle featured");
+      toast.error(extractApiErrorMessage(e, "Failed to toggle featured"));
     }
   };
 
@@ -124,7 +124,7 @@ export default function AdminResalePropertiesPage() {
       setProperties((prev) => prev.filter((p) => p.id !== deleteTarget.id));
       setDeleteTarget(null);
     } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed to delete resale property");
+      toast.error(extractApiErrorMessage(e, "Failed to delete resale property"));
     } finally {
       setIsDeleting(false);
     }

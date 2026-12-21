@@ -160,12 +160,28 @@ api.interceptors.response.use(
     const originalRequest = error?.config;
     const status = error?.response?.status;
     const reqUrl = String(originalRequest?.url || "");
+    const method = String(originalRequest?.method || "get").toLowerCase();
 
     const isAuthEndpoint =
       reqUrl.includes("/auth/login") ||
       reqUrl.includes("/auth/refresh") ||
       reqUrl.includes("/auth/logout") ||
       reqUrl.includes("/auth/me");
+
+    if (
+      method === "get" &&
+      originalRequest &&
+      !originalRequest._coldRetried &&
+      !reqUrl.includes("/auth/me") &&
+      !isLocalBackend() &&
+      isTransientBackendError(error)
+    ) {
+      originalRequest._coldRetried = true;
+      const wake = await wakeBackend({ maxWaitMs: 65000 });
+      if (wake.ready) {
+        return api(originalRequest);
+      }
+    }
 
     if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
       originalRequest._retry = true;

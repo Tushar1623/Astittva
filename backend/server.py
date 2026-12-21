@@ -1,53 +1,58 @@
 """Astitva Real Estate - FastAPI Backend
 Premium luxury real estate platform.
 """
-from dotenv import load_dotenv
-from pathlib import Path
-
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
-
-import os
 import asyncio
-import uuid
-import secrets
+import base64
+import io
+import json
 import logging
+import os
+import random
+import re
+import secrets
+import time
+import unicodedata
+import urllib.parse
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Annotated, Dict, List, Optional
+from urllib.parse import parse_qs, urlparse
+
 import bcrypt
 import jwt
-import re
-import unicodedata
 import requests
-import random
-from datetime import datetime, timezone, timedelta
-from typing import List, Optional, Annotated
 from bson import ObjectId
 from bson.errors import InvalidId
+from dotenv import load_dotenv
+from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
+from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorGridFSBucket
+from pydantic import BaseModel, BeforeValidator, EmailStr, Field
 from pymongo.errors import PyMongoError
-
-from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends, UploadFile, File, Header, Query, BackgroundTasks
-from fastapi.responses import StreamingResponse, FileResponse, JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorGridFSBucket
-from pydantic import BaseModel, Field, EmailStr, BeforeValidator, ConfigDict
 
-import io
-import base64
-import urllib.parse
+ROOT_DIR = Path(__file__).parent
+load_dotenv(ROOT_DIR / ".env")
 
-from news_service import (
-    fetch_topic, fetch_group, fetch_all_classified, latest_fetched_at,
-    TOPICS, GROUPS, CACHE_TTL_HOURS, ROLLING_ARCHIVE_LIMIT,
-)
 from crm_service import forward_lead
+from news_service import (
+    CACHE_TTL_HOURS,
+    GROUPS,
+    ROLLING_ARCHIVE_LIMIT,
+    TOPICS,
+    fetch_all_classified,
+    fetch_group,
+    fetch_topic,
+    latest_fetched_at,
+)
 
 # ---------------------------------------------------------------------------
 # Config & Setup
 # ---------------------------------------------------------------------------
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger("astitva")
-
-from urllib.parse import urlparse
 
 mongo_url = os.environ.get("MONGODB_URI") or os.environ.get("MONGO_URL", "mongodb://localhost:27017")
 if not os.environ.get("MONGODB_URI") and not os.environ.get("MONGO_URL"):
@@ -167,6 +172,27 @@ PyObjectId = Annotated[str, BeforeValidator(_validate_objectid)]
 
 def now_utc_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _parse_utc_iso(value) -> Optional[datetime]:
+    """Parse an ISO-8601 timestamp or datetime into a timezone-aware UTC datetime."""
+    if not value:
+        return None
+    try:
+        dt = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def _parse_object_id(raw_id: str, label: str = "ID") -> ObjectId:
+    """Validate and convert a string ID to ObjectId, raising HTTP 400 on malformed input."""
+    cleaned = str(raw_id or "").strip()
+    if not ObjectId.is_valid(cleaned):
+        raise HTTPException(status_code=400, detail=f"Invalid {label}")
+    return ObjectId(cleaned)
 
 
 # ---------------------------------------------------------------------------
@@ -928,19 +954,8 @@ async def sitemap_xml():
 def _is_login_locked(attempt: Optional[dict]) -> bool:
     if not attempt or attempt.get("count", 0) < 5:
         return False
-    locked_until = attempt.get("locked_until")
-    if not locked_until:
-        return False
-    try:
-        if isinstance(locked_until, datetime):
-            dt = locked_until
-        else:
-            dt = datetime.fromisoformat(str(locked_until).replace("Z", "+00:00"))
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt > datetime.now(timezone.utc)
-    except (TypeError, ValueError):
-        return False
+    dt = _parse_utc_iso(attempt.get("locked_until"))
+    return bool(dt and dt > datetime.now(timezone.utc))
 
 
 async def ensure_admin_seeded_once():
@@ -1017,7 +1032,8 @@ async def change_password(
     if payload.new_password == payload.current_password:
         raise HTTPException(status_code=400, detail="New password must differ from current password")
 
-    db_user = await db.users.find_one({"_id": ObjectId(user["id"])})
+    user_oid = _parse_object_id(user["id"], "user ID")
+    db_user = await db.users.find_one({"_id": user_oid})
     if not db_user or not verify_password(payload.current_password, db_user.get("password_hash", "")):
         raise HTTPException(status_code=401, detail="Current password is incorrect")
 
@@ -1067,13 +1083,16 @@ async def exchange_bridge_code(payload: BridgeExchangeIn, request: Request, resp
     if not doc:
         raise HTTPException(status_code=401, detail="Invalid or already used exchange code")
 
-    try:
-        if datetime.fromisoformat(doc["expires_at"]) <= datetime.now(timezone.utc):
-            raise HTTPException(status_code=401, detail="Exchange code expired")
-    except ValueError:
+    expires_dt = _parse_utc_iso(doc.get("expires_at"))
+    if not expires_dt:
         raise HTTPException(status_code=401, detail="Invalid exchange code expiry")
+    if expires_dt <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=401, detail="Exchange code expired")
 
-    user = await db.users.find_one({"_id": ObjectId(doc["user_id"])})
+    user_id_str = str(doc.get("user_id") or "")
+    if not ObjectId.is_valid(user_id_str):
+        raise HTTPException(status_code=401, detail="User not found")
+    user = await db.users.find_one({"_id": ObjectId(user_id_str)})
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
 
@@ -1181,7 +1200,7 @@ async def create_user(payload: RegisterUserIn, _admin: dict = Depends(require_ad
 async def delete_user(user_id: str, admin: dict = Depends(require_admin)):
     if user_id == admin["id"]:
         raise HTTPException(status_code=400, detail="Cannot delete self")
-    res = await db.users.delete_one({"_id": ObjectId(user_id)})
+    res = await db.users.delete_one({"_id": _parse_object_id(user_id, "user ID")})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="User not found")
     return {"ok": True}
@@ -1245,7 +1264,6 @@ def extract_drive_file_id(url: Optional[str]) -> Optional[str]:
     if not raw:
         return None
     try:
-        from urllib.parse import urlparse, parse_qs
         parsed = urlparse(raw)
         if parsed.scheme != "https" or (parsed.hostname or "").lower() not in _ALLOWED_DRIVE_HOSTS:
             return None
@@ -1555,7 +1573,7 @@ async def set_property_status(prop_id: str, body: dict, _user: dict = Depends(re
     if status not in {"draft", "published", "unpublished"}:
         raise HTTPException(status_code=400, detail="Invalid status")
     res = await db.properties.update_one(
-        {"_id": ObjectId(prop_id)},
+        {"_id": _parse_object_id(prop_id, "property ID")},
         {"$set": {"status": status, "updated_at": now_utc_iso()}},
     )
     if res.matched_count == 0:
@@ -1565,7 +1583,7 @@ async def set_property_status(prop_id: str, body: dict, _user: dict = Depends(re
 
 @api_router.delete("/admin/properties/{prop_id}")
 async def delete_property(prop_id: str, _user: dict = Depends(require_admin)):
-    res = await db.properties.delete_one({"_id": ObjectId(prop_id)})
+    res = await db.properties.delete_one({"_id": _parse_object_id(prop_id, "property ID")})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Property not found")
     return {"ok": True}
@@ -2064,7 +2082,8 @@ async def update_lead_status(lead_id: str, body: dict, _user: dict = Depends(req
     status = body.get("status")
     if status not in {"new", "contacted", "qualified", "closed"}:
         raise HTTPException(status_code=400, detail="Invalid status")
-    res = await db.leads.update_one({"_id": ObjectId(lead_id)}, {"$set": {"status": status}})
+    lead_oid = _parse_object_id(lead_id, "lead ID")
+    res = await db.leads.update_one({"_id": lead_oid}, {"$set": {"status": status}})
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Lead not found")
     return {"ok": True}
@@ -2073,12 +2092,13 @@ async def update_lead_status(lead_id: str, body: dict, _user: dict = Depends(req
 @api_router.post("/admin/leads/{lead_id}/crm-retry")
 async def retry_crm(lead_id: str, _user: dict = Depends(require_staff)):
     """Manually re-forward a stored lead to the CRM (for ops recovery)."""
-    doc = await db.leads.find_one({"_id": ObjectId(lead_id)})
+    lead_oid = _parse_object_id(lead_id, "lead ID")
+    doc = await db.leads.find_one({"_id": lead_oid})
     if not doc:
         raise HTTPException(status_code=404, detail="Lead not found")
     crm_result = await forward_lead(doc)
     await db.leads.update_one(
-        {"_id": ObjectId(lead_id)},
+        {"_id": lead_oid},
         {"$set": {
             "crm_status": crm_result["status"],
             "crm_http_status": crm_result.get("http_status"),
@@ -2092,8 +2112,9 @@ async def retry_crm(lead_id: str, _user: dict = Depends(require_staff)):
 
 @api_router.delete("/admin/leads/{lead_id}")
 async def delete_lead(lead_id: str, _user: dict = Depends(require_admin)):
-    res = await db.leads.delete_one({"_id": ObjectId(lead_id)})
-    await db.property_leads.delete_one({"_id": ObjectId(lead_id)})
+    lead_oid = _parse_object_id(lead_id, "lead ID")
+    res = await db.leads.delete_one({"_id": lead_oid})
+    await db.property_leads.delete_one({"_id": lead_oid})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Lead not found")
     return {"ok": True}
@@ -2241,7 +2262,7 @@ async def list_property_leads(_user: dict = Depends(require_staff)):
 
 @api_router.get("/admin/leads/property/{lead_id}")
 async def get_property_lead(lead_id: str, _user: dict = Depends(require_staff)):
-    d = await db.property_leads.find_one({"_id": ObjectId(lead_id)})
+    d = await db.property_leads.find_one({"_id": _parse_object_id(lead_id, "property lead ID")})
     if not d:
         raise HTTPException(status_code=404, detail="Property lead not found")
     return {
@@ -2266,22 +2287,24 @@ async def get_property_lead(lead_id: str, _user: dict = Depends(require_staff)):
 
 @api_router.patch("/admin/leads/property/{lead_id}")
 async def update_property_lead(lead_id: str, body: dict, _user: dict = Depends(require_staff)):
+    lead_oid = _parse_object_id(lead_id, "property lead ID")
     update_data = {"updatedAt": now_utc_iso()}
     for k in ["status", "assignedTo", "notes"]:
         if k in body:
             update_data[k] = body[k]
-    res = await db.property_leads.update_one({"_id": ObjectId(lead_id)}, {"$set": update_data})
+    res = await db.property_leads.update_one({"_id": lead_oid}, {"$set": update_data})
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Property lead not found")
     if "status" in body:
-        await db.leads.update_one({"_id": ObjectId(lead_id)}, {"$set": {"status": str(body["status"]).lower()}})
+        await db.leads.update_one({"_id": lead_oid}, {"$set": {"status": str(body["status"]).lower()}})
     return {"ok": True}
 
 
 @api_router.delete("/admin/leads/property/{lead_id}")
 async def delete_property_lead(lead_id: str, _user: dict = Depends(require_admin)):
-    res = await db.property_leads.delete_one({"_id": ObjectId(lead_id)})
-    await db.leads.delete_one({"_id": ObjectId(lead_id)})
+    lead_oid = _parse_object_id(lead_id, "property lead ID")
+    res = await db.property_leads.delete_one({"_id": lead_oid})
+    await db.leads.delete_one({"_id": lead_oid})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Property lead not found")
     return {"ok": True}
@@ -2463,7 +2486,6 @@ async def download_career_resume(app_id: str, _user: dict = Depends(require_staf
     if not file_id:
         resume_url = app_doc.get("resumeUrl", "")
         if resume_url and resume_url.startswith("http"):
-            from fastapi.responses import RedirectResponse
             return RedirectResponse(url=resume_url)
         raise HTTPException(status_code=404, detail="No resume file stored for this application")
 
@@ -3235,7 +3257,6 @@ async def stream_application_resume(app_id: str, request: Request, _user: dict =
     if not file_id:
         resume_url = app_doc.get("resumeUrl", "")
         if resume_url and resume_url.startswith("http"):
-            from fastapi.responses import RedirectResponse
             return RedirectResponse(url=resume_url)
         raise HTTPException(status_code=404, detail="No resume file stored for this candidate")
 
@@ -3432,6 +3453,7 @@ async def create_blog(payload: BlogIn, _user: dict = Depends(require_staff)):
 
 @api_router.put("/admin/blogs/{blog_id}")
 async def update_blog(blog_id: str, payload: BlogIn, _user: dict = Depends(require_staff)):
+    blog_oid = _parse_object_id(blog_id, "blog ID")
     update = payload.model_dump()
     raw_slug = (update.get("slug") or "").strip()
     if raw_slug:
@@ -3445,25 +3467,26 @@ async def update_blog(blog_id: str, payload: BlogIn, _user: dict = Depends(requi
     update["updated_at"] = now_utc_iso()
     if update.get("status") == "published" and not update.get("publish_date"):
         update["publish_date"] = update["updated_at"][:10]
-    res = await db.blogs.update_one({"_id": ObjectId(blog_id)}, {"$set": update})
+    res = await db.blogs.update_one({"_id": blog_oid}, {"$set": update})
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Blog not found")
-    doc = await db.blogs.find_one({"_id": ObjectId(blog_id)})
+    doc = await db.blogs.find_one({"_id": blog_oid})
     return serialize_blog(doc)
 
 
 @api_router.patch("/admin/blogs/{blog_id}/status")
 async def set_blog_status(blog_id: str, body: dict, _user: dict = Depends(require_staff)):
+    blog_oid = _parse_object_id(blog_id, "blog ID")
     status = body.get("status")
     if status not in {"draft", "published"}:
         raise HTTPException(status_code=400, detail="Invalid status")
     update = {"status": status, "updated_at": now_utc_iso()}
     if status == "published":
         # Stamp a publish_date if not already set
-        existing = await db.blogs.find_one({"_id": ObjectId(blog_id)}, {"publish_date": 1})
+        existing = await db.blogs.find_one({"_id": blog_oid}, {"publish_date": 1})
         if existing is not None and not existing.get("publish_date"):
             update["publish_date"] = update["updated_at"][:10]
-    res = await db.blogs.update_one({"_id": ObjectId(blog_id)}, {"$set": update})
+    res = await db.blogs.update_one({"_id": blog_oid}, {"$set": update})
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Blog not found")
     return {"ok": True, "status": status}
@@ -3471,7 +3494,7 @@ async def set_blog_status(blog_id: str, body: dict, _user: dict = Depends(requir
 
 @api_router.delete("/admin/blogs/{blog_id}")
 async def delete_blog(blog_id: str, _user: dict = Depends(require_admin)):
-    res = await db.blogs.delete_one({"_id": ObjectId(blog_id)})
+    res = await db.blogs.delete_one({"_id": _parse_object_id(blog_id, "blog ID")})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Blog not found")
     return {"ok": True}
@@ -3570,7 +3593,9 @@ async def get_image_thumbnail(id: str = Query(...), w: int = Query(600)):
 
     for target_url in urls_to_try:
         try:
-            resp = requests.get(target_url, headers=headers, timeout=3.5, allow_redirects=True)
+            resp = await asyncio.to_thread(
+                requests.get, target_url, headers=headers, timeout=3.5, allow_redirects=True
+            )
             if resp.status_code == 200:
                 ct = resp.headers.get("Content-Type", "image/jpeg")
                 if len(resp.content) > 500 and "text/html" not in ct:
@@ -3721,18 +3746,15 @@ async def news_debug():
     """Public diagnostic endpoint — pipeline state for Market Intelligence.
     Returns per-topic article counts + last fetched_at + total served by /news/all.
     """
-    from datetime import datetime as _dt, timezone as _tz
-    now = _dt.now(_tz.utc)
+    now = datetime.now(timezone.utc)
     pipeline = []
     for topic in TOPICS.keys():
         cache = await db.news_cache.find_one({"topic": topic})
         if cache:
             arr = cache.get("articles", [])
             fetched_at = cache.get("fetched_at")
-            try:
-                age_min = int((now - _dt.fromisoformat(fetched_at)).total_seconds() / 60) if fetched_at else None
-            except Exception:
-                age_min = None
+            fetched_dt = _parse_utc_iso(fetched_at)
+            age_min = int((now - fetched_dt).total_seconds() / 60) if fetched_dt else None
             pipeline.append({
                 "topic": topic,
                 "count": len(arr),

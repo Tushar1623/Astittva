@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import api, {
-  formatApiErrorDetail,
+  extractApiErrorMessage,
   isGoogleDriveImage,
   driveImageUrl,
   driveProxyUrl,
@@ -184,7 +184,7 @@ export default function AdminBlogFormPage() {
       }
       navigate("/admin/blogs");
     } catch (err) {
-      toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Save failed");
+      toast.error(extractApiErrorMessage(err, "Save failed"));
     } finally {
       setSaving(false);
     }

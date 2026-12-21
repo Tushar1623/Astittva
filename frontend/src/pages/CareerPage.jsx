@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema } from "@/lib/seoConfig";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import { PHONE_DISPLAY, EMAIL, OFFICE_ADDRESS } from "@/lib/site";
 
@@ -180,10 +180,7 @@ export default function CareerPage() {
       setSubmitted(true);
       toast.success("Application submitted successfully. Our talent acquisition team will review your profile.");
     } catch (err) {
-      const msg =
-        formatApiErrorDetail(err.response?.data?.detail) ||
-        err.message ||
-        "Failed to submit application. Please try again.";
+      const msg = extractApiErrorMessage(err, "Failed to submit application. Please try again.");
       setErrorMsg(msg);
       toast.error(msg);
     } finally {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
-import api, { formatApiErrorDetail, isGoogleDriveImage, driveImageUrl } from "@/lib/api";
+import api, { extractApiErrorMessage, isGoogleDriveImage, driveImageUrl } from "@/lib/api";
 import { ArrowLeft, Plus, X, Star, Upload, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -110,7 +110,7 @@ export default function AdminResalePropertyFormPage() {
           }
         })
         .catch((err) => {
-          toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Failed to load resale property");
+          toast.error(extractApiErrorMessage(err, "Failed to load resale property"));
         })
         .finally(() => setLoading(false));
     }
@@ -224,7 +224,7 @@ export default function AdminResalePropertyFormPage() {
       }
       navigate("/admin/resale");
     } catch (err) {
-      toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Failed to save resale property");
+      toast.error(extractApiErrorMessage(err, "Failed to save resale property"));
     } finally {
       setSaving(false);
     }

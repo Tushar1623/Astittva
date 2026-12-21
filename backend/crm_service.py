@@ -28,10 +28,10 @@ CRM_RETRIES = 1  # 1 retry on transient failures (timeout / 5xx)
 
 def _cfg() -> Dict[str, str]:
     return {
-        "base_url": (os.environ.get("CRM_BASE_URL") or "").rstrip("/"),
-        "platform": os.environ.get("CRM_PLATFORM") or "astittva-website",
-        "api_key": os.environ.get("CRM_API_KEY") or "",
-        "env": os.environ.get("CRM_ENV") or "development",
+        "base_url": (os.environ.get("CRM_BASE_URL") or "").strip().rstrip("/"),
+        "platform": (os.environ.get("CRM_PLATFORM") or "astittva-website").strip(),
+        "api_key": (os.environ.get("CRM_API_KEY") or "").strip(),
+        "env": (os.environ.get("CRM_ENV") or "development").strip(),
     }
 
 
@@ -87,10 +87,28 @@ def _resolve_lead_type(source: str, project: Optional[str], form: Optional[str] 
 # ---------------------------------------------------------------------------
 def build_crm_payload(lead: Dict[str, Any]) -> Dict[str, Any]:
     """Translate our internal lead dict into the CRM's expected schema."""
-    project = lead.get("project") or lead.get("interest") or ""
-    location = lead.get("property_location") or lead.get("preferred_locality") or ""
+    project = lead.get("project") or lead.get("propertyName") or lead.get("interest") or ""
+    location = (
+        lead.get("property_location")
+        or lead.get("preferred_locality")
+        or lead.get("location")
+        or ""
+    )
 
-    lead_type = _resolve_lead_type(lead.get("source", ""), project, lead.get("form"))
+    first_name = (lead.get("first_name") or "").strip()
+    last_name = (lead.get("last_name") or "").strip()
+    if not first_name and not last_name:
+        full_name = (lead.get("name") or "").strip()
+        if full_name:
+            parts = full_name.split(None, 1)
+            first_name = parts[0]
+            last_name = parts[1] if len(parts) > 1 else ""
+
+    lead_type = _resolve_lead_type(
+        lead.get("source", ""),
+        project,
+        lead.get("form") or lead.get("leadType"),
+    )
     notes = _build_additional_notes(
         lead_type=lead_type,
         project=project or None,
@@ -102,14 +120,14 @@ def build_crm_payload(lead: Dict[str, Any]) -> Dict[str, Any]:
     payload: Dict[str, Any] = {
         # Mandatory CRM fields
         "customerPrefix": lead.get("prefix") or "Mr",
-        "customerFirstName": lead.get("first_name") or "",
-        "customerLastName": lead.get("last_name") or "",
+        "customerFirstName": first_name,
+        "customerLastName": last_name,
         "customerPhoneCode": lead.get("phone_code") or "+91",
         "customerPhone": lead.get("phone") or "",
         # Optional CRM fields
         "customerEmail": lead.get("email") or "",
         "preferredCity": lead.get("preferred_city") or "Kolkata",
-        "preferredArea": lead.get("preferred_locality") or "",
+        "preferredArea": lead.get("preferred_locality") or location,
         "propertyType": lead.get("property_type") or "",
         "budgetRange": lead.get("budget") or "",
         "purposeOfPurchase": lead.get("investment_purpose") or "",
@@ -148,10 +166,12 @@ async def forward_lead(lead: Dict[str, Any]) -> Dict[str, Any]:
     logger.info(f"[crm] forwarding lead url={url} type={body.get('additionalNotes','').splitlines()[0] if body.get('additionalNotes') else 'n/a'}")
 
     last_err: Optional[str] = None
+    last_status: Optional[int] = None
     for attempt in range(CRM_RETRIES + 1):
         try:
             async with httpx.AsyncClient(timeout=CRM_TIMEOUT_SECS) as client:
                 resp = await client.post(url, json=body, headers=headers)
+            last_status = resp.status_code
             if 200 <= resp.status_code < 300:
                 try:
                     data = resp.json()
@@ -167,12 +187,14 @@ async def forward_lead(lead: Dict[str, Any]) -> Dict[str, Any]:
             if resp.status_code < 500:
                 break  # client error — payload issue, retrying won't help
         except (httpx.TimeoutException, httpx.NetworkError, httpx.HTTPError) as e:
+            last_status = None
             last_err = f"{type(e).__name__}: {e}"
             logger.warning(f"[crm] transport error attempt={attempt+1} {last_err}")
         except Exception as e:  # noqa: BLE001
+            last_status = None
             last_err = f"unexpected: {type(e).__name__}: {e}"
             logger.exception("[crm] unexpected error")
             break
 
-    return {"ok": False, "status": "failed", "http_status": None,
+    return {"ok": False, "status": "failed", "http_status": last_status,
             "error": last_err, "response": None}

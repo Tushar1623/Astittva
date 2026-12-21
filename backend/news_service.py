@@ -12,7 +12,7 @@ import logging
 import re
 from datetime import datetime, timezone, timedelta
 from urllib.parse import quote
-from typing import List, Dict
+from typing import List, Dict, Optional
 
 import feedparser
 import requests
@@ -218,6 +218,18 @@ def google_news_url(query: str) -> str:
     return f"https://news.google.com/rss/search?q={quote(query)}&hl=en-IN&gl=IN&ceid=IN:en"
 
 
+def _parse_utc_iso(value) -> Optional[datetime]:
+    if not value:
+        return None
+    try:
+        dt = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
 def _parse_entries(feed_url: str, topic: str, limit: int = 25) -> List[Dict]:
     try:
         r = requests.get(feed_url, timeout=10, headers={"User-Agent": "AstitvaBot/1.0"})
@@ -234,14 +246,17 @@ def _parse_entries(feed_url: str, topic: str, limit: int = 25) -> List[Dict]:
             source = ""
             if "source" in e:
                 source = getattr(e.source, "title", "") or ""
-            title = (e.title or "").strip()
+            title = (getattr(e, "title", "") or "").strip()
             summary = (getattr(e, "summary", "") or "").strip()
+            link = (getattr(e, "link", "") or "").strip()
+            if not title or not link:
+                continue
             classification = classify(title, summary, topic)
             out.append({
                 "topic": topic,
                 "title": title,
                 "summary": summary,
-                "link": e.link,
+                "link": link,
                 "source": source,
                 "published": published,
                 **classification,
@@ -274,8 +289,8 @@ async def fetch_topic(db, topic: str, force: bool = False) -> List[Dict]:
 
     # Serve from cache if fresh enough
     if cache and not force:
-        last = cache.get("fetched_at")
-        if last and (now - datetime.fromisoformat(last)) < timedelta(hours=CACHE_TTL_HOURS):
+        last_dt = _parse_utc_iso(cache.get("fetched_at"))
+        if last_dt and (now - last_dt) < timedelta(hours=CACHE_TTL_HOURS):
             logger.info(f"[news] topic={topic} served from cache count={len(cached_articles)}")
             return sorted(cached_articles, key=lambda x: x.get("published") or "", reverse=True)
 
@@ -347,13 +362,15 @@ async def fetch_all_classified(db) -> List[Dict]:
 
     # Failsafe: if live + cache produced fewer than 14, top up from curated evergreen set.
     if len(results) < 14:
+        live_count = len(results)
+        fresh_now_iso = datetime.now(timezone.utc).isoformat()
         for ev in EVERGREEN_FALLBACK:
             key = ev.get("link")
             if key in seen:
                 continue
             seen.add(key)
-            results.append(ev)
-        logger.warning(f"[news] /all top-up triggered (had {len(results) - sum(1 for r in results if r.get('source') == ev.get('source'))} live, padded to {len(results)})")
+            results.append({**ev, "published": fresh_now_iso})
+        logger.warning(f"[news] /all top-up triggered (had {live_count} live, padded to {len(results)})")
 
     results.sort(key=lambda x: x.get("published") or "", reverse=True)
     logger.info(f"[news] /all parsed_total={total_parsed} returned={min(len(results), ALL_FEED_LIMIT)}")

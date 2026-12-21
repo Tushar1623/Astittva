@@ -17,7 +17,7 @@ import {
   Calendar,
   AlertTriangle,
 } from "lucide-react";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import AdminHeader from "@/components/admin/AdminHeader";
 import StatusBadge from "@/components/admin/StatusBadge";
@@ -140,8 +140,9 @@ export default function AdminRecruitmentApplicationsPage() {
     } catch (err) {
       setApplications([]);
       setTotal(0);
-      setError(formatApiErrorDetail(err.response?.data?.detail));
-      toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Failed to load candidate applications.");
+      const msg = extractApiErrorMessage(err, "Failed to load candidate applications.");
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -206,7 +207,7 @@ export default function AdminRecruitmentApplicationsPage() {
       await fetchStats();
     } catch (err) {
       console.error("Update candidate status error:", err);
-      toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Failed to update candidate status.");
+      toast.error(extractApiErrorMessage(err, "Failed to update candidate status."));
     } finally {
       setUpdatingStatus(false);
     }
@@ -235,7 +236,7 @@ export default function AdminRecruitmentApplicationsPage() {
       }));
     } catch (err) {
       console.error("Add candidate note error:", err);
-      toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Failed to save recruiter note.");
+      toast.error(extractApiErrorMessage(err, "Failed to save recruiter note."));
     } finally {
       setAddingNote(false);
     }
@@ -300,7 +301,7 @@ export default function AdminRecruitmentApplicationsPage() {
       await fetchStats();
     } catch (err) {
       console.error("Delete applicant error:", err);
-      toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Failed to delete applicant record.");
+      toast.error(extractApiErrorMessage(err, "Failed to delete applicant record."));
     } finally {
       setIsDeleting(false);
     }

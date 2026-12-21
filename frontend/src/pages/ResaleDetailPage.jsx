@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema } from "@/lib/seoConfig";
-import api, { formatApiErrorDetail, isGoogleDriveImage, driveImageUrl } from "@/lib/api";
+import api, { extractApiErrorMessage, isGoogleDriveImage, driveImageUrl } from "@/lib/api";
 import { toast } from "sonner";
 import { PHONE_DISPLAY, EMAIL } from "@/lib/site";
 import ShareButton from "@/components/ShareButton";
@@ -89,7 +89,7 @@ export default function ResaleDetailPage() {
       setSubmitted(true);
       toast.success("Enquiry sent! Our secondary market advisory desk will contact you.");
     } catch (err) {
-      const msg = formatApiErrorDetail(err.response?.data?.detail) || "Failed to submit enquiry. Please try again.";
+      const msg = extractApiErrorMessage(err, "Failed to submit enquiry. Please try again.");
       setErrorMsg(msg);
       toast.error(msg);
     } finally {

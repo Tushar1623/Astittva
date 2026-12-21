@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import api, { formatApiErrorDetail } from "@/lib/api";
+import api, { extractApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import {
   Building2,
@@ -57,10 +57,7 @@ export default function AdminResaleLeadsPage() {
       })
       .catch((err) => {
         setLeads([]);
-        toast.error(
-          formatApiErrorDetail(err.response?.data?.detail) ||
-            "Failed to load resale leads"
-        );
+        toast.error(extractApiErrorMessage(err, "Failed to load resale leads"));
       })
       .finally(() => setLoading(false));
   };
@@ -80,10 +77,7 @@ export default function AdminResaleLeadsPage() {
         setSelectedLead((prev) => ({ ...prev, status }));
       }
     } catch (err) {
-      toast.error(
-        formatApiErrorDetail(err.response?.data?.detail) ||
-          "Failed to update status"
-      );
+      toast.error(extractApiErrorMessage(err, "Failed to update status"));
     }
   };
 
@@ -99,10 +93,7 @@ export default function AdminResaleLeadsPage() {
       }
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(
-        formatApiErrorDetail(err.response?.data?.detail) ||
-          "Failed to delete resale enquiry"
-      );
+      toast.error(extractApiErrorMessage(err, "Failed to delete resale enquiry"));
     } finally {
       setIsDeleting(false);
     }
