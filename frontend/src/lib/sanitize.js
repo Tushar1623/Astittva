@@ -18,6 +18,7 @@ const CONFIG = {
     "strong", "b", "em", "i", "u", "s", "small", "sub", "sup",
     "a",
     "ul", "ol", "li",
+    "table", "thead", "tbody", "tr", "th", "td",
     "blockquote", "cite",
     "img", "figure", "figcaption",
     "code", "pre",

@@ -65,6 +65,16 @@ const CALCULATOR_GUIDES_PARSED = loadExportedData("../src/data/calculatorGuides.
 const REVIEWS_SEO_PARSED = loadExportedData("../src/data/reviewsData.js", "REVIEWS_PAGE_SEO") || {};
 const REVIEWS_TRUST_HIGHLIGHTS = loadExportedData("../src/data/reviewsData.js", "VERIFIED_TRUST_HIGHLIGHTS") || [];
 const REVIEWS_WORKFLOWS = loadExportedData("../src/data/reviewsData.js", "CLIENT_STORY_WORKFLOWS") || [];
+const PROJECT_ENRICHMENTS_PARSED = loadExportedData("../src/data/projectEnrichments.js", "PROJECT_ENRICHMENTS") || {};
+const CHINAR_PARK_BLOG_SLUG = loadExportedData("../src/data/blogEnhancements.js", "CHINAR_PARK_BLOG_SLUG") || "kolkata-metro-chinar-park-crossing-rajarhat-new-town-connectivity";
+const WB_REGISTRATION_BLOG_SLUG = loadExportedData("../src/data/blogEnhancements.js", "WB_REGISTRATION_BLOG_SLUG") || "stamp-duty-registration-charges-west-bengal";
+const REDUNDANT_WBRERA_REDIRECTS = loadExportedData("../src/data/blogEnhancements.js", "REDUNDANT_WBRERA_REDIRECTS") || {};
+const WBRERA_PAIR_SLUGS = loadExportedData("../src/data/blogEnhancements.js", "WBRERA_PAIR_SLUGS") || {};
+const CHINAR_PARK_CURATED_FLATS = loadExportedData("../src/data/blogEnhancements.js", "CHINAR_PARK_CURATED_FLATS") || [];
+const WB_STAMP_DUTY_SUMMARY_2026 = loadExportedData("../src/data/blogEnhancements.js", "WB_STAMP_DUTY_SUMMARY_2026") || null;
+const EM_BYPASS_COMPARISON_SNAPSHOT = loadExportedData("../src/data/blogEnhancements.js", "EM_BYPASS_COMPARISON_SNAPSHOT") || [];
+const FOR_DEVELOPERS_SEO_PARSED = loadExportedData("../src/data/forDevelopersData.js", "FOR_DEVELOPERS_SEO") || {};
+const FOR_DEVELOPERS_DATA_PARSED = loadExportedData("../src/data/forDevelopersData.js", "FOR_DEVELOPERS_DATA") || {};
 
 function escapeHtml(val) {
   return String(val == null ? "" : val)
@@ -421,7 +431,8 @@ function buildSchemasForPage(page, canonicalUrl, finalDesc) {
       },
     };
     const locBc = PROPERTY_SEO.getLocalityBreadcrumbTarget(p);
-    return [
+    const propEnrich = PROJECT_ENRICHMENTS_PARSED[normPath.replace(/^\/properties\//, "")];
+    const propSchemas = [
       propSchema,
       buildBreadcrumbSchema([
         { name: "Home", path: "/" },
@@ -430,15 +441,23 @@ function buildSchemasForPage(page, canonicalUrl, finalDesc) {
         { name: displayName, path: normPath },
       ]),
     ];
+    if (propEnrich && Array.isArray(propEnrich.faqs) && propEnrich.faqs.length > 0) {
+      propSchemas.push(buildFaqSchema(propEnrich.faqs));
+    }
+    return propSchemas;
   }
 
-  return [
+  const defaultSchemas = [
     getOrganizationSchema(),
     buildBreadcrumbSchema([
       { name: "Home", path: "/" },
       { name: page.breadcrumbName || page.rawTitle || page.h1, path: normPath },
     ]),
   ];
+  if (Array.isArray(page.faqs) && page.faqs.length > 0) {
+    defaultSchemas.push(buildFaqSchema(page.faqs));
+  }
+  return defaultSchemas;
 }
 
 function clampTitle(title, brandSuffix = BRAND_SUFFIX) {
@@ -716,6 +735,28 @@ const STATIC_PAGES = [
         h2: `${story.corridor}: ${story.headline}`,
         content: `${story.summary} Verified checkpoints: ${story.highlights.join(", ")}.`,
       })),
+    ],
+  },
+  {
+    path: "/for-developers",
+    title: FOR_DEVELOPERS_SEO_PARSED.title || "Real Estate Marketing Agency in Kolkata | Developer Mandates",
+    rawTitle: "For Developers",
+    breadcrumbName: "For Developers",
+    description:
+      FOR_DEVELOPERS_SEO_PARSED.description ||
+      "Partner with Astittva Marketing (WBRERA/A/NOR/2026/001132) for Kolkata real estate mandates, exclusive sales, digital marketing & NRI buyer outreach.",
+    h1: FOR_DEVELOPERS_DATA_PARSED.h1 || "Real Estate Marketing Agency & Project Mandate Partner in Kolkata",
+    lead: FOR_DEVELOPERS_DATA_PARSED.lead || "",
+    faqs: Array.isArray(FOR_DEVELOPERS_DATA_PARSED.faqs) ? FOR_DEVELOPERS_DATA_PARSED.faqs : [],
+    sections: [
+      ...(FOR_DEVELOPERS_DATA_PARSED.services || []).map((svc) => ({
+        h2: svc.title,
+        content: svc.detail,
+      })),
+      {
+        h2: "Active Buyer Pipelines Across Kolkata Growth Corridors",
+        content: `Active corridors covered: ${(FOR_DEVELOPERS_DATA_PARSED.corridors || []).join(", ")}. Headquartered at PS IXL Building, Biswa Bangla Sarani, New Town, Kolkata (WBRERA/A/NOR/2026/001132). Contact +91 92303 74700 or admin@astittva.in for developer mandates and project marketing partnerships.`,
+      },
     ],
   },
   {
@@ -1316,8 +1357,57 @@ function buildCrawlableBody(page, context = {}) {
     sectionsHtml = buildCalculatorGuideAndFaqHtml(page);
   } else if (page.type === "blog") {
     const blogObj = page.blog || { slug: (page.path || "").replace(/^\/blogs\//, ""), title: page.h1, short_description: page.lead, body: "" };
+    const blogSlug = String(blogObj.slug || (page.path || "").replace(/^\/blogs\//, "")).replace(/\/+$/, "");
     const { faqs: blogFaqs, hasInlineFaqSection } = BLOG_FAQS.extractOrBuildBlogFaqs(blogObj);
     const rawBody = blogObj.body ? sanitizeStaticBlogBody(blogObj.body) : "";
+    let topInjectionHtml = "";
+    if (blogSlug === WB_REGISTRATION_BLOG_SLUG && WB_STAMP_DUTY_SUMMARY_2026) {
+      const ths = WB_STAMP_DUTY_SUMMARY_2026.columns
+        .map((c) => `<th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;color:#2C0002;">${escapeHtml(c)}</th>`)
+        .join("");
+      const trs = WB_STAMP_DUTY_SUMMARY_2026.rows
+        .map((row) => `<tr>${row.map((cell) => `<td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;color:#201B15;">${escapeHtml(cell)}</td>`).join("")}</tr>`)
+        .join("");
+      topInjectionHtml += `
+        <section style="margin:0 0 24px;padding:24px;background:#FFFFFF;border:2px solid #C9854C;border-radius:8px;">
+          <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 10px;">${escapeHtml(WB_STAMP_DUTY_SUMMARY_2026.heading)}</h2>
+          <p style="font-size:15px;color:#3A3A3A;line-height:1.7;margin:0 0 14px;">${escapeHtml(WB_STAMP_DUTY_SUMMARY_2026.intro)}</p>
+          <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;border:1px solid #DAC1BF;font-size:14px;"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>
+          <p style="font-size:12.5px;color:#544341;margin:10px 0 14px;">${escapeHtml(WB_STAMP_DUTY_SUMMARY_2026.footnote)}</p>
+          <a href="${WB_STAMP_DUTY_SUMMARY_2026.calculatorPath}" style="display:inline-block;padding:12px 20px;background:#4B0F0F;color:#FFFFFF;font-weight:700;font-size:13px;border-radius:6px;text-decoration:none;">${escapeHtml(WB_STAMP_DUTY_SUMMARY_2026.calculatorLabel)}</a>
+        </section>`;
+    }
+    if (WBRERA_PAIR_SLUGS && (blogSlug === WBRERA_PAIR_SLUGS.primary || blogSlug === WBRERA_PAIR_SLUGS.approvedVsRejected)) {
+      const targetSlug = blogSlug === WBRERA_PAIR_SLUGS.primary ? WBRERA_PAIR_SLUGS.approvedVsRejected : WBRERA_PAIR_SLUGS.primary;
+      const targetLabel = blogSlug === WBRERA_PAIR_SLUGS.primary
+        ? "Open Official Approved vs Rejected WBRERA Portal Guide →"
+        : "Open Complete Pre-Booking WBRERA & 30-Year EC Checklist →";
+      topInjectionHtml += `
+        <section style="margin:0 0 22px;padding:18px 20px;background:#FDF2E7;border:1px solid #D9B36C;border-radius:8px;">
+          <p style="margin:0 0 8px;font-size:14px;font-weight:600;color:#2C0002;">Companion West Bengal RERA Resource:</p>
+          <a href="/blogs/${escapeHtml(targetSlug)}" style="color:#4B0F0F;font-weight:700;text-decoration:underline;">${escapeHtml(targetLabel)}</a>
+        </section>`;
+    }
+    let chinarParkHtml = "";
+    if (blogSlug === CHINAR_PARK_BLOG_SLUG && Array.isArray(CHINAR_PARK_CURATED_FLATS) && CHINAR_PARK_CURATED_FLATS.length > 0) {
+      const chRows = CHINAR_PARK_CURATED_FLATS.map((item) => {
+        const liveMatch = topProperties.find((p) => PROPERTY_SEO.buildPropertySlug(p) === item.slug);
+        const bhk = liveMatch?.bedrooms || item.bhk;
+        const price = liveMatch ? PROPERTY_SEO.formatPropertyPriceDisplay(liveMatch) : item.price;
+        return `<tr>
+          <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;"><a href="/properties/${escapeHtml(item.slug)}" style="color:#4B0F0F;font-weight:700;text-decoration:underline;">${escapeHtml(item.name)}</a></td>
+          <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;color:#3A3A3A;">${escapeHtml(item.distance)}</td>
+          <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;color:#201B15;">${escapeHtml(bhk)}</td>
+          <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;font-weight:700;color:#2C0002;">${escapeHtml(price)}</td>
+        </tr>`;
+      }).join("");
+      chinarParkHtml = `
+        <section style="margin:24px 0;padding:24px;background:#FFFFFF;border:1px solid #DAC1BF;border-radius:8px;">
+          <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 10px;">Top 5 Flats Near Chinar Park Metro (2026)</h2>
+          <p style="font-size:14px;color:#3A3A3A;margin:0 0 12px;">WBRERA-verified residential developments within 6–10 minutes of Chinar Park Crossing and New Town smart corridors:</p>
+          <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;border:1px solid #DAC1BF;font-size:14px;"><thead><tr><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Project Name</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Distance / Corridor</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">BHK</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Starting Price</th></tr></thead><tbody>${chRows}</tbody></table></div>
+        </section>`;
+    }
     const extraFaqHtml =
       !hasInlineFaqSection && blogFaqs.length > 0
         ? `
@@ -1333,9 +1423,11 @@ function buildCrawlableBody(page, context = {}) {
         : "";
     if (rawBody) {
       sectionsHtml = `
+      ${topInjectionHtml}
       <article class="blog-prose" style="margin:28px 0;padding:28px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;font-family:'Manrope',sans-serif;font-size:16px;line-height:1.8;color:#201B15;">
         ${rawBody}
       </article>
+      ${chinarParkHtml}
       ${extraFaqHtml}
     `;
     } else {
@@ -1349,13 +1441,66 @@ function buildCrawlableBody(page, context = {}) {
         )
         .join("\n");
       sectionsHtml = `
+      ${topInjectionHtml}
       <article class="blog-prose" style="margin:28px 0;padding:28px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;font-family:'Manrope',sans-serif;font-size:16px;line-height:1.8;color:#201B15;">
         <p style="margin:0 0 14px;">${escapeHtml(page.lead || "")}</p>
         ${fallbackSections}
       </article>
+      ${chinarParkHtml}
       ${extraFaqHtml}
     `;
     }
+  } else if (page.type === "property") {
+    const propSlug = String((page.path || "").replace(/^\/properties\//, "")).replace(/\/+$/, "");
+    const propEnrich = PROJECT_ENRICHMENTS_PARSED[propSlug];
+    const baseSectionsHtml = (page.sections || [])
+      .map(
+        (sec) => `
+      <section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:6px;">
+        <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin-bottom:12px;">${sec.h2}${/[.!?]$/.test(sec.h2) ? "" : "."}</h2>
+        <p style="font-family:'Manrope',sans-serif;font-size:16px;line-height:1.75;color:#3A3A3A;">${sec.content}</p>
+      </section>`
+      )
+      .join("\n");
+    let enrichHtml = "";
+    if (propEnrich) {
+      const paras = (propEnrich.overviewParagraphs || [])
+        .map((para) => `<p style="font-size:16px;line-height:1.75;color:#3A3A3A;margin:10px 0;">${escapeHtml(para)}</p>`)
+        .join("\n");
+      let tableHtml = "";
+      if (Array.isArray(propEnrich.tableColumns) && Array.isArray(propEnrich.tableRows) && propEnrich.tableRows.length > 0) {
+        const ths = propEnrich.tableColumns
+          .map((c) => `<th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;color:#2C0002;">${escapeHtml(c)}</th>`)
+          .join("");
+        const trs = propEnrich.tableRows
+          .map((r) => `<tr>${r.map((cell) => `<td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;color:#201B15;">${escapeHtml(cell)}</td>`).join("")}</tr>`)
+          .join("");
+        tableHtml = `<section style="margin:28px 0;padding:24px;background:#FFFFFF;border:1px solid #DAC1BF;border-radius:8px;">
+          <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">${escapeHtml(propEnrich.tableHeading)}</h2>
+          <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;border:1px solid #DAC1BF;font-size:14px;"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>
+          ${propEnrich.tableFootnote ? `<p style="font-size:12.5px;color:#544341;margin:10px 0 0;">${escapeHtml(propEnrich.tableFootnote)}</p>` : ""}
+        </section>`;
+      }
+      const highlightsList = (propEnrich.highlights || [])
+        .map((h) => `<li style="margin:6px 0;color:#3A3A3A;line-height:1.7;">${escapeHtml(h)}</li>`)
+        .join("");
+      const faqsList = (propEnrich.faqs || [])
+        .map(
+          (f) =>
+            `<div style="margin:12px 0;padding:14px;background:#FFF8F4;border:1px solid #EAE0D5;border-radius:6px;"><h3 style="margin:0 0 6px;font-size:16px;color:#201B15;">${escapeHtml(f.q)}</h3><p style="margin:0;font-size:14px;color:#4A4A4A;line-height:1.65;">${escapeHtml(f.a)}</p></div>`
+        )
+        .join("\n");
+      enrichHtml = `
+        <section style="margin:28px 0;padding:26px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;">
+          <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">${escapeHtml(propEnrich.overviewHeading)}</h2>
+          ${paras}
+        </section>
+        ${tableHtml}
+        ${highlightsList ? `<section style="margin:28px 0;padding:24px;background:#FDF2E7;border:1px solid #EAE0D5;border-radius:8px;"><h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">${escapeHtml(propEnrich.connectivityHeading)}</h2><ul style="padding-left:20px;margin:0;">${highlightsList}</ul></section>` : ""}
+        ${faqsList ? `<section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;"><h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Frequently Asked Questions: ${escapeHtml(propEnrich.projectName)}</h2>${faqsList}</section>` : ""}
+      `;
+    }
+    sectionsHtml = `${baseSectionsHtml}\n${enrichHtml}`;
   } else if (page.path && page.path.startsWith("/locations/")) {
     const locSlug = page.path.replace(/^\/locations\//, "").replace(/\/+$/, "");
     const locObj = LOCATIONS_DATA_PARSED[locSlug];
@@ -1385,6 +1530,25 @@ function buildCrawlableBody(page, context = {}) {
         .map((f) => `<div style="margin:12px 0;padding:14px;background:#FFF8F4;border:1px solid #EAE0D5;border-radius:6px;"><h3 style="margin:0 0 6px;font-size:16px;color:#201B15;">${escapeHtml(f.q)}</h3><p style="margin:0;font-size:14px;color:#4A4A4A;line-height:1.65;">${escapeHtml(f.a)}</p></div>`)
         .join("");
 
+      let emBypassTableHtml = "";
+      if (locSlug === "em-bypass" && Array.isArray(EM_BYPASS_COMPARISON_SNAPSHOT) && EM_BYPASS_COMPARISON_SNAPSHOT.length > 0) {
+        const emRows = EM_BYPASS_COMPARISON_SNAPSHOT.map((row) => {
+          const liveMatch = topProperties.find((p) => PROPERTY_SEO.buildPropertySlug(p) === row.slug);
+          const price = liveMatch ? PROPERTY_SEO.formatPropertyPriceDisplay(liveMatch) : row.price;
+          return `<tr>
+            <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;"><a href="/properties/${escapeHtml(row.slug)}" style="color:#4B0F0F;font-weight:700;text-decoration:underline;">${escapeHtml(row.name)}</a></td>
+            <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;color:#3A3A3A;">${escapeHtml(row.locality)}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;color:#201B15;">${escapeHtml(liveMatch?.bedrooms || row.bhk)}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;color:#3A3A3A;">${escapeHtml(row.area)}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid #EAE0D5;font-weight:700;color:#2C0002;">${escapeHtml(price)}</td>
+          </tr>`;
+        }).join("");
+        emBypassTableHtml = `<section style="margin:28px 0;padding:24px;background:#FFFFFF;border:1px solid #DAC1BF;border-radius:8px;">
+          <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Top EM Bypass Projects (2026 Prices)</h2>
+          <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;border:1px solid #DAC1BF;font-size:14px;"><thead><tr><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Project Name</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Stretch / Node</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Configurations</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Super Built-up Area</th><th style="padding:10px 12px;text-align:left;background:#FDF2E7;border-bottom:2px solid #DAC1BF;">Starting Price</th></tr></thead><tbody>${emRows}</tbody></table></div>
+        </section>`;
+      }
+
       sectionsHtml = `
         <section style="margin:28px 0;padding:26px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;">
           <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">${escapeHtml(locObj.name)} Real Estate Overview &amp; Price Benchmarks</h2>
@@ -1394,6 +1558,7 @@ function buildCrawlableBody(page, context = {}) {
         </section>
         ${connHtml ? `<section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;"><h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Connectivity &amp; Infrastructure</h2><ul style="padding-left:20px;line-height:1.75;color:#3A3A3A;">${connHtml}</ul></section>` : ""}
         ${locPropsHtml ? `<section style="margin:28px 0;padding:24px;background:#F9F6F0;border:1px solid #E8DED2;border-radius:8px;"><h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Verified Projects in ${escapeHtml(locObj.name)}</h2><div>${locPropsHtml}</div></section>` : ""}
+        ${emBypassTableHtml}
         ${faqHtml ? `<section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;"><h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Frequently Asked Questions: ${escapeHtml(locObj.name)}</h2>${faqHtml}</section>` : ""}
       `;
     }
@@ -1409,7 +1574,7 @@ function buildCrawlableBody(page, context = {}) {
       )
       .join("\n");
 
-    const visibleFaqSource = page.path === "/" ? HOMEPAGE_FAQS : page.type === "agent" && Array.isArray(page.faqs) ? page.faqs : [];
+    const visibleFaqSource = page.path === "/" ? HOMEPAGE_FAQS : Array.isArray(page.faqs) ? page.faqs : [];
     if (visibleFaqSource.length > 0) {
       sectionsHtml += `
       <section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;">
@@ -1478,6 +1643,10 @@ function buildCrawlableBody(page, context = {}) {
           <a href="/locations/new-town-rajarhat" style="color:#B4773F;text-decoration:none;">New Town &amp; Rajarhat Insights</a>
           <span style="color:#CCC;">•</span>
           <a href="/locations/em-bypass" style="color:#B4773F;text-decoration:none;">EM Bypass Developments</a>
+          <span style="color:#CCC;">•</span>
+          <a href="/properties/ps-sansara-howrah" style="color:#B4773F;text-decoration:none;">PS Sansara Howrah (Ganga-View)</a>
+          <span style="color:#CCC;">•</span>
+          <a href="/properties/sattvik-gateway-new-town" style="color:#B4773F;text-decoration:none;">Sattvik Gateway New Town</a>
           <span style="color:#CCC;">•</span>
           <a href="/calculators/property-roi" style="color:#B4773F;text-decoration:none;">Property ROI &amp; Yield Calculator</a>
         </div>
@@ -1583,7 +1752,15 @@ function buildCrawlableBody(page, context = {}) {
       </section>
     `;
   } else if (page.path === "/") {
-    const featuredProps = topProperties.slice(0, 4).map(p => `
+    const prioritySlugs = ["ps-sansara-howrah", "sattvik-gateway-new-town"];
+    const priorityHomeProps = prioritySlugs
+      .map((s) => topProperties.find((p) => PROPERTY_SEO.buildPropertySlug(p) === s))
+      .filter(Boolean);
+    const mergedHomeProps = [
+      ...priorityHomeProps,
+      ...topProperties.filter((p) => !prioritySlugs.includes(PROPERTY_SEO.buildPropertySlug(p))),
+    ].slice(0, 6);
+    const featuredProps = mergedHomeProps.map(p => `
       <a href="/properties/${PROPERTY_SEO.buildPropertySlug(p)}" style="color:#3B0A11;font-weight:600;display:inline-block;padding:5px 10px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:4px;text-decoration:none;margin:4px 6px 4px 0;font-size:12.5px;">
         ${PROPERTY_SEO.formatPropertyTitleName(p.project_name)} (${PROPERTY_SEO.formatPropertyLocationDisplay(p)}).
       </a>
@@ -1723,6 +1900,8 @@ function buildCrawlableBody(page, context = {}) {
                 <a href="/blogs" style="color:#B4773F;text-decoration:none;">Market Insights.</a>
                 <span style="color:#CCC;">•</span>
                 <a href="/reviews" style="color:#B4773F;text-decoration:none;">Client Reviews.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/for-developers" style="color:#B4773F;text-decoration:none;">For Developers.</a>
               </div>
             </div>
             <p><strong>Astittva Marketing Private Limited</strong> — Real Estate Consultants &amp; Advisory.</p>
@@ -1801,6 +1980,8 @@ function buildCrawlableBody(page, context = {}) {
             <a href="/blogs" style="color:#B4773F;text-decoration:none;">Market Insights.</a>
             <span style="color:#CCC;">•</span>
             <a href="/reviews" style="color:#B4773F;text-decoration:none;">Client Reviews.</a>
+            <span style="color:#CCC;">•</span>
+            <a href="/for-developers" style="color:#B4773F;text-decoration:none;">For Developers.</a>
           </div>
         </div>
         <p><strong>Astittva Marketing Private Limited</strong> — Real Estate Consultants &amp; Advisory.</p>
@@ -1923,11 +2104,16 @@ function syncSitemapWithPrerenderedRoutes(baseBuildDir, allPages) {
   if (!fs.existsSync(sourcePath)) return;
 
   const rawXml = fs.readFileSync(sourcePath, "utf8");
-  // Remove any legacy 24-char ObjectID property URLs
-  let xml = rawXml.replace(
-    /\s*<url>\s*<loc>https:\/\/astittva\.in\/properties\/[a-f0-9]{24}\/?<\/loc>[\s\S]*?<\/url>/gi,
-    ""
-  );
+  // Remove any legacy 24-char ObjectID property URLs and consolidated/redirected blog URLs
+  let xml = rawXml
+    .replace(
+      /\s*<url>\s*<loc>https:\/\/astittva\.in\/properties\/[a-f0-9]{24}\/?<\/loc>[\s\S]*?<\/url>/gi,
+      ""
+    )
+    .replace(
+      /\s*<url>\s*<loc>https:\/\/astittva\.in\/blogs\/how-to-check-wbrera-registration-before-booking-a-flat\/?<\/loc>[\s\S]*?<\/url>/gi,
+      ""
+    );
   const existing = new Set(
     [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].trim())
   );
@@ -2212,6 +2398,9 @@ async function fetchDynamicPages() {
   blogs = blogs || [];
 
   for (const b of blogs) {
+    if (b.slug && REDUNDANT_WBRERA_REDIRECTS[b.slug]) {
+      continue;
+    }
     if (b.slug && (b.status === "published" || !b.status)) {
       const matchedArea = ["New Town", "Rajarhat", "Salt Lake", "EM Bypass", "Kolkata"].find((a) =>
         `${b.title} ${b.short_description || ""}`.toLowerCase().includes(a.toLowerCase())
@@ -2315,7 +2504,9 @@ async function main() {
 
   const sharedContext = {
     topProperties: rawProperties,
-    recentBlogs: rawBlogs,
+    recentBlogs: (rawBlogs || []).filter(
+      (b) => b && b.slug && (b.status === "published" || !b.status) && !REDUNDANT_WBRERA_REDIRECTS[b.slug]
+    ),
   };
 
   const targetDirs = [baseBuildDir];

@@ -26,6 +26,8 @@ import DesktopStickyLeadCard from "@/components/DesktopStickyLeadCard";
 import { LOCATIONS_DATA } from "@/data/locationsData";
 import { buildBreadcrumbSchema, buildFaqSchema, SITE_URL } from "@/lib/seoConfig";
 import seedProperties from "@/data/seedProperties.json";
+import { EM_BYPASS_COMPARISON_SNAPSHOT } from "@/data/blogEnhancements";
+import { formatPropertyPriceDisplay } from "@/lib/propertySeo";
 import { PHONE_DISPLAY } from "@/lib/site";
 import { useSetPageLeadContext } from "@/context/ContextualLeadContext";
 import api from "@/lib/api";
@@ -421,6 +423,61 @@ export default function LocationDetailPage({ locationKey }) {
                   />
                 ))}
               </div>
+
+              {locationData.slug === "em-bypass" && (
+                <div
+                  data-testid="em-bypass-top-projects-table"
+                  className="mt-8 p-6 rounded-2xl bg-white border border-[#DAC1BF] shadow-xs"
+                >
+                  <div className="mb-4">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8A501C]">
+                      Verified 2026 Corridor Benchmarks
+                    </span>
+                    <h3 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#2C0002] mt-1">
+                      Top EM Bypass Projects (2026 Prices)
+                    </h3>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-sm">
+                      <thead>
+                        <tr className="border-b-2 border-[#DAC1BF] bg-[#FDF2E7] text-[#2C0002] text-xs uppercase tracking-wider">
+                          <th className="py-3 px-4 font-bold">Project Name</th>
+                          <th className="py-3 px-4 font-bold">Stretch / Node</th>
+                          <th className="py-3 px-4 font-bold">Configurations</th>
+                          <th className="py-3 px-4 font-bold">Super Built-up Area</th>
+                          <th className="py-3 px-4 font-bold">Starting Price</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#DAC1BF]/60">
+                        {EM_BYPASS_COMPARISON_SNAPSHOT.map((row) => {
+                          const liveMatch = properties.find(
+                            (p) => p.slug === row.slug
+                          );
+                          const livePrice = liveMatch
+                            ? formatPropertyPriceDisplay(liveMatch)
+                            : row.price;
+                          return (
+                            <tr key={row.slug} className="hover:bg-[#FFF8F4]">
+                              <td className="py-3 px-4 font-semibold">
+                                <Link
+                                  to={`/properties/${row.slug}`}
+                                  className="text-[#4B0F0F] hover:text-[#8A501C] underline underline-offset-2"
+                                >
+                                  {row.name}
+                                </Link>
+                              </td>
+                              <td className="py-3 px-4 text-[#544341]">{row.locality}</td>
+                              <td className="py-3 px-4 text-[#201B15] font-medium">{liveMatch?.bedrooms || row.bhk}</td>
+                              <td className="py-3 px-4 text-[#544341]">{row.area}</td>
+                              <td className="py-3 px-4 font-bold text-[#2C0002]">{livePrice}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* SOCIAL INFRASTRUCTURE */}

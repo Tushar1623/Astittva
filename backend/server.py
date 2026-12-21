@@ -841,6 +841,7 @@ STATIC_SITEMAP_URLS = [
     ("/blogs", "daily", "0.8"),
     ("/news", "daily", "0.8"),
     ("/reviews", "weekly", "0.85"),
+    ("/for-developers", "weekly", "0.85"),
     ("/about", "monthly", "0.7"),
     ("/contact", "monthly", "0.7"),
     ("/career", "monthly", "0.6"),
@@ -923,7 +924,7 @@ async def sitemap_xml():
         )
         async for b in blog_cursor:
             slug = b.get("slug")
-            if not slug:
+            if not slug or slug == "how-to-check-wbrera-registration-before-booking-a-flat":
                 continue
             lastmod = (b.get("updated_at") or b.get("publish_date") or b.get("created_at") or today)
             if isinstance(lastmod, str) and "T" in lastmod:

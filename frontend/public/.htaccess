@@ -84,9 +84,10 @@ ErrorDocument 404 /404.html
   RewriteCond %{HTTP_HOST} ^astittva\.in$ [NC]
   RewriteRule ^(.*)$ https://astittva.in/$1 [R=301,L]
 
-  # 3. Redirect legacy broken blog slugs to clean SEO slugs (301 Permanent Redirect) in a single HTTPS hop
+  # 3. Redirect legacy broken blog slugs & consolidated WBRERA cannibal to clean SEO slugs (301 Permanent Redirect) in a single HTTPS hop
   RewriteRule ^blogs/https-astittva-in-aramya-greens/?$ https://astittva.in/blogs/plots-in-kolkata-aramya-greens-hatisala [R=301,L]
   RewriteRule ^blogs/https-astittva-in-properties-6a2bae6d21559a810744d29a/?$ https://astittva.in/blogs/luxury-flats-rajarhat-new-town [R=301,L]
+  RewriteRule ^blogs/how-to-check-wbrera-registration-before-booking-a-flat/?$ https://astittva.in/blogs/wbrera-explained-kolkata-homebuyer-checklist [R=301,L]
 
   # BEGIN AUTO-GENERATED PROPERTY ID REDIRECTS
   RewriteRule ^properties/6a2af266bf126a1a4a588d74/?$ https://astittva.in/properties/newtown-villa-new-town [R=301,L]
@@ -180,9 +181,9 @@ ErrorDocument 404 /404.html
   RewriteRule ^ - [L]
 
   # Allowlist of legitimate application routes -> route to index.html with 200 OK
-  # Includes /locations corridor hub landing pages and /reviews
+  # Includes /locations corridor hub landing pages, /reviews, and /for-developers
   RewriteCond %{REQUEST_URI} ^/$ [OR]
-  RewriteCond %{REQUEST_URI} ^/(properties|resale|blogs|news|market-intelligence|calculators|about|contact|careers?|admin|locations|reviews)(\/.*)?$
+  RewriteCond %{REQUEST_URI} ^/(properties|resale|blogs|news|market-intelligence|calculators|about|contact|careers?|admin|locations|reviews|for-developers)(\/.*)?$
   RewriteRule ^ index.html [L]
 
   # Any unknown path not in the route allowlist returns real HTTP 404 via 404.html

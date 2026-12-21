@@ -29,6 +29,7 @@ const ApplicationSuccessPage = lazy(() => import("@/pages/careers/ApplicationSuc
 const CalculatorsLandingPage = lazy(() => import("@/pages/calculators/CalculatorsLandingPage"));
 const GuideDetailFallback = null;
 const ReviewsPage = lazy(() => import("@/pages/ReviewsPage"));
+const ForDevelopersPage = lazy(() => import("@/pages/ForDevelopersPage"));
 const GuidesPage = lazy(() => import("@/pages/GuidesPage"));
 const CalculatorDetailPage = lazy(() => import("@/pages/calculators/CalculatorDetailPage"));
 const LocationDetailPage = lazy(() => import("@/pages/LocationDetailPage"));
@@ -94,6 +95,7 @@ function App() {
                     <Route path="/blogs" element={<BlogsListPage />} />
                     <Route path="/blogs/https-astittva-in-aramya-greens" element={<Navigate to="/blogs/plots-in-kolkata-aramya-greens-hatisala" replace />} />
                     <Route path="/blogs/https-astittva-in-properties-6a2bae6d21559a810744d29a" element={<Navigate to="/blogs/luxury-flats-rajarhat-new-town" replace />} />
+                    <Route path="/blogs/how-to-check-wbrera-registration-before-booking-a-flat" element={<Navigate to="/blogs/wbrera-explained-kolkata-homebuyer-checklist" replace />} />
                     <Route path="/blogs/:slug" element={<BlogDetailPage />} />
                     <Route path="/resale" element={<ResalePage />} />
                     <Route path="/resale/:id" element={<ResaleDetailPage />} />
@@ -108,6 +110,7 @@ function App() {
                     <Route path="/about" element={<AboutPage />} />
                     <Route path="/contact" element={<ContactPage />} />
                     <Route path="/reviews" element={<ReviewsPage />} />
+                    <Route path="/for-developers" element={<ForDevelopersPage />} />
                     <Route path="*" element={<NotFoundPage />} />
                   </Route>
 

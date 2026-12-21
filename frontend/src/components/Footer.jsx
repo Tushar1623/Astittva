@@ -110,6 +110,7 @@ export default function Footer() {
                 <li><Link to="/news" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">Market News</Link></li>
                 <li><Link to="/career" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">Careers</Link></li>
                 <li><Link to="/reviews" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">Client Reviews</Link></li>
+                <li><Link to="/for-developers" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">For Developers</Link></li>
                 <li><Link to="/about" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">About &amp; Contact</Link></li>
                 <li><Link to="/calculators/home-loan-emi" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">Home Loan EMI</Link></li>
                 <li><Link to="/calculators/registration-cost" className="hover:text-[#C78B47] transition inline-flex items-center min-h-[44px] py-1">Stamp Duty &amp; Registration</Link></li>

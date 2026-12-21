@@ -111,8 +111,14 @@ function runSeoCheck() {
   if (!sitemapUrls.has("https://astittva.in/reviews")) {
     errors.push('sitemap.xml is missing "https://astittva.in/reviews"');
   }
+  if (!sitemapUrls.has("https://astittva.in/for-developers")) {
+    errors.push('sitemap.xml is missing "https://astittva.in/for-developers"');
+  }
   if (/https-astittva-in-aramya-greens/i.test(sitemapXml)) {
     errors.push('sitemap.xml must not contain broken slug "https-astittva-in-aramya-greens"');
+  }
+  if (/how-to-check-wbrera-registration-before-booking-a-flat/i.test(sitemapXml)) {
+    errors.push('sitemap.xml must not contain consolidated slug "how-to-check-wbrera-registration-before-booking-a-flat"');
   }
 
   // 1c. Validate built .htaccess preserves DirectorySlash Off, 301 trailing-slash redirect, property ID 301s, Aramya Greens redirect, reviews allowlist, and filter X-Robots-Tag rules
@@ -149,8 +155,14 @@ function runSeoCheck() {
     if (!/RewriteRule\s+\^blogs\/https-astittva-in-aramya-greens\/\?\$\s+https:\/\/astittva\.in\/blogs\/plots-in-kolkata-aramya-greens-hatisala\s+\[R=301,L\]/i.test(htaccess)) {
       errors.push("build/.htaccess is missing single-hop 301 redirect from blogs/https-astittva-in-aramya-greens to https://astittva.in/blogs/plots-in-kolkata-aramya-greens-hatisala");
     }
+    if (!/RewriteRule\s+\^blogs\/how-to-check-wbrera-registration-before-booking-a-flat\/\?\$\s+https:\/\/astittva\.in\/blogs\/wbrera-explained-kolkata-homebuyer-checklist\s+\[R=301,L\]/i.test(htaccess)) {
+      errors.push("build/.htaccess is missing 301 redirect for consolidated WBRERA cannibal blog slug");
+    }
     if (!/RewriteCond\s+%\{REQUEST_URI\}\s+\^\/\([^)]*\breviews\b[^)]*\)/i.test(htaccess)) {
       errors.push('build/.htaccess route allowlist is missing "reviews"');
+    }
+    if (!/RewriteCond\s+%\{REQUEST_URI\}\s+\^\/\([^)]*\bfor-developers\b[^)]*\)/i.test(htaccess)) {
+      errors.push('build/.htaccess route allowlist is missing "for-developers"');
     }
   }
 
@@ -191,6 +203,11 @@ function runSeoCheck() {
   let checkedLocationPages = 0;
   let checkedBlogPages = 0;
   let checkedReviewsPages = 0;
+  let checkedForDevPages = 0;
+
+  if (fs.existsSync(path.join(BUILD_DIR, "blogs/how-to-check-wbrera-registration-before-booking-a-flat"))) {
+    errors.push("build/blogs/how-to-check-wbrera-registration-before-booking-a-flat must not exist after 301 consolidation");
+  }
   const REQUIRED_AREAS_SERVED = [
     "Kolkata",
     "New Town",
@@ -370,6 +387,27 @@ function runSeoCheck() {
       }
     }
 
+    // 3f-4. For Developers B2B page check
+    if (rel === "for-developers/index.html") {
+      checkedForDevPages++;
+      const currentTitle =
+        titleMatches.length > 0
+          ? decodeHtmlEntities(titleMatches[0][1]).replace(/\s+/g, " ").trim()
+          : "";
+      const expectedTitle = "Real Estate Marketing Agency in Kolkata | Developer Mandates";
+      if (currentTitle !== expectedTitle) {
+        errors.push(`${rel}: Expected exact <title> "${expectedTitle}", found "${currentTitle}"`);
+      }
+      const canonHref = canonicalTag ? (extractTagAttr(canonicalTag, "href") || "").trim() : "";
+      if (canonHref !== "https://astittva.in/for-developers") {
+        errors.push(`${rel}: Expected canonical "https://astittva.in/for-developers", found "${canonHref}"`);
+      }
+      const devFaq = parsedSchemas.find((s) => s && s["@type"] === "FAQPage");
+      if (!devFaq || !Array.isArray(devFaq.mainEntity) || devFaq.mainEntity.length < 4) {
+        errors.push(`${rel}: Missing FAQPage JSON-LD with >= 4 developer questions`);
+      }
+    }
+
     // 3g. Prerendered chrome & noscript fallback use data-nosnippet while main content remains snippetable
     const noscriptBlocks = [...html.matchAll(/<noscript>([\s\S]*?)<\/noscript>/gi)].map((m) => m[1]);
     const contentNoscript = noscriptBlocks.find((blk) => /<div\b|Welcome to Astittva|Browse Properties/i.test(blk));
@@ -492,6 +530,33 @@ function runSeoCheck() {
         const words = mainText ? mainText.split(/\s+/).filter(Boolean) : [];
         if (rel.startsWith("properties/") && words.length < 80) {
           errors.push(`${rel}: Property static <main> too thin (${words.length} words < 80)`);
+        } else if (
+          rel === "properties/sattvik-gateway-new-town/index.html" ||
+          rel === "properties/ps-sansara-howrah/index.html" ||
+          rel === "properties/natural-aqua-waves-new-town/index.html" ||
+          rel === "properties/benchmark-aspire-sector-v/index.html"
+        ) {
+          const propFaq = parsedSchemas.find((s) => s && s["@type"] === "FAQPage");
+          if (!propFaq || !Array.isArray(propFaq.mainEntity) || propFaq.mainEntity.length < 5) {
+            const c = propFaq && Array.isArray(propFaq.mainEntity) ? propFaq.mainEntity.length : 0;
+            errors.push(`${rel}: Enriched priority project must have FAQPage JSON-LD with >= 5 FAQs (found ${c})`);
+          }
+          if (
+            (rel === "properties/natural-aqua-waves-new-town/index.html" ||
+              rel === "properties/benchmark-aspire-sector-v/index.html") &&
+            words.length <= 450
+          ) {
+            errors.push(`${rel}: Enriched project <main> has ${words.length} words (expected > 450)`);
+          }
+          if (rel === "properties/ps-sansara-howrah/index.html" && !/Ganga/i.test(mainBlockMatch[2])) {
+            errors.push(`${rel}: ps-sansara-howrah static <main> must include Ganga riverfront highlights`);
+          }
+          if (
+            rel === "properties/sattvik-gateway-new-town/index.html" &&
+            (!/<table\b/i.test(mainBlockMatch[2]) || !/₹\s*95/i.test(mainBlockMatch[2]))
+          ) {
+            errors.push(`${rel}: sattvik-gateway-new-town static <main> must include configuration price table`);
+          }
         } else if (rel.startsWith("locations/")) {
           checkedLocationPages++;
           if (words.length < 250) {
@@ -499,6 +564,9 @@ function runSeoCheck() {
           }
           if (!/href="\/properties\/[a-z0-9-]+"/i.test(mainBlockMatch[2])) {
             errors.push(`${rel}: Location static <main> is missing verified /properties/<slug> links`);
+          }
+          if (rel === "locations/em-bypass/index.html" && (!/Top EM Bypass Projects/i.test(mainBlockMatch[2]) || !/mirania-evara-em-bypass/i.test(mainBlockMatch[2]))) {
+            errors.push(`${rel}: em-bypass static <main> must include Top EM Bypass Projects comparison table linking to /properties/`);
           }
           if (/Varies\s+by\s+project|ask\s+us\s+for\s+current/i.test(html)) {
             errors.push(`${rel}: Location HTML still contains "Varies by project" / "ask us" placeholder`);
@@ -515,6 +583,21 @@ function runSeoCheck() {
           }
           if (!/<article\b[^>]*class="blog-prose"/i.test(mainBlockMatch[2])) {
             errors.push(`${rel}: Blog static <main> is missing full prerendered <article class="blog-prose"> body`);
+          }
+          if (
+            rel === "blogs/kolkata-metro-chinar-park-crossing-rajarhat-new-town-connectivity/index.html" &&
+            (!/Top 5 Flats Near Chinar Park Metro/i.test(mainBlockMatch[2]) || !/href="\/properties\//i.test(mainBlockMatch[2]))
+          ) {
+            errors.push(`${rel}: Chinar Park Metro blog must include "Top 5 Flats Near Chinar Park Metro" + /properties/ links`);
+          }
+          if (rel === "blogs/stamp-duty-registration-charges-west-bengal/index.html") {
+            const bTitle = titleMatches.length > 0 ? decodeHtmlEntities(titleMatches[0][1]) : "";
+            if (!/2026 Rates & Calculator/i.test(bTitle)) {
+              errors.push(`${rel}: WB Registration blog <title> must include "2026 Rates & Calculator" (found "${bTitle}")`);
+            }
+            if (!/West Bengal Stamp Duty &amp; Registration Charges \(2026\)|West Bengal Stamp Duty & Registration Charges \(2026\)/i.test(mainBlockMatch[2]) || !/href="\/calculators\/stamp-duty-registration"/i.test(mainBlockMatch[2])) {
+              errors.push(`${rel}: WB Registration blog must include 2026 summary table + /calculators/stamp-duty-registration link`);
+            }
           }
           const blogFaqSchema = parsedSchemas.find((s) => s && s["@type"] === "FAQPage");
           if (!blogFaqSchema || !Array.isArray(blogFaqSchema.mainEntity) || blogFaqSchema.mainEntity.length < 3) {
@@ -544,6 +627,9 @@ function runSeoCheck() {
 
   if (checkedReviewsPages !== 1) {
     errors.push(`Expected 1 prerendered reviews/index.html page, found ${checkedReviewsPages}`);
+  }
+  if (checkedForDevPages !== 1) {
+    errors.push(`Expected 1 prerendered for-developers/index.html page, found ${checkedForDevPages}`);
   }
   if (checkedLocationPages < 3) {
     errors.push(`Expected at least 3 prerendered location hub pages, found ${checkedLocationPages}`);

@@ -38,6 +38,7 @@ const STATIC_URLS = [
   { path: "/blogs", changefreq: "daily", priority: "0.8" },
   { path: "/news", changefreq: "daily", priority: "0.8" },
   { path: "/reviews", changefreq: "weekly", priority: "0.85" },
+  { path: "/for-developers", changefreq: "weekly", priority: "0.85" },
   { path: "/about", changefreq: "monthly", priority: "0.7" },
   { path: "/contact", changefreq: "monthly", priority: "0.7" },
   { path: "/career", changefreq: "monthly", priority: "0.6" },
@@ -105,11 +106,16 @@ function fetchUrl(targetUrl, timeoutMs = 2500) {
 }
 
 function ensureStaticUrlsInSitemap(xml) {
-  // Strip any legacy 24-char hex ObjectID property URLs before merging static entries
-  const sanitizedXml = xml.replace(
-    /\s*<url>\s*<loc>https:\/\/astittva\.in\/properties\/[a-f0-9]{24}\/?<\/loc>[\s\S]*?<\/url>/gi,
-    ""
-  );
+  // Strip any legacy 24-char hex ObjectID property URLs and redirected WBRERA cannibal blog URL
+  const sanitizedXml = xml
+    .replace(
+      /\s*<url>\s*<loc>https:\/\/astittva\.in\/properties\/[a-f0-9]{24}\/?<\/loc>[\s\S]*?<\/url>/gi,
+      ""
+    )
+    .replace(
+      /\s*<url>\s*<loc>https:\/\/astittva\.in\/blogs\/how-to-check-wbrera-registration-before-booking-a-flat\/?<\/loc>[\s\S]*?<\/url>/gi,
+      ""
+    );
   const existingLocs = new Set(
     [...sanitizedXml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].trim())
   );
@@ -204,6 +210,7 @@ async function getSitemapXml() {
     if (fs.existsSync(seedBlogsPath)) {
       const blogs = JSON.parse(fs.readFileSync(seedBlogsPath, "utf8"));
       for (const b of blogs) {
+        if (b.slug === "how-to-check-wbrera-registration-before-booking-a-flat") continue;
         if (b.slug && b.status === "published") {
           urlEntries.push(`  <url>
     <loc>${SITE_DOMAIN}/blogs/${b.slug}</loc>

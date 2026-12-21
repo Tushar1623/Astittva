@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { PHONE_DISPLAY, whatsappLink } from "@/lib/site";
 import { useSetPageLeadContext } from "@/context/ContextualLeadContext";
 import Seo from "@/components/Seo";
-import { buildBreadcrumbSchema } from "@/lib/seoConfig";
+import { buildBreadcrumbSchema, buildFaqSchema } from "@/lib/seoConfig";
 import {
   isObjectIdHex,
   buildPropertySlug,
@@ -23,6 +23,7 @@ import ShareButton from "@/components/ShareButton";
 import SafeImage from "@/components/SafeImage";
 import DesktopStickyLeadCard from "@/components/DesktopStickyLeadCard";
 import seedProperties from "@/data/seedProperties.json";
+import { PROJECT_ENRICHMENTS } from "@/data/projectEnrichments";
 
 function findInitialProperty(slugOrId) {
   if (!slugOrId) return null;
@@ -141,6 +142,15 @@ function PropertySeo({ property, id }) {
     ].filter(Boolean),
   };
 
+  const enrichment = PROJECT_ENRICHMENTS[canonicalSlug];
+  const propertySchemas = [
+    listingJsonLd,
+    buildBreadcrumbSchema(breadcrumbs),
+    ...(enrichment && Array.isArray(enrichment.faqs) && enrichment.faqs.length > 0
+      ? [buildFaqSchema(enrichment.faqs)]
+      : []),
+  ];
+
   return (
     <Seo
       title={title}
@@ -148,7 +158,7 @@ function PropertySeo({ property, id }) {
       path={`/properties/${canonicalSlug}`}
       type="product"
       image={image}
-      schema={[listingJsonLd, buildBreadcrumbSchema(breadcrumbs)]}
+      schema={propertySchemas}
     />
   );
 }
@@ -490,6 +500,117 @@ export default function PropertyDetailPage() {
                 </div>
               </div>
             )}
+
+            {PROJECT_ENRICHMENTS[canonicalSlug] && (() => {
+              const enrich = PROJECT_ENRICHMENTS[canonicalSlug];
+              return (
+                <div className="mt-12 space-y-10" data-testid="project-deep-enrichment">
+                  <section className="p-6 sm:p-8 rounded-2xl bg-white border border-[#DAC1BF] shadow-xs">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8A501C]">
+                      {enrich.eyebrow}
+                    </span>
+                    <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#2C0002] mt-1 mb-4">
+                      {enrich.overviewHeading}
+                    </h2>
+                    <div className="space-y-4 text-sm sm:text-base text-[#544341] leading-relaxed">
+                      {enrich.overviewParagraphs.map((para, pIdx) => (
+                        <p key={pIdx}>{para}</p>
+                      ))}
+                    </div>
+                  </section>
+
+                  {Array.isArray(enrich.tableRows) && enrich.tableRows.length > 0 && (
+                    <section className="p-6 sm:p-8 rounded-2xl bg-white border border-[#DAC1BF] shadow-xs">
+                      <h2 className="font-serif-display text-2xl font-semibold text-[#2C0002] mb-4">
+                        {enrich.tableHeading}
+                      </h2>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-sm">
+                          <thead>
+                            <tr className="bg-[#FDF2E7] border-b-2 border-[#DAC1BF] text-[#2C0002] text-xs uppercase tracking-wider">
+                              {enrich.tableColumns.map((col) => (
+                                <th key={col} className="py-3 px-4 font-bold">
+                                  {col}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#DAC1BF]/70">
+                            {enrich.tableRows.map((row, rIdx) => (
+                              <tr key={rIdx} className="hover:bg-[#FFF8F4]">
+                                {row.map((cell, cIdx) => (
+                                  <td
+                                    key={cIdx}
+                                    className={`py-3 px-4 ${
+                                      cIdx === 0
+                                        ? "font-semibold text-[#201B15]"
+                                        : cIdx === 3
+                                        ? "font-bold text-[#4B0F0F]"
+                                        : "text-[#544341]"
+                                    }`}
+                                  >
+                                    {cell}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      {enrich.tableFootnote && (
+                        <p className="text-xs text-[#544341] mt-3">{enrich.tableFootnote}</p>
+                      )}
+                    </section>
+                  )}
+
+                  {Array.isArray(enrich.highlights) && enrich.highlights.length > 0 && (
+                    <section className="p-6 sm:p-8 rounded-2xl bg-[#FDF2E7] border border-[#DAC1BF]">
+                      <h2 className="font-serif-display text-2xl font-semibold text-[#2C0002] mb-4">
+                        {enrich.connectivityHeading}
+                      </h2>
+                      <ul className="space-y-2.5 text-sm text-[#544341] list-disc pl-5">
+                        {enrich.highlights.map((item, hIdx) => (
+                          <li key={hIdx} className="leading-relaxed">
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+
+                  {Array.isArray(enrich.faqs) && enrich.faqs.length > 0 && (
+                    <section
+                      aria-labelledby="project-faq-heading"
+                      data-testid="project-faq-section"
+                      className="p-6 sm:p-8 rounded-2xl bg-white border border-[#DAC1BF]"
+                    >
+                      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8A501C]">
+                        Buyer Questions Answered
+                      </span>
+                      <h2
+                        id="project-faq-heading"
+                        className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#2C0002] mt-1 mb-5"
+                      >
+                        Frequently Asked Questions: {enrich.projectName}
+                      </h2>
+                      <div className="space-y-4">
+                        {enrich.faqs.map((faq, fIdx) => (
+                          <div
+                            key={fIdx}
+                            className="p-4 sm:p-5 rounded-xl bg-[#FFF8F4] border border-[#DAC1BF]/80"
+                          >
+                            <h3 className="font-serif-display text-lg font-semibold text-[#2C0002] mb-1.5">
+                              {faq.q}
+                            </h3>
+                            <p className="text-sm text-[#544341] leading-relaxed">{faq.a}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Internal Linking & Next Steps */}
             <div className="mt-12 pt-8 border-t border-copper/15">

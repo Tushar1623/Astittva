@@ -421,7 +421,30 @@ export default function HomePage() {
               </Link>
             </div>
           ) : (
-            <PropertyCarousel projects={projects} />
+            <>
+              <PropertyCarousel projects={projects} />
+              <div className="mt-6 pt-5 border-t border-[#DAC1BF]/70 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#8A501C]">
+                  Most Requested 2026 Developments
+                </span>
+                <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                  <Link
+                    to="/properties/ps-sansara-howrah"
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg bg-white border border-[#DAC1BF] text-[#2C0002] hover:border-[#8A501C] transition-colors"
+                  >
+                    <span>PS Sansara Howrah (Ganga-View 3–5 BHK)</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#8A501C]" />
+                  </Link>
+                  <Link
+                    to="/properties/sattvik-gateway-new-town"
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg bg-white border border-[#DAC1BF] text-[#2C0002] hover:border-[#8A501C] transition-colors"
+                  >
+                    <span>Sattvik Gateway New Town (3 BHK, ₹95L+)</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#8A501C]" />
+                  </Link>
+                </div>
+              </div>
+            </>
           )}
         </div>
       </section>

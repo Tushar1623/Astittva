@@ -14,6 +14,26 @@ export const BLOG_SEO_OVERRIDES = {
     description:
       "Step-by-step WBRERA guide for Kolkata homebuyers. Verify builder registration, carpet area, possession date & complaint history before paying.",
   },
+  "how-to-check-rera-details-property-west-bengal": {
+    title: "West Bengal RERA Approved & Rejected Projects Guide (2026)",
+    description:
+      "Compare Approved vs Rejected/Revoked WBRERA project lists across Kolkata, North & South 24 Parganas before paying a booking token.",
+  },
+  "stamp-duty-registration-charges-west-bengal": {
+    title: "WB Property Registration Charges (2026 Rates & Calculator)",
+    description:
+      "Check 2026 West Bengal stamp duty (6%/7% urban, 5%/6% rural) & 1% registration fee slabs + instant online Kolkata registration cost calculator.",
+  },
+  "stamp-duty-and-registration-charges-in-kolkata-2026-rates-examples-and-how-to-pay": {
+    title: "Kolkata Stamp Duty & Registration 2026: Worked Examples",
+    description:
+      "Calculate Kolkata flat stamp duty & registration charges with 2026 urban slab examples and step-by-step GRIPS online payment guide.",
+  },
+  "property-registration-west-bengal-documents-sub-registrar-office": {
+    title: "WB Property Registration Documents & SRO Process (2026)",
+    description:
+      "Complete West Bengal Sub-Registrar (SRO) property registration checklist: chain deeds, EC search, e-Nathikaran query & biometric execution.",
+  },
   "property-in-kolkata-prices-best-areas-investment-buying-guide-2026": {
     title: "Kolkata Property Prices (2026): Best Areas & Sq.Ft. Rates",
     description:

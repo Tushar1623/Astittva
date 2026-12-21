@@ -14,7 +14,16 @@ import DesktopStickyLeadCard from "@/components/DesktopStickyLeadCard";
 import BlogMidArticleCta from "@/components/BlogMidArticleCta";
 import { useSetPageLeadContext } from "@/context/ContextualLeadContext";
 import seedBlogs from "@/data/seedBlogs.json";
+import seedProperties from "@/data/seedProperties.json";
 import { BLOG_SEO_OVERRIDES } from "@/data/seoOverrides";
+import {
+  CHINAR_PARK_BLOG_SLUG,
+  CHINAR_PARK_CURATED_FLATS,
+  WB_REGISTRATION_BLOG_SLUG,
+  WB_STAMP_DUTY_SUMMARY_2026,
+  WBRERA_PAIR_SLUGS,
+} from "@/data/blogEnhancements";
+import { formatPropertyPriceDisplay } from "@/lib/propertySeo";
 
 function findInitialBlog(slug) {
   if (!slug) return null;
@@ -53,6 +62,26 @@ export default function BlogDetailPage() {
   const [blog, setBlog] = useState(() => findInitialBlog(slug));
   const [loading, setLoading] = useState(() => !findInitialBlog(slug));
   const [notFound, setNotFound] = useState(false);
+  const [catalogProps, setCatalogProps] = useState(() => {
+    try {
+      const cached = localStorage.getItem("astitva_cache_properties");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return Array.isArray(seedProperties) ? seedProperties : [];
+  });
+
+  useEffect(() => {
+    if (slug !== CHINAR_PARK_BLOG_SLUG) return;
+    api
+      .get("/properties?limit=100")
+      .then(({ data }) => {
+        if (Array.isArray(data) && data.length > 0) setCatalogProps(data);
+      })
+      .catch(() => {});
+  }, [slug]);
 
   useEffect(() => {
     const initial = findInitialBlog(slug);
@@ -284,11 +313,171 @@ export default function BlogDetailPage() {
       <section className="relative pb-24">
         <div className="max-w-[1200px] mx-auto px-6 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           <div className="lg:col-span-8 min-w-0">
+            {blog.slug === WB_REGISTRATION_BLOG_SLUG && (
+              <section
+                aria-labelledby="wb-registration-rates-heading"
+                data-testid="wb-registration-summary-table"
+                className="mb-8 p-6 sm:p-7 rounded-2xl bg-white border-2 border-[#C9854C]/60 shadow-sm"
+              >
+                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8A501C]">
+                  2026 Official West Bengal Slabs
+                </span>
+                <h2
+                  id="wb-registration-rates-heading"
+                  className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#2C0002] mt-1 mb-2"
+                >
+                  {WB_STAMP_DUTY_SUMMARY_2026.heading}
+                </h2>
+                <p className="text-sm text-[#544341] leading-relaxed mb-4">
+                  {WB_STAMP_DUTY_SUMMARY_2026.intro}
+                </p>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr className="bg-[#FDF2E7] border-b-2 border-[#DAC1BF] text-[#2C0002] text-xs uppercase tracking-wider">
+                        {WB_STAMP_DUTY_SUMMARY_2026.columns.map((col) => (
+                          <th key={col} className="py-3 px-3.5 font-bold">
+                            {col}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#DAC1BF]/70">
+                      {WB_STAMP_DUTY_SUMMARY_2026.rows.map((row, idx) => (
+                        <tr key={idx} className="hover:bg-[#FFF8F4]">
+                          {row.map((cell, cIdx) => (
+                            <td
+                              key={cIdx}
+                              className={`py-3 px-3.5 ${
+                                cIdx === 0
+                                  ? "font-semibold text-[#201B15]"
+                                  : cIdx === row.length - 1
+                                  ? "font-bold text-[#4B0F0F]"
+                                  : "text-[#544341]"
+                              }`}
+                            >
+                              {cell}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-xs text-[#544341] mt-3">
+                  {WB_STAMP_DUTY_SUMMARY_2026.footnote}
+                </p>
+                <div className="mt-5">
+                  <Link
+                    to={WB_STAMP_DUTY_SUMMARY_2026.calculatorPath}
+                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-lg bg-[#4B0F0F] hover:bg-[#31070C] text-white text-xs sm:text-sm font-extrabold uppercase tracking-wider transition-colors"
+                  >
+                    <span>{WB_STAMP_DUTY_SUMMARY_2026.calculatorLabel}</span>
+                  </Link>
+                </div>
+              </section>
+            )}
+
+            {(blog.slug === WBRERA_PAIR_SLUGS.primary ||
+              blog.slug === WBRERA_PAIR_SLUGS.approvedVsRejected) && (
+              <div
+                data-testid="wbrera-companion-banner"
+                className="mb-8 p-5 rounded-xl bg-[#FDF2E7] border border-[#D9B36C]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#8A501C]">
+                    Companion WBRERA Guide
+                  </span>
+                  <p className="text-sm font-semibold text-[#2C0002] mt-0.5">
+                    {blog.slug === WBRERA_PAIR_SLUGS.primary
+                      ? "Want to check official Approved, Rejected & Revoked project lists on rera.wb.gov.in?"
+                      : "Need the complete pre-booking WBRERA + 30-Year EC legal homebuyer checklist?"}
+                  </p>
+                </div>
+                <Link
+                  to={`/blogs/${
+                    blog.slug === WBRERA_PAIR_SLUGS.primary
+                      ? WBRERA_PAIR_SLUGS.approvedVsRejected
+                      : WBRERA_PAIR_SLUGS.primary
+                  }`}
+                  className="shrink-0 inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-lg bg-[#4B0F0F] hover:bg-[#31070C] text-white text-xs font-bold uppercase tracking-wider"
+                >
+                  {blog.slug === WBRERA_PAIR_SLUGS.primary
+                    ? "Open Approved vs Rejected Guide →"
+                    : "Open Full WBRERA Checklist →"}
+                </Link>
+              </div>
+            )}
+
             <article
               className="blog-prose"
               data-testid="blog-body"
               dangerouslySetInnerHTML={{ __html: firstHalfHtml }}
             />
+
+            {blog.slug === CHINAR_PARK_BLOG_SLUG && (
+              <section
+                aria-labelledby="top-5-chinar-park-heading"
+                data-testid="top-5-chinar-park-flats"
+                className="my-8 p-6 rounded-2xl bg-white border border-[#DAC1BF] shadow-xs"
+              >
+                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8A501C]">
+                  Curated RERA-Verified Inventory
+                </span>
+                <h2
+                  id="top-5-chinar-park-heading"
+                  className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#2C0002] mt-1 mb-2"
+                >
+                  Top 5 Flats Near Chinar Park Metro (2026)
+                </h2>
+                <p className="text-sm text-[#544341] mb-4">
+                  Handpicked residential projects within 6–10 minutes of Chinar Park Crossing &amp; upcoming Orange Line Metro links:
+                </p>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr className="bg-[#FDF2E7] border-b-2 border-[#DAC1BF] text-[#2C0002] text-xs uppercase tracking-wider">
+                        <th className="py-3 px-3.5 font-bold">Project Name</th>
+                        <th className="py-3 px-3.5 font-bold">Distance / Corridor</th>
+                        <th className="py-3 px-3.5 font-bold">BHK</th>
+                        <th className="py-3 px-3.5 font-bold">Starting Price</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#DAC1BF]/70">
+                      {CHINAR_PARK_CURATED_FLATS.map((item) => {
+                        const liveMatch = catalogProps.find(
+                          (p) => p.slug === item.slug
+                        );
+                        const priceText = liveMatch
+                          ? formatPropertyPriceDisplay(liveMatch)
+                          : item.price;
+                        return (
+                          <tr key={item.slug} className="hover:bg-[#FFF8F4]">
+                            <td className="py-3 px-3.5 font-semibold">
+                              <Link
+                                to={`/properties/${item.slug}`}
+                                className="text-[#4B0F0F] hover:text-[#8A501C] underline underline-offset-2"
+                              >
+                                {item.name}
+                              </Link>
+                            </td>
+                            <td className="py-3 px-3.5 text-[#544341]">
+                              {item.distance}
+                            </td>
+                            <td className="py-3 px-3.5 font-medium text-[#201B15]">
+                              {liveMatch?.bedrooms || item.bhk}
+                            </td>
+                            <td className="py-3 px-3.5 font-bold text-[#2C0002]">
+                              {priceText}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
 
             <BlogMidArticleCta blog={blog} />
 
@@ -344,6 +533,8 @@ export default function BlogDetailPage() {
                 <Link to="/locations/em-bypass" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">EM Bypass Hub</Link>
                 <Link to="/locations/new-town-rajarhat" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">New Town &amp; Rajarhat Hub</Link>
                 <Link to="/locations/new-alipore" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">New Alipore Hub</Link>
+                <Link to="/properties/ps-sansara-howrah" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">PS Sansara Howrah (Ganga-View)</Link>
+                <Link to="/properties/sattvik-gateway-new-town" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">Sattvik Gateway New Town</Link>
                 <Link to="/properties" className="btn-primary text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">Browse Properties</Link>
                 <Link to="/calculators/home-loan-emi" className="btn-outline text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center">EMI Calculator</Link>
               </div>

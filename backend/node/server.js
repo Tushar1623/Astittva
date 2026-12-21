@@ -794,6 +794,7 @@ const STATIC_SITEMAP_ENTRIES = [
   { path: "/blogs", changefreq: "daily", priority: "0.8" },
   { path: "/news", changefreq: "daily", priority: "0.8" },
   { path: "/reviews", changefreq: "weekly", priority: "0.85" },
+  { path: "/for-developers", changefreq: "weekly", priority: "0.85" },
   { path: "/about", changefreq: "monthly", priority: "0.7" },
   { path: "/contact", changefreq: "monthly", priority: "0.7" },
   { path: "/career", changefreq: "monthly", priority: "0.6" },
@@ -920,7 +921,7 @@ async function generateSitemapXml() {
         .toArray();
 
       for (const b of blogs) {
-        if (!b.slug) continue;
+        if (!b.slug || b.slug === "how-to-check-wbrera-registration-before-booking-a-flat") continue;
         let lastmod = b.updated_at || b.publish_date || b.created_at || today;
         if (typeof lastmod === "string" && lastmod.includes("T")) {
           lastmod = lastmod.split("T")[0];
