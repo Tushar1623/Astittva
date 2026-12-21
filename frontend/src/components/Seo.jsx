@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { SITE_URL, SITE_NAME, TITLE_BRAND, DEFAULT_OG_IMAGE } from "@/lib/seoConfig";
 
@@ -94,6 +94,14 @@ export default function Seo({
     if (Array.isArray(schema)) schemasToRender.push(...schema);
     else schemasToRender.push(schema);
   }
+
+  useEffect(() => {
+    if (schemasToRender.length > 0 && typeof document !== "undefined") {
+      document
+        .querySelectorAll('script[type="application/ld+json"][data-prerender-ld]')
+        .forEach((el) => el.remove());
+    }
+  }, [path, schemasToRender.length]);
 
   return (
     <Helmet prioritizeSeoTags>

@@ -1884,7 +1884,7 @@ function renderHtml(templateHtml, page, context = {}) {
   // Inject JSON-LD structured data blocks matching Seo component / seoConfig.js
   const schemas = buildSchemasForPage(page, canonicalUrl, finalDesc);
   const schemaTags = schemas
-    .map((s) => `<script type="application/ld+json">${JSON.stringify(s)}</script>`)
+    .map((s) => `<script type="application/ld+json" data-prerender-ld="true">${JSON.stringify(s)}</script>`)
     .join("\n    ");
   html = html.replace(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>\s*/gi, "");
   if (schemaTags) {
