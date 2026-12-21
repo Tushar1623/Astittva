@@ -14,7 +14,10 @@ import {
   ShoppingBag,
   Compass,
   Sparkles,
+  FileDown,
+  X,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import Seo from "@/components/Seo";
 import PropertyCard from "@/components/PropertyCard";
@@ -32,6 +35,12 @@ export default function LocationDetailPage({ locationKey }) {
   const locationData = LOCATIONS_DATA[activeSlug];
 
   const [openFaq, setOpenFaq] = useState(0);
+  const [priceSheetOpen, setPriceSheetOpen] = useState(false);
+  const [psName, setPsName] = useState("");
+  const [psPhone, setPsPhone] = useState("");
+  const [psSubmitting, setPsSubmitting] = useState(false);
+  const [psError, setPsError] = useState("");
+  const [psSubmitted, setPsSubmitted] = useState(false);
   const [properties, setProperties] = useState(() => {
     try {
       const cached = localStorage.getItem("astitva_cache_properties");
@@ -88,6 +97,58 @@ export default function LocationDetailPage({ locationKey }) {
     return <Navigate to="/properties" replace />;
   }
 
+  const handlePriceSheetSubmit = async (e) => {
+    e.preventDefault();
+    if (psSubmitting) return;
+    setPsError("");
+
+    const cleanName = psName.trim();
+    const cleanPhone = psPhone.trim();
+    const digits = cleanPhone.replace(/\D/g, "");
+
+    if (cleanName.length < 2) {
+      setPsError("Please enter your name (at least 2 characters).");
+      return;
+    }
+    if (digits.length < 7 || digits.length > 15) {
+      setPsError("Please enter a valid 10-digit Indian or international NRI phone number.");
+      return;
+    }
+
+    setPsSubmitting(true);
+    try {
+      const { downloadLocationPriceSheetPdf } = await import("@/lib/locationPriceSheetPdf");
+      await downloadLocationPriceSheetPdf({
+        locationData,
+        matchingProperties,
+        requesterName: cleanName,
+      });
+
+      try {
+        await api.post("/leads/property", {
+          name: cleanName,
+          phone: cleanPhone,
+          propertyId: "",
+          propertyName: `${locationData.name} — 2026 Project-Wise Price Sheet`,
+          location: locationData.name,
+          leadType: "Location Price Sheet PDF",
+          message: `Downloaded 2026 project-wise PDF price sheet for ${locationData.name}`,
+          source: "location_price_sheet_pdf",
+        });
+      } catch {
+        // Non-blocking: PDF already generated cleanly
+      }
+
+      setPsSubmitted(true);
+      toast.success(`Downloaded 2026 ${locationData.name} Price Sheet (PDF)!`);
+    } catch (err) {
+      setPsError("Could not generate the PDF right now. Please try again.");
+      toast.error("Failed to generate PDF.");
+    } finally {
+      setPsSubmitting(false);
+    }
+  };
+
   const breadcrumbs = [
     { name: "Home", path: "/" },
     { name: "Locations", path: "/properties" },
@@ -137,12 +198,12 @@ export default function LocationDetailPage({ locationKey }) {
 
         <div className="relative z-10 max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-16 py-20 w-full">
           {/* Breadcrumb row */}
-          <nav data-nosnippet="" aria-label="Breadcrumbs" className="flex items-center gap-2 text-xs text-white/60 mb-6">
-            <Link to="/" className="hover:text-copper transition">Home</Link>
+          <nav data-nosnippet="" aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-xs text-white/60 mb-6">
+            <Link to="/" className="hover:text-copper transition inline-flex items-center min-h-[44px] px-1">Home</Link>
             <span>/</span>
-            <Link to="/properties" className="hover:text-copper transition">Locations</Link>
+            <Link to="/properties" className="hover:text-copper transition inline-flex items-center min-h-[44px] px-1">Locations</Link>
             <span>/</span>
-            <span className="text-copper font-medium">{locationData.name}</span>
+            <span className="text-copper font-medium px-1">{locationData.name}</span>
           </nav>
 
           <div className="max-w-3xl">
@@ -248,17 +309,40 @@ export default function LocationDetailPage({ locationKey }) {
                     <div className="font-semibold text-[#201B15] mt-1">{locationData.startingPrice}</div>
                   </div>
                   <div className="p-4 rounded-lg bg-[#FFF8F4] border border-[#DAC1BF]/70">
-                    <div className="text-[#666] text-xs">Avg Price Range</div>
+                    <div className="text-[#666] text-xs">Avg Price Range (2026)</div>
                     <div className="font-semibold text-[#201B15] mt-1">{locationData.avgSqftRate}</div>
                   </div>
                   <div className="p-4 rounded-lg bg-[#FFF8F4] border border-[#DAC1BF]/70">
-                    <div className="text-[#666] text-xs">Expected Rental Yield</div>
+                    <div className="text-[#666] text-xs">Indicative Rental Yield</div>
                     <div className="font-semibold text-emerald-700 mt-1">{locationData.rentalYield}</div>
                   </div>
                   <div className="p-4 rounded-lg bg-[#FFF8F4] border border-[#DAC1BF]/70">
                     <div className="text-[#666] text-xs">Historical Capital Growth</div>
                     <div className="font-semibold text-copper mt-1">{locationData.appreciationRate}</div>
                   </div>
+                </div>
+
+                <p className="mt-4 text-xs text-[#544341] italic">
+                  Indicative 2026 market ranges; exact rates vary by tower, floor rise &amp; RERA phase.
+                </p>
+
+                <div className="mt-5 pt-5 border-t border-[#DAC1BF]/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="text-xs text-[#544341]">
+                    Want unit-wise carpet area &amp; live builder payment plans for {locationData.name}?
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="open-location-price-sheet-btn"
+                    onClick={() => {
+                      setPsError("");
+                      setPsSubmitted(false);
+                      setPriceSheetOpen(true);
+                    }}
+                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-lg bg-[#4B0F0F] hover:bg-[#31070C] text-[#FFF8EF] border border-[#D9B36C]/50 text-xs font-extrabold uppercase tracking-wider shadow-xs transition-colors shrink-0 cursor-pointer"
+                  >
+                    <FileDown className="w-4 h-4 text-[#D9B36C] shrink-0" />
+                    <span>Download Exact 2026 Project-Wise Price Sheet (PDF)</span>
+                  </button>
                 </div>
               </div>
             </section>
@@ -512,7 +596,7 @@ export default function LocationDetailPage({ locationKey }) {
             <span className="text-[10px] tracking-[0.35em] uppercase text-[#544341] font-semibold">
               Related Guides &amp; Locality Hubs
             </span>
-            <Link to="/properties" className="text-xs text-copper hover:underline font-medium">
+            <Link to="/properties" className="inline-flex items-center min-h-[44px] py-2 text-xs text-copper hover:underline font-medium">
               View All Kolkata Locations →
             </Link>
           </div>
@@ -561,6 +645,116 @@ export default function LocationDetailPage({ locationKey }) {
           </div>
         </div>
       </section>
+
+      {/* Price Sheet PDF Drawer/Modal */}
+      {priceSheetOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="price-sheet-modal-title"
+          data-nosnippet=""
+          className="fixed inset-0 z-[1200] flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !psSubmitting) setPriceSheetOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl bg-[#FFF8F4] border border-[#DAC1BF] shadow-2xl overflow-hidden">
+            <div className="px-6 py-5 bg-gradient-to-r from-[#31070C] to-[#450C13] text-[#FFF8EF] flex items-start justify-between gap-4 border-b border-[#D9B36C]/40">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#D9B36C] mb-1">
+                  Instant Corridor PDF Table
+                </div>
+                <h3 id="price-sheet-modal-title" className="font-serif-display text-xl font-semibold text-white leading-snug">
+                  {locationData.name} — 2026 Price Sheet
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={psSubmitting}
+                onClick={() => setPriceSheetOpen(false)}
+                aria-label="Close price sheet modal"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#D8C7B8] hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {psSubmitted ? (
+              <div className="p-6 space-y-4" data-testid="price-sheet-success">
+                <div className="flex items-start gap-2.5 text-[#15803D]">
+                  <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
+                  <div>
+                    <h4 className="font-bold text-sm text-[#201B15]">Price Sheet Downloaded</h4>
+                    <p className="text-xs text-[#544341] mt-1 leading-relaxed">
+                      Your 2026 {locationData.name} project-wise price comparison PDF is saved to your device.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPriceSheetOpen(false)}
+                  className="w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-[#4B0F0F] text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handlePriceSheetSubmit} className="p-6 space-y-4" data-testid="price-sheet-form">
+                <p className="text-xs text-[#544341] leading-relaxed">
+                  Download a formatted PDF comparing WBRERA projects in <strong>{locationData.name}</strong> (BHK, starting price, area &amp; RERA status).
+                </p>
+
+                <div>
+                  <label htmlFor="ps-name" className="block text-[11px] font-bold uppercase tracking-wider text-[#544341] mb-1.5">
+                    Your Name
+                  </label>
+                  <input
+                    id="ps-name"
+                    type="text"
+                    required
+                    value={psName}
+                    onChange={(e) => setPsName(e.target.value)}
+                    placeholder="e.g. Anirban Sen"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-[#DAC1BF] rounded-lg text-[#201B15] focus:outline-none focus:border-[#4B0F0F]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="ps-phone" className="block text-[11px] font-bold uppercase tracking-wider text-[#544341] mb-1.5">
+                    Phone / WhatsApp (India or NRI)
+                  </label>
+                  <input
+                    id="ps-phone"
+                    type="tel"
+                    inputMode="tel"
+                    required
+                    value={psPhone}
+                    onChange={(e) => setPsPhone(e.target.value)}
+                    placeholder="+91 98300 00000 / +971 50..."
+                    className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-[#DAC1BF] rounded-lg text-[#201B15] focus:outline-none focus:border-[#4B0F0F]"
+                  />
+                </div>
+
+                {psError && (
+                  <p className="text-xs text-[#BA1A1A] bg-[#FFDAD6]/40 border border-[#BA1A1A]/30 rounded-lg px-3 py-2">
+                    {psError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={psSubmitting}
+                  data-testid="price-sheet-submit"
+                  className="w-full min-h-[48px] px-4 py-3 rounded-lg bg-[#4B0F0F] hover:bg-[#31070C] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+                >
+                  <FileDown className="w-4 h-4 text-[#D9B36C]" />
+                  <span>{psSubmitting ? "Generating PDF..." : "Download Price Sheet PDF"}</span>
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

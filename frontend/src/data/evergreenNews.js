@@ -5,7 +5,7 @@ const NOW = new Date().toISOString();
 export const EVERGREEN_NEWS = [
   {
     topic: "evergreen", title: "Kolkata's New Town corridor sees sustained luxury housing demand",
-    summary: "Branded residences and 3-4 BHK launches in New Town and Rajarhat remain active segments in the Kolkata residential market (absorption and returns vary by project; ask us for current data).",
+    summary: "Branded residences and 3-4 BHK launches in New Town and Rajarhat remain active segments in the Kolkata residential market, with indicative 2026 rates spanning Rs 6,200-9,500 per sq.ft. and 3.0%-4.2% indicative rental yields.",
     link: "https://www.moneycontrol.com/real-estate/", source: "Moneycontrol",
     published: NOW, city: "Kolkata", state: "West Bengal", country: "India",
     category: "Residential", categories: ["Residential", "Luxury Property"],

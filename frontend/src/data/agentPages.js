@@ -29,7 +29,7 @@ export const AGENT_PAGES = {
         heading: "Typical Property Configurations & Verified Price Ranges in New Town",
         paragraphs: [
           "Housing inventory in New Town spans compact 2 BHK apartments, family-sized 3 BHK homes, and spacious 4 BHK luxury sky residences across gated communities. Based on currently published developments in our New Town portfolio, entry prices range from ₹51 Lacs onwards at Prabha Aikyam and ₹75 Lacs onwards at Siddha Serena, up to ₹1.41 Crores onwards at Vinayak Amara, ₹1.6 Crores onwards at Salarpuria Inspire, ₹2.5 Crores onwards at Trayam in Action Area I, ₹2.69 Crores onwards at Town Square, and ₹3.75 Crores onwards at Vaanya in Action Area II.",
-          "Resale availability, carpet-area efficiency, floor rise, and club charges vary significantly between Action Areas I, II, and III, and rental returns vary by project; ask us for current data based on recent registered transactions and live developer cost sheets before finalizing a booking.",
+          "Indicative 2026 pricing across New Town typically spans ₹6,200–₹9,500 per sq.ft., while resale availability, carpet-area efficiency, floor rise, and club charges vary by tower and RERA phase—review live developer cost sheets before finalizing a booking.",
         ],
       },
       {
@@ -136,7 +136,7 @@ export const AGENT_PAGES = {
         heading: "Verified Projects & Typical Price Ranges in Rajarhat",
         paragraphs: [
           "Rajarhat remains a strong value-to-space market in Greater Kolkata, offering 2 BHK, 3 BHK, and 4 BHK apartments across integrated townships and boutique complexes. Among currently published projects in our Rajarhat portfolio, DTC Downtown starts from ₹55 Lacs onwards, Merlin Rise starts from ₹57 Lacs onwards, DTC Capital City near Rajarhat Chowmatha starts from ₹59 Lacs onwards, Srijan Optima starts from ₹67 Lacs onwards, Merlin F Residences starts from ₹1.4 Crores onwards, and Bhawani Inara starts from ₹1.98 Crores onwards.",
-          "Because project amenities, carpet-area ratios, and expected appreciation or rental yields vary widely across Rajarhat pockets, exact yield or appreciation figures vary by project; ask us for current data backed by recent transaction records and WBRERA milestone disclosures.",
+          "Indicative 2026 residential pricing in Rajarhat spans roughly ₹5,200–₹7,800 per sq.ft. with 3.0%–4.2% indicative rental yields depending on micro-market proximity to Chinar Park or New Town, exact tower, and RERA phase.",
         ],
       },
       {
@@ -238,7 +238,7 @@ export const AGENT_PAGES = {
         heading: "Major Projects & Verified Price Ranges Around Salt Lake & Sector V",
         paragraphs: [
           "For families seeking contemporary gated amenities alongside proximity to Sector V and EM Bypass, published residential developments in our portfolio include Benchmark Aspire in Sector V starting from ₹1.39 Crores onwards, Crown at Aquaview overlooking the East Kolkata Wetlands starting from ₹1.9 Crores onwards, The Varanda near Lake Town and VIP Road starting from ₹2.55 Crores onwards, Marina's Edge in the Sector V–New Town corridor starting from ₹3.25 Crores onwards, and PS Quintessa in Kankurgachi starting from ₹4.1 Crores onwards.",
-          "Inside Sectors I, II, and III, availability consists primarily of independent houses and resale builder floors. Rental yields and capital appreciation vary by project and block; ask us for current data based on verified property specs rather than generalized assumptions.",
+          "Inside Sectors I, II, and III, availability consists primarily of independent houses and resale builder floors, while modern high-rises near Sector V and Kankurgachi trade at indicative 2026 rates around ₹9,500–₹14,500 per sq.ft. with 3.0%–4.2% rental yields depending on building specification and lease status.",
         ],
       },
       {

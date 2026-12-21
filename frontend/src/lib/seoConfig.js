@@ -15,11 +15,12 @@ export const BRAND_LOGO_URL = "https://astittva.in/images/brand-logo.png";
 
 export const COMPANY_INFO = {
   name: "Astittva Marketing",
+  alternateName: "Astittva Marketing Pvt Ltd",
   legalName: "Astittva Marketing Private Limited",
   url: SITE_URL,
   logo: BRAND_LOGO_URL,
   image: DEFAULT_OG_IMAGE,
-  telephone: "+91 92303 74700",
+  telephone: "+91-9230374700",
   email: "admin@astittva.in",
   reraNumber: "WBRERA/A/NOR/2026/001132",
   reraAuthority: "West Bengal Real Estate Regulatory Authority (WBRERA)",
@@ -38,8 +39,10 @@ export const COMPANY_INFO = {
     "Kolkata",
     "New Town",
     "Rajarhat",
-    "Salt Lake",
     "EM Bypass",
+    "South Kolkata",
+    "Salt Lake",
+    "Howrah",
     "New Alipore",
     "Action Area I",
     "Action Area II",
@@ -60,6 +63,7 @@ export function getOrganizationSchema() {
     "@type": "RealEstateAgent",
     "@id": `${SITE_URL}/#organization`,
     name: COMPANY_INFO.name,
+    alternateName: COMPANY_INFO.alternateName,
     legalName: COMPANY_INFO.legalName,
     url: SITE_URL,
     logo: COMPANY_INFO.logo,
@@ -159,12 +163,18 @@ export function buildBreadcrumbSchema(items = []) {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: items.map((item, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: item.name,
-      item: item.path.startsWith("http") ? item.path : `${SITE_URL}${item.path}`,
-    })),
+    itemListElement: items.map((item, index) => {
+      const raw = String(item.path || "/");
+      const fullUrl = raw.startsWith("http")
+        ? raw
+        : `${SITE_URL}${raw === "/" ? "/" : raw.replace(/\/+$/, "")}`;
+      return {
+        "@type": "ListItem",
+        position: index + 1,
+        name: item.name,
+        item: fullUrl,
+      };
+    }),
   };
 }
 

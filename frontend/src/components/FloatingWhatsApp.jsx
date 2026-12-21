@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Phone, X } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 import { whatsappLink, PHONE_E164 } from "@/lib/site";
 
 function WhatsAppIcon({ className = "w-5 h-5" }) {
@@ -39,17 +38,11 @@ export default function FloatingWhatsApp() {
           : "bottom-[calc(1.25rem+env(safe-area-inset-bottom))] sm:bottom-7"
       }`}
     >
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            key="wa-card"
-            initial={{ opacity: 0, y: 10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.98 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute bottom-[130px] sm:bottom-[140px] right-0 w-[300px] sm:w-[330px] bg-white rounded-[12px] border border-[#E8DED2] shadow-[0_20px_48px_-10px_rgba(26,22,21,0.22)] overflow-hidden"
-            data-testid="whatsapp-card"
-          >
+      {open && (
+        <div
+          className="absolute bottom-[130px] sm:bottom-[140px] right-0 w-[300px] sm:w-[330px] bg-white rounded-[12px] border border-[#E8DED2] shadow-[0_20px_48px_-10px_rgba(26,22,21,0.22)] overflow-hidden"
+          data-testid="whatsapp-card"
+        >
             <div className="p-4 sm:p-5 bg-gradient-to-r from-[#2A080C] to-[#470E16] text-white flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
                 <WhatsAppIcon className="w-5 h-5 text-emerald-400" />
@@ -60,7 +53,7 @@ export default function FloatingWhatsApp() {
               </div>
               <button
                 onClick={() => setOpen(false)}
-                className="ml-auto text-white/60 hover:text-white p-1 rounded-full hover:bg-white/10 transition-colors"
+                className="ml-auto text-white/60 hover:text-white min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-white/10 transition-colors"
                 aria-label="Close"
                 data-testid="whatsapp-close"
               >
@@ -76,31 +69,25 @@ export default function FloatingWhatsApp() {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="whatsapp-start-chat"
-                className="mt-4 w-full inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1EBE5D] text-slate-950 text-[11.5px] tracking-[0.14em] uppercase py-3.5 rounded-[8px] transition-all font-semibold shadow-md shadow-emerald-500/20"
+                className="mt-4 w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1EBE5D] text-slate-950 text-[11.5px] tracking-[0.14em] uppercase py-3.5 rounded-[8px] transition-all font-semibold shadow-md shadow-emerald-500/20"
               >
                 <WhatsAppIcon className="w-4 h-4" /> Start WhatsApp Chat
               </a>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
 
-      <motion.a
+      <a
         href={`tel:${PHONE_E164}`}
-        initial={{ scale: 0, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
         data-testid="phone-fab"
         aria-label={`Call ${PHONE_E164}`}
         className="relative w-12 h-12 sm:w-[50px] sm:h-[50px] rounded-full bg-gradient-to-br from-[#BD7732] to-[#9C5D24] shadow-[0_8px_24px_rgba(189,119,50,0.40)] flex items-center justify-center transition-all hover:scale-105 active:scale-95 border border-white/25 group"
       >
         <Phone className="w-5 h-5 text-white transition-transform group-hover:rotate-12" strokeWidth={2} />
-      </motion.a>
+      </a>
 
-      <motion.button
-        initial={{ scale: 0, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      <button
+        type="button"
         onClick={() => setOpen((v) => !v)}
         data-testid="whatsapp-fab"
         className="relative w-12 h-12 sm:w-[50px] sm:h-[50px] rounded-full bg-gradient-to-br from-[#25D366] to-[#1DA851] shadow-[0_8px_24px_rgba(37,211,102,0.40)] flex items-center justify-center transition-all hover:scale-105 active:scale-95 border border-white/25"
@@ -111,7 +98,7 @@ export default function FloatingWhatsApp() {
         ) : (
           <WhatsAppIcon className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
         )}
-      </motion.button>
+      </button>
     </div>
   );
 }

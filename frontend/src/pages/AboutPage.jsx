@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { whatsappLink, PHONE_DISPLAY, EMAIL, RERA_REGISTRATION } from "@/lib/site";
 import Seo from "@/components/Seo";
 import { buildBreadcrumbSchema, getOrganizationSchema } from "@/lib/seoConfig";
+import ClientReviewsSection from "@/components/ClientReviewsSection";
 
 const LOCALITIES = [
   "New Town",
@@ -280,6 +281,9 @@ export default function AboutPage({ scrollToContact = false }) {
           </div>
         </div>
       </section>
+
+      {/* ===================== CLIENT REVIEWS & SUCCESS STORIES ===================== */}
+      <ClientReviewsSection variant="white" />
 
       {/* ===================== INTEGRATED CONTACT & CONSULTATION ===================== */}
       <section

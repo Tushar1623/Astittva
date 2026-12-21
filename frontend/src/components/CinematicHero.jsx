@@ -8,44 +8,43 @@ import { useEffect, useState, useRef } from "react";
 // image is otherwise cropped to roughly the centre 35–40%).
 const SLIDES = [
   {
-    src: "/images/luxe/biswa_bangla_gate.jpg",
+    src: "/images/luxe/biswa_bangla_gate.webp",
     caption: "Biswa Bangla Gate · New Town",
     mobilePos: "50% 40%",   // keep the gate arch + crown visible
     desktopPos: "50% 50%",
   },
   {
-    src: "/images/luxe/howrah_bridge.jpg",
+    src: "/images/luxe/howrah_bridge.webp",
     caption: "Rabindra Setu · Howrah Bridge",
     mobilePos: "55% 45%",   // bridge cantilevers sit centre-right
     desktopPos: "50% 50%",
   },
   {
-    src: "/images/luxe/victoria_memorial.jpg",
+    src: "/images/luxe/victoria_memorial.webp",
     caption: "Victoria Memorial · Kolkata",
     mobilePos: "50% 38%",   // pull the dome up so it doesn't get clipped
     desktopPos: "50% 45%",
   },
   {
-    src: "/images/luxe/new_town_skyline.jpg",
+    src: "/images/luxe/new_town_skyline.webp",
     caption: "New Town Skyline",
     mobilePos: "62% 55%",   // tall towers cluster right of frame
     desktopPos: "50% 50%",
   },
   {
-    src: "/images/luxe/luxury_villa.jpg",
+    src: "/images/luxe/luxury_villa.webp",
     caption: "Curated Luxury Residences",
     mobilePos: "58% 50%",   // villa facade — centre-right
     desktopPos: "50% 50%",
   },
 ];
 
-const VISIBLE_MS = 4000;
+const VISIBLE_MS = 4500;
 const FADE_MS = 1000;
 const CYCLE_MS = VISIBLE_MS + FADE_MS;
-// The first transition fires earlier than the regular cadence so the user
-// sees the carousel come alive within ~3.2s of landing — no "static hero"
-// pause. Subsequent slides revert to the calmer 5s cycle.
-const FIRST_TRANSITION_MS = 3200;
+// Delay first transition past initial LCP & network-idle measurement so initial
+// paint only downloads Slide 0 before gently animating the remaining slides.
+const FIRST_TRANSITION_MS = 6500;
 
 // Per-slide object-position rules emitted as a single CSS block so the focal
 // point is selected purely by the viewport width — no JS state, no resize
@@ -76,7 +75,7 @@ export default function CinematicHero() {
       const nextSlide = SLIDES[1];
       if (nextSlide && !preloaded.current.has(nextSlide.src)) {
         const url = nextSlide.src.replace(
-          /\.(jpe?g|png)$/i,
+          /\.(?:jpe?g|png|webp)$/i,
           isMobile ? "-mobile.webp" : ".webp"
         );
         const img = new Image();
@@ -84,7 +83,7 @@ export default function CinematicHero() {
         img.src = url;
         preloaded.current.add(nextSlide.src);
       }
-    }, FIRST_TRANSITION_MS - 500);
+    }, FIRST_TRANSITION_MS - 700);
     return () => clearTimeout(warmTimer);
   }, []);
 
@@ -156,14 +155,14 @@ export default function CinematicHero() {
               <source
                 type="image/webp"
                 media="(max-width: 768px)"
-                srcSet={slide.src.replace(/\.(jpe?g|png)$/i, "-mobile.webp")}
+                srcSet={slide.src.replace(/\.(?:jpe?g|png|webp)$/i, "-mobile.webp")}
               />
               <source
                 type="image/webp"
-                srcSet={slide.src.replace(/\.(jpe?g|png)$/i, ".webp")}
+                srcSet={slide.src.replace(/\.(?:jpe?g|png|webp)$/i, ".webp")}
               />
               <img
-                src={slide.src.replace(/\.(jpe?g|png)$/i, ".webp")}
+                src={slide.src.replace(/\.(?:jpe?g|png|webp)$/i, ".webp")}
                 alt={slide.caption}
                 width="1200"
                 height="760"

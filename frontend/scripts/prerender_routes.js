@@ -49,7 +49,7 @@ const HOMEPAGE_FAQS = [
   },
   {
     q: "Which Kolkata micro-markets offer strong capital appreciation and rental yield?",
-    a: "Rental yields and capital appreciation in New Town Action Areas and Rajarhat vary by project; ask us for current data. Tenant demand is supported by corporate workforce hiring across Salt Lake Sector V and the Silicon Valley IT corridor. Along EM Bypass, connectivity from the Orange Line metro and multi-specialty hospitals draw buyer interest, while New Alipore remains a South Kolkata residential enclave for long-term ownership.",
+    a: "New Town (Action Areas I-III) quotes Rs 6,200 to Rs 9,500 per sq.ft. with 3.0% to 4.2% indicative rental yield, Rajarhat spans Rs 5,200 to Rs 7,800 per sq.ft., EM Bypass ranges Rs 11,500 to Rs 17,500 per sq.ft., and New Alipore ranges Rs 12,500 to Rs 19,500 per sq.ft. (Indicative 2026 market ranges; exact rates vary by tower, floor rise & RERA phase.)",
   },
   {
     q: "Does Astittva Marketing handle secondary market resale properties in Kolkata?",
@@ -62,6 +62,9 @@ const AGENT_PAGES_PARSED = loadExportedData("../src/data/agentPages.js", "AGENT_
 const SEO_OVERRIDES_BLOGS = loadExportedData("../src/data/seoOverrides.js", "BLOG_SEO_OVERRIDES") || {};
 const SEO_OVERRIDES_CALCS = loadExportedData("../src/data/seoOverrides.js", "CALCULATOR_SEO_OVERRIDES") || {};
 const CALCULATOR_GUIDES_PARSED = loadExportedData("../src/data/calculatorGuides.js", "CALCULATOR_GUIDES") || {};
+const REVIEWS_SEO_PARSED = loadExportedData("../src/data/reviewsData.js", "REVIEWS_PAGE_SEO") || {};
+const REVIEWS_TRUST_HIGHLIGHTS = loadExportedData("../src/data/reviewsData.js", "VERIFIED_TRUST_HIGHLIGHTS") || [];
+const REVIEWS_WORKFLOWS = loadExportedData("../src/data/reviewsData.js", "CLIENT_STORY_WORKFLOWS") || [];
 
 function escapeHtml(val) {
   return String(val == null ? "" : val)
@@ -74,10 +77,17 @@ function escapeHtml(val) {
 function sanitizeStaticBlogBody(rawHtml) {
   if (!rawHtml || typeof rawHtml !== "string") return "";
   return rawHtml
+    .replace(/^\s*```(?:html|markdown|md)?\s*\r?\n?/i, "")
+    .replace(/\r?\n?\s*```\s*$/i, "")
+    .replace(/<!DOCTYPE\b[^>]*>/gi, "")
+    .replace(/<head\b[^>]*>[\s\S]*?<\/head>/gi, "")
+    .replace(/<\/?(?:html|body)\b[^>]*>/gi, "")
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
     .replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, "")
     .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/<(main|header|footer)(\s[^>]*)?>/gi, (_, _tag, attrs) => `<div${attrs || ""}>`)
+    .replace(/<\/(main|header|footer)\s*>/gi, "</div>")
     .replace(/<h1(\b[^>]*)?>/gi, "<h2$1>")
     .replace(/<\/h1>/gi, "</h2>");
 }
@@ -90,13 +100,28 @@ function loadPropertySeoHelpers() {
     .replace(/^\s*export\s+const\s+/gm, "const ");
   const sandbox = { module: { exports: {} }, exports: {} };
   vm.runInNewContext(
-    `${raw}\nmodule.exports = { isObjectIdHex, isCleanPropertySlug, buildPropertySlug, assignDeterministicPropertySlugs, formatPropertyTitleName, formatCleanAreaName, formatBhkSummary, formatTitlePriceToken, formatPropertySeoTitle, formatPropertySeoDescription, formatPropertyAreaDisplay, formatPropertyLocationDisplay, formatPropertyPriceDisplay };`,
+    `${raw}\nmodule.exports = { isObjectIdHex, isCleanPropertySlug, buildPropertySlug, assignDeterministicPropertySlugs, formatPropertyTitleName, formatCleanAreaName, formatBhkSummary, formatTitlePriceToken, formatPropertySeoTitle, formatPropertySeoDescription, formatPropertyAreaDisplay, formatPropertyLocationDisplay, formatPropertyPriceDisplay, getLocalityBreadcrumbTarget };`,
+    sandbox
+  );
+  return sandbox.module.exports;
+}
+
+function loadBlogFaqsHelpers() {
+  const abs = path.resolve(__dirname, "../src/lib/blogFaqs.js");
+  const raw = fs
+    .readFileSync(abs, "utf8")
+    .replace(/^\s*export\s+function\s+/gm, "function ")
+    .replace(/^\s*export\s+const\s+/gm, "const ");
+  const sandbox = { module: { exports: {} }, exports: {} };
+  vm.runInNewContext(
+    `${raw}\nmodule.exports = { extractInlineFaqsFromHtml, extractOrBuildBlogFaqs };`,
     sandbox
   );
   return sandbox.module.exports;
 }
 
 const PROPERTY_SEO = loadPropertySeoHelpers();
+const BLOG_FAQS = loadBlogFaqsHelpers();
 
 function getOrganizationSchema() {
   return {
@@ -105,6 +130,7 @@ function getOrganizationSchema() {
     "@id": `${SITE_DOMAIN}/#organization`,
     name: "Astittva Marketing",
     legalName: "Astittva Marketing Private Limited",
+    alternateName: "Astittva Marketing Pvt Ltd",
     url: SITE_DOMAIN,
     logo: BRAND_LOGO_URL,
     image: OG_IMAGE,
@@ -125,7 +151,7 @@ function getOrganizationSchema() {
     },
     description:
       "Astittva Marketing is a registered real estate consultancy and property advisory firm in Kolkata (WBRERA/A/NOR/2026/001132), specializing in residential and commercial investments in New Town, Rajarhat, and Salt Lake.",
-    telephone: "+91 92303 74700",
+    telephone: "+91-9230374700",
     email: "admin@astittva.in",
     priceRange: "₹₹₹₹",
     currenciesAccepted: "INR",
@@ -146,8 +172,10 @@ function getOrganizationSchema() {
       "Kolkata",
       "New Town",
       "Rajarhat",
-      "Salt Lake",
       "EM Bypass",
+      "South Kolkata",
+      "Salt Lake",
+      "Howrah",
       "New Alipore",
       "Action Area I",
       "Action Area II",
@@ -194,12 +222,16 @@ function buildBreadcrumbSchema(items = []) {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: items.map((item, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: item.name,
-      item: item.path.startsWith("http") ? item.path : `${SITE_DOMAIN}${item.path}`,
-    })),
+    itemListElement: items.map((item, index) => {
+      const rawPath = item.path || "/";
+      const cleanPath = rawPath === "/" ? "/" : `/${rawPath.replace(/^\/+|\/+$/g, "")}`;
+      return {
+        "@type": "ListItem",
+        position: index + 1,
+        name: item.name,
+        item: rawPath.startsWith("http") ? rawPath : `${SITE_DOMAIN}${cleanPath}`,
+      };
+    }),
   };
 }
 
@@ -232,6 +264,7 @@ function buildSchemasForPage(page, canonicalUrl, finalDesc) {
     return [
       getOrganizationSchema(),
       getWebSiteSchema(),
+      buildBreadcrumbSchema([{ name: "Home", path: "/" }]),
       buildFaqSchema(HOMEPAGE_FAQS),
     ];
   }
@@ -270,14 +303,19 @@ function buildSchemasForPage(page, canonicalUrl, finalDesc) {
       },
       mainEntityOfPage: canonicalUrl,
     };
-    return [
+    const { faqs: blogFaqs } = BLOG_FAQS.extractOrBuildBlogFaqs(b);
+    const blogSchemas = [
       blogSchema,
       buildBreadcrumbSchema([
         { name: "Home", path: "/" },
-        { name: "Blog", path: "/blogs" },
+        { name: "Blogs", path: "/blogs" },
         { name: b.title || page.h1, path: normPath },
       ]),
     ];
+    if (blogFaqs.length > 0) {
+      blogSchemas.push(buildFaqSchema(blogFaqs));
+    }
+    return blogSchemas;
   }
 
   if (normPath.startsWith("/locations/")) {
@@ -382,11 +420,13 @@ function buildSchemasForPage(page, canonicalUrl, finalDesc) {
         },
       },
     };
+    const locBc = PROPERTY_SEO.getLocalityBreadcrumbTarget(p);
     return [
       propSchema,
       buildBreadcrumbSchema([
         { name: "Home", path: "/" },
         { name: "Properties", path: "/properties" },
+        { name: locBc.name, path: locBc.path },
         { name: displayName, path: normPath },
       ]),
     ];
@@ -396,7 +436,7 @@ function buildSchemasForPage(page, canonicalUrl, finalDesc) {
     getOrganizationSchema(),
     buildBreadcrumbSchema([
       { name: "Home", path: "/" },
-      { name: page.rawTitle || page.h1, path: normPath },
+      { name: page.breadcrumbName || page.rawTitle || page.h1, path: normPath },
     ]),
   ];
 }
@@ -511,7 +551,7 @@ const STATIC_PAGES = [
       },
       {
         h2: "High-Growth Corridors and Investment Considerations Across Kolkata",
-        content: "Rental yields and capital appreciation in New Town, Rajarhat, EM Bypass, and New Alipore vary by project; ask us for current data backed by registered transaction benchmarks. Sustained tenant and end-user demand is supported by corporate hiring across Salt Lake Sector V, New Town IT hubs, and expanding metro corridors.",
+        content: "Indicative 2026 Kolkata benchmarks span ₹6,200–₹9,500/sq.ft. (3.0%–4.2% gross rental yield) in New Town Action Areas, ₹5,200–₹7,800/sq.ft. in Rajarhat, ₹11,500–₹17,500/sq.ft. along EM Bypass, and ₹12,500–₹19,500/sq.ft. in New Alipore. Indicative 2026 market ranges; exact rates vary by tower, floor rise & RERA phase.",
       },
     ],
   },
@@ -655,6 +695,27 @@ const STATIC_PAGES = [
         h2: "Quarterly Market Trends & Supply-Demand Dynamics",
         content: "We analyze quarterly launch trends, inventory overhang levels, and absorption patterns across Kolkata's mid-income, premium, and ultra-luxury residential segments, providing investors with forward-looking clarity.",
       },
+    ],
+  },
+  {
+    path: "/reviews",
+    title: REVIEWS_SEO_PARSED.title || "Astittva Marketing Reviews: Verified Kolkata Buyer Stories",
+    rawTitle: "Reviews",
+    breadcrumbName: "Reviews",
+    description:
+      REVIEWS_SEO_PARSED.description ||
+      "Read verified Kolkata homebuyer reviews & site-visit stories for Astittva Marketing (WBRERA/A/NOR/2026/001132). 0% buyer brokerage & RERA-checked flats.",
+    h1: "Client Reviews & Verified Kolkata Buyer Stories",
+    lead: "Independent buyer advisory across New Town, Rajarhat, EM Bypass, Salt Lake, and South Kolkata backed by 0% primary buyer brokerage, 30-year EC & title scrutiny, and official WBRERA registration (WBRERA/A/NOR/2026/001132).",
+    sections: [
+      ...REVIEWS_TRUST_HIGHLIGHTS.map((item) => ({
+        h2: `${item.badge}: ${item.title} (${item.value})`,
+        content: item.detail,
+      })),
+      ...REVIEWS_WORKFLOWS.map((story) => ({
+        h2: `${story.corridor}: ${story.headline}`,
+        content: `${story.summary} Verified checkpoints: ${story.highlights.join(", ")}.`,
+      })),
     ],
   },
   {
@@ -1254,12 +1315,28 @@ function buildCrawlableBody(page, context = {}) {
   if (isEnrichedCalc) {
     sectionsHtml = buildCalculatorGuideAndFaqHtml(page);
   } else if (page.type === "blog") {
-    const rawBody = page.blog && page.blog.body ? sanitizeStaticBlogBody(page.blog.body) : "";
+    const blogObj = page.blog || { slug: (page.path || "").replace(/^\/blogs\//, ""), title: page.h1, short_description: page.lead, body: "" };
+    const { faqs: blogFaqs, hasInlineFaqSection } = BLOG_FAQS.extractOrBuildBlogFaqs(blogObj);
+    const rawBody = blogObj.body ? sanitizeStaticBlogBody(blogObj.body) : "";
+    const extraFaqHtml =
+      !hasInlineFaqSection && blogFaqs.length > 0
+        ? `
+      <section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;">
+        <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 14px;">Frequently Asked Questions</h2>
+        ${blogFaqs
+          .map(
+            (f) =>
+              `<div style="margin:12px 0;padding:14px;background:#FFF8F4;border:1px solid #EAE0D5;border-radius:6px;"><h3 style="margin:0 0 6px;font-size:16px;color:#201B15;">${escapeHtml(f.q)}</h3><p style="margin:0;font-size:14px;color:#4A4A4A;line-height:1.65;">${escapeHtml(f.a)}</p></div>`
+          )
+          .join("\n")}
+      </section>`
+        : "";
     if (rawBody) {
       sectionsHtml = `
       <article class="blog-prose" style="margin:28px 0;padding:28px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;font-family:'Manrope',sans-serif;font-size:16px;line-height:1.8;color:#201B15;">
         ${rawBody}
       </article>
+      ${extraFaqHtml}
     `;
     } else {
       const fallbackSections = (page.sections || [])
@@ -1276,6 +1353,7 @@ function buildCrawlableBody(page, context = {}) {
         <p style="margin:0 0 14px;">${escapeHtml(page.lead || "")}</p>
         ${fallbackSections}
       </article>
+      ${extraFaqHtml}
     `;
     }
   } else if (page.path && page.path.startsWith("/locations/")) {
@@ -1312,6 +1390,7 @@ function buildCrawlableBody(page, context = {}) {
           <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">${escapeHtml(locObj.name)} Real Estate Overview &amp; Price Benchmarks</h2>
           ${overviewParas}
           <p style="margin:14px 0 0;font-size:14px;color:#3B0A11;font-weight:600;">Starting Capital: ${escapeHtml(locObj.startingPrice)} | Avg Rate: ${escapeHtml(locObj.avgSqftRate)} | Rental Yield: ${escapeHtml(locObj.rentalYield)}</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:#544341;">Indicative 2026 market ranges; exact rates vary by tower, floor rise &amp; RERA phase.</p>
         </section>
         ${connHtml ? `<section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;"><h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Connectivity &amp; Infrastructure</h2><ul style="padding-left:20px;line-height:1.75;color:#3A3A3A;">${connHtml}</ul></section>` : ""}
         ${locPropsHtml ? `<section style="margin:28px 0;padding:24px;background:#F9F6F0;border:1px solid #E8DED2;border-radius:8px;"><h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 12px;">Verified Projects in ${escapeHtml(locObj.name)}</h2><div>${locPropsHtml}</div></section>` : ""}
@@ -1329,6 +1408,20 @@ function buildCrawlableBody(page, context = {}) {
       </section>`
       )
       .join("\n");
+
+    const visibleFaqSource = page.path === "/" ? HOMEPAGE_FAQS : page.type === "agent" && Array.isArray(page.faqs) ? page.faqs : [];
+    if (visibleFaqSource.length > 0) {
+      sectionsHtml += `
+      <section style="margin:28px 0;padding:24px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;">
+        <h2 style="font-family:'Cinzel',serif;font-size:22px;color:#3B0A11;margin:0 0 14px;">Frequently Asked Questions</h2>
+        ${visibleFaqSource
+          .map(
+            (faq) =>
+              `<div style="margin:12px 0;padding:14px;background:#FFF8F4;border:1px solid #EAE0D5;border-radius:6px;"><h3 style="margin:0 0 6px;font-size:16px;color:#201B15;">${escapeHtml(faq.q)}</h3><p style="margin:0;font-size:14px;color:#4A4A4A;line-height:1.65;">${escapeHtml(faq.a)}</p></div>`
+          )
+          .join("\n")}
+      </section>`;
+    }
   }
 
   let contextualLinksHtml = "";
@@ -1551,6 +1644,97 @@ function buildCrawlableBody(page, context = {}) {
     `;
   }
 
+  if (page.path === "/") {
+    return `
+      <div class="prerender-shell prerender-shell-home" style="width:100%;margin:0;padding:0;font-family:'Raleway','Manrope',sans-serif;background:#FFF8F4;color:#201B15;">
+        <div style="background:linear-gradient(135deg,#31070C 0%,#450C13 60%,#260508 100%);color:#FFF8EF;">
+          <header data-nosnippet style="max-width:1440px;margin:0 auto;padding:14px 20px 0;">
+            <div style="background:linear-gradient(135deg,#3B0A11 0%,#5B1119 100%);border:1px solid rgba(217,179,108,0.45);border-radius:14px;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+              <a href="/" style="text-decoration:none;font-family:'Cinzel',serif;font-size:18px;font-weight:700;letter-spacing:0.16em;color:#FFF8EF;">
+                ASTITTVA MARKETING
+              </a>
+              <nav data-nosnippet aria-label="Main Navigation" style="display:flex;gap:14px;flex-wrap:wrap;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">
+                <a href="/" style="color:#F2D49A;text-decoration:none;">Home.</a>
+                <a href="/properties" style="color:#FFF8EF;text-decoration:none;">Properties.</a>
+                <a href="/resale" style="color:#FFF8EF;text-decoration:none;">Resale.</a>
+                <a href="/calculators" style="color:#FFF8EF;text-decoration:none;">Calculators.</a>
+                <a href="/blogs" style="color:#FFF8EF;text-decoration:none;">Journal.</a>
+                <a href="/news" style="color:#FFF8EF;text-decoration:none;">News.</a>
+                <a href="/reviews" style="color:#FFF8EF;text-decoration:none;">Reviews.</a>
+                <a href="/career" style="color:#FFF8EF;text-decoration:none;">Careers.</a>
+                <a href="/about" style="color:#FFF8EF;text-decoration:none;">About.</a>
+                <a href="/contact" style="color:#FFF8EF;text-decoration:none;">Contact.</a>
+              </nav>
+            </div>
+          </header>
+
+          <section style="max-width:1280px;margin:0 auto;padding:34px 24px 44px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px;">
+            <div style="flex:1 1 460px;max-width:600px;">
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:#F2D49A;margin-bottom:12px;">
+                WBRERA-Registered Real Estate Consultant · Est. 2026
+              </div>
+              <h1 style="font-family:'Playfair Display','Cinzel',serif;font-size:38px;color:#FFF8EF;line-height:1.12;margin:0 0 16px;">
+                ${page.h1}
+              </h1>
+              <p style="font-size:16px;line-height:1.68;color:#FAEFE5;margin:0;">
+                ${page.lead}
+              </p>
+            </div>
+            <div style="flex:1 1 320px;max-width:560px;border-radius:14px;overflow:hidden;border:1px solid rgba(217,179,108,0.45);background:#260508;">
+              <picture>
+                <source type="image/webp" media="(max-width: 768px)" srcset="/images/luxe/biswa_bangla_gate-mobile.webp" />
+                <source type="image/webp" srcset="/images/luxe/biswa_bangla_gate.webp" />
+                <img src="/images/luxe/biswa_bangla_gate.webp" alt="Biswa Bangla Gate · New Town, Kolkata" width="1200" height="760" loading="eager" fetchpriority="high" decoding="sync" style="display:block;width:100%;height:auto;max-height:360px;object-fit:cover;" />
+              </picture>
+            </div>
+          </section>
+        </div>
+
+        <div style="max-width:1140px;margin:0 auto;padding:32px 24px 60px;">
+          <main>
+            ${sectionsHtml}
+            ${contextualLinksHtml}
+          </main>
+
+          <footer data-nosnippet style="margin-top:50px;padding-top:28px;border-top:1px solid #EAE0D5;font-size:13px;color:#555;line-height:1.8;">
+            <div style="margin-bottom:20px;padding:16px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:6px;">
+              <div style="font-family:'Cinzel',serif;font-size:15px;color:#3B0A11;margin-bottom:8px;font-weight:700;">
+                Kolkata Real Estate Micro-Markets &amp; Advisory Portals
+              </div>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:600;">
+                <a href="/new-town-real-estate-agent" style="color:#B4773F;text-decoration:none;">New Town Agent.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/rajarhat-property-consultant" style="color:#B4773F;text-decoration:none;">Rajarhat Consultant.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/salt-lake-real-estate-agent" style="color:#B4773F;text-decoration:none;">Salt Lake Agent.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/locations/new-town-rajarhat" style="color:#B4773F;text-decoration:none;">New Town &amp; Rajarhat.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/locations/em-bypass" style="color:#B4773F;text-decoration:none;">EM Bypass Kolkata.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/locations/new-alipore" style="color:#B4773F;text-decoration:none;">New Alipore Kolkata.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/properties" style="color:#B4773F;text-decoration:none;">Luxury Properties.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/resale" style="color:#B4773F;text-decoration:none;">Resale Portfolio.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/calculators" style="color:#B4773F;text-decoration:none;">Financial Calculators.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/blogs" style="color:#B4773F;text-decoration:none;">Market Insights.</a>
+                <span style="color:#CCC;">•</span>
+                <a href="/reviews" style="color:#B4773F;text-decoration:none;">Client Reviews.</a>
+              </div>
+            </div>
+            <p><strong>Astittva Marketing Private Limited</strong> — Real Estate Consultants &amp; Advisory.</p>
+            <p>Office: PS IXL Building, 5th Floor, Room 511, Biswa Bangla Sarani, Atghara, New Town, Kolkata 700136.</p>
+            <p>Direct Advisory: +91 92303 74700. Email: admin@astittva.in.</p>
+            <p style="color:#B4773F;font-weight:600;margin-top:6px;">WBRERA Reg. No: WBRERA/A/NOR/2026/001132</p>
+          </footer>
+        </div>
+      </div>
+    `;
+  }
+
   return `
     <div class="prerender-shell" style="max-width:1140px;margin:0 auto;padding:40px 24px 60px;font-family:'Manrope',sans-serif;color:#1C1C1C;">
       <header data-nosnippet style="margin-bottom:32px;border-bottom:1px solid #EAE0D5;padding-bottom:20px;">
@@ -1569,24 +1753,13 @@ function buildCrawlableBody(page, context = {}) {
           <a href="/calculators" style="color:#3B0A11;text-decoration:none;">Calculators.</a>
           <a href="/blogs" style="color:#3B0A11;text-decoration:none;">Journal.</a>
           <a href="/news" style="color:#3B0A11;text-decoration:none;">News.</a>
+          <a href="/reviews" style="color:#3B0A11;text-decoration:none;">Reviews.</a>
           <a href="/career" style="color:#3B0A11;text-decoration:none;">Careers.</a>
           <a href="/about" style="color:#3B0A11;text-decoration:none;">About.</a>
           <a href="/contact" style="color:#3B0A11;text-decoration:none;">Contact.</a>
         </nav>
       </header>
 
-      ${page.path === "/" ? `
-      <div style="margin-bottom:32px;padding:32px 28px;border-radius:14px;background:linear-gradient(135deg,#31070C 0%,#450C13 60%,#260508 100%);color:#FFF8EF;">
-        <div style="font-size:11px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:#F2D49A;margin-bottom:10px;">
-          WBRERA-Registered Real Estate Consultant · Est. 2026
-        </div>
-        <h1 style="font-family:'Playfair Display','Cinzel',serif;font-size:34px;color:#FFF8EF;line-height:1.18;margin:0 0 14px;">
-          ${page.h1}
-        </h1>
-        <p style="font-size:16px;line-height:1.7;color:#FAEFE5;max-width:860px;margin:0;">
-          ${page.lead}
-        </p>
-      </div>` : `
       <div style="margin-bottom:32px;">
         <h1 style="font-family:'Cinzel',serif;font-size:32px;color:#3B0A11;line-height:1.25;margin:0 0 16px;">
           ${page.h1}
@@ -1594,7 +1767,7 @@ function buildCrawlableBody(page, context = {}) {
         <p style="font-size:17px;line-height:1.75;color:#4A4A4A;max-width:880px;margin:0;">
           ${page.lead}
         </p>
-      </div>`}
+      </div>
 
       <main>
         ${sectionsHtml}
@@ -1626,6 +1799,8 @@ function buildCrawlableBody(page, context = {}) {
             <a href="/calculators" style="color:#B4773F;text-decoration:none;">Financial Calculators.</a>
             <span style="color:#CCC;">•</span>
             <a href="/blogs" style="color:#B4773F;text-decoration:none;">Market Insights.</a>
+            <span style="color:#CCC;">•</span>
+            <a href="/reviews" style="color:#B4773F;text-decoration:none;">Client Reviews.</a>
           </div>
         </div>
         <p><strong>Astittva Marketing Private Limited</strong> — Real Estate Consultants &amp; Advisory.</p>

@@ -3,8 +3,9 @@ import { useParams, Link } from "react-router-dom";
 import { Calendar, ArrowLeft, ArrowUpRight } from "lucide-react";
 import api, { isGoogleDriveImage, driveImageUrl, driveProxyUrl, getGoogleDriveFileId } from "@/lib/api";
 import Seo from "@/components/Seo";
-import { buildBreadcrumbSchema, BRAND_LOGO_URL, SITE_URL } from "@/lib/seoConfig";
+import { buildBreadcrumbSchema, buildFaqSchema, BRAND_LOGO_URL, SITE_URL } from "@/lib/seoConfig";
 import { sanitizeBlogHtml } from "@/lib/sanitize";
+import { extractOrBuildBlogFaqs } from "@/lib/blogFaqs";
 import { resolveBlogImage, pickBlogFallback } from "@/lib/blogImages";
 import ShareButton from "@/components/ShareButton";
 import SafeImage from "@/components/SafeImage";
@@ -154,8 +155,15 @@ export default function BlogDetailPage() {
 
   const blogBreadcrumbs = [
     { name: "Home", path: "/" },
-    { name: "Blog", path: "/blogs" },
+    { name: "Blogs", path: "/blogs" },
     { name: blog.title, path: `/blogs/${blog.slug}` },
+  ];
+
+  const { faqs: blogFaqs, hasInlineFaqSection } = extractOrBuildBlogFaqs(blog);
+  const blogSchemas = [
+    jsonLd,
+    buildBreadcrumbSchema(blogBreadcrumbs),
+    ...(blogFaqs.length > 0 ? [buildFaqSchema(blogFaqs)] : []),
   ];
 
   return (
@@ -169,7 +177,7 @@ export default function BlogDetailPage() {
         publishedTime={blog.publish_date || blog.created_at}
         modifiedTime={blog.updated_at || blog.publish_date || blog.created_at}
         author={blog.author || "Astittva Editorial"}
-        schema={[jsonLd, buildBreadcrumbSchema(blogBreadcrumbs)]}
+        schema={blogSchemas}
       />
 
       {/* ============== HERO ============== */}
@@ -177,12 +185,12 @@ export default function BlogDetailPage() {
         <div className="max-w-[1200px] mx-auto px-6 sm:px-8">
           <div className="max-w-[820px]">
             {/* Breadcrumb Navigation */}
-            <nav data-nosnippet="" aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#544341] mb-6 font-sans">
-              <Link to="/" className="hover:text-copper transition-colors">Home</Link>
+            <nav data-nosnippet="" aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#544341] mb-6 font-sans">
+              <Link to="/" className="hover:text-copper transition-colors inline-flex items-center min-h-[44px] px-1">Home</Link>
               <span>/</span>
-              <Link to="/blogs" className="hover:text-copper transition-colors">The Journal</Link>
+              <Link to="/blogs" className="hover:text-copper transition-colors inline-flex items-center min-h-[44px] px-1">The Journal</Link>
               <span>/</span>
-              <span className="text-copper font-medium truncate max-w-[280px] sm:max-w-md">{blog.title}</span>
+              <span className="text-copper font-medium truncate max-w-[280px] sm:max-w-md px-1">{blog.title}</span>
             </nav>
 
             <div className="flex items-center justify-between gap-4 mb-8">
@@ -271,6 +279,37 @@ export default function BlogDetailPage() {
               data-testid="blog-body"
               dangerouslySetInnerHTML={{ __html: sanitizeBlogHtml(blog.body) }}
             />
+
+            {!hasInlineFaqSection && blogFaqs.length > 0 && (
+              <section
+                aria-labelledby="blog-faq-heading"
+                data-testid="blog-faq-section"
+                className="mt-10 p-6 sm:p-8 rounded-xl bg-white border border-[#DAC1BF]"
+              >
+                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8A501C]">
+                  Kolkata Buyer Answers
+                </span>
+                <h2
+                  id="blog-faq-heading"
+                  className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#201B15] mt-1 mb-5"
+                >
+                  Frequently Asked Questions
+                </h2>
+                <div className="space-y-4">
+                  {blogFaqs.map((faq, idx) => (
+                    <div
+                      key={idx}
+                      className="p-4 sm:p-5 rounded-lg bg-[#FFF8F4] border border-[#DAC1BF]/80"
+                    >
+                      <h3 className="font-serif-display text-lg font-semibold text-[#2C0002] mb-1.5">
+                        {faq.q}
+                      </h3>
+                      <p className="text-sm text-[#544341] leading-relaxed">{faq.a}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* Contextual Locality & Investment Linking */}
             <div className="mt-12 p-6 rounded-[8px] bg-white border border-[#DAC1BF] text-[#201B15]">

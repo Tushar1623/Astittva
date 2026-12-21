@@ -27,6 +27,8 @@ const JobDetailPage = lazy(() => import("@/pages/careers/JobDetailPage"));
 const JobApplyPage = lazy(() => import("@/pages/careers/JobApplyPage"));
 const ApplicationSuccessPage = lazy(() => import("@/pages/careers/ApplicationSuccessPage"));
 const CalculatorsLandingPage = lazy(() => import("@/pages/calculators/CalculatorsLandingPage"));
+const GuideDetailFallback = null;
+const ReviewsPage = lazy(() => import("@/pages/ReviewsPage"));
 const GuidesPage = lazy(() => import("@/pages/GuidesPage"));
 const CalculatorDetailPage = lazy(() => import("@/pages/calculators/CalculatorDetailPage"));
 const LocationDetailPage = lazy(() => import("@/pages/LocationDetailPage"));
@@ -55,13 +57,12 @@ const AdminRecruitmentApplicationsPage = lazy(() => import("@/pages/admin/AdminR
 function RouteFallback() {
   return (
     <div
-      className="w-full min-h-[60vh] flex items-center justify-center"
+      className="w-full min-h-[75vh] bg-[#FFF8F4] flex items-center justify-center"
       aria-busy="true"
       data-testid="route-loading"
     >
-      <span className="text-[10px] tracking-[0.4em] uppercase text-copper/60">
-        Loading…
-      </span>
+      <div className="w-8 h-8 rounded-full border-2 border-[#DAC1BF] border-t-[#4B0F0F] animate-spin" />
+      <span className="sr-only">Loading page…</span>
     </div>
   );
 }
@@ -106,6 +107,7 @@ function App() {
                     <Route path="/careers/application-success" element={<ApplicationSuccessPage />} />
                     <Route path="/about" element={<AboutPage />} />
                     <Route path="/contact" element={<ContactPage />} />
+                    <Route path="/reviews" element={<ReviewsPage />} />
                     <Route path="*" element={<NotFoundPage />} />
                   </Route>
 

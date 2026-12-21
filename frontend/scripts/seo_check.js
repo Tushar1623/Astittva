@@ -20,10 +20,22 @@ function decodeHtmlEntities(str) {
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;|&#x27;|&apos;/g, "'")
+    .replace(/&#39;|&#x27;|&apos;|&rsquo;|&lsquo;/g, "'")
+    .replace(/&ldquo;|&rdquo;/g, '"')
+    .replace(/&nbsp;/g, " ")
     .replace(/&ndash;/g, "–")
     .replace(/&mdash;/g, "—")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+function normalizeForVisibleMatch(str) {
+  return decodeHtmlEntities(String(str || "").replace(/<[^>]+>/g, " "))
+    .replace(/[’‘]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 }
 
 function getAllFiles(dir, out = []) {
@@ -96,7 +108,14 @@ function runSeoCheck() {
     }
   }
 
-  // 1c. Validate built .htaccess preserves DirectorySlash Off, 301 trailing-slash redirect, property ID 301s, and filter X-Robots-Tag rules
+  if (!sitemapUrls.has("https://astittva.in/reviews")) {
+    errors.push('sitemap.xml is missing "https://astittva.in/reviews"');
+  }
+  if (/https-astittva-in-aramya-greens/i.test(sitemapXml)) {
+    errors.push('sitemap.xml must not contain broken slug "https-astittva-in-aramya-greens"');
+  }
+
+  // 1c. Validate built .htaccess preserves DirectorySlash Off, 301 trailing-slash redirect, property ID 301s, Aramya Greens redirect, reviews allowlist, and filter X-Robots-Tag rules
   const buildHtaccessPath = path.join(BUILD_DIR, ".htaccess");
   if (!fs.existsSync(buildHtaccessPath)) {
     errors.push(`Missing .htaccess in build directory: ${buildHtaccessPath}`);
@@ -126,6 +145,12 @@ function runSeoCheck() {
     }
     if (!/IMMUTABLE_STATIC/i.test(htaccess) || !/max-age=31536000,\s*immutable/i.test(htaccess)) {
       errors.push("build/.htaccess is missing long-lived immutable Cache-Control rules for static bundles/fonts");
+    }
+    if (!/RewriteRule\s+\^blogs\/https-astittva-in-aramya-greens\/\?\$\s+https:\/\/astittva\.in\/blogs\/plots-in-kolkata-aramya-greens-hatisala\s+\[R=301,L\]/i.test(htaccess)) {
+      errors.push("build/.htaccess is missing single-hop 301 redirect from blogs/https-astittva-in-aramya-greens to https://astittva.in/blogs/plots-in-kolkata-aramya-greens-hatisala");
+    }
+    if (!/RewriteCond\s+%\{REQUEST_URI\}\s+\^\/\([^)]*\breviews\b[^)]*\)/i.test(htaccess)) {
+      errors.push('build/.htaccess route allowlist is missing "reviews"');
     }
   }
 
@@ -163,6 +188,18 @@ function runSeoCheck() {
   // 3. Validate each prerendered page HTML
   let checkedPages = 0;
   let checkedCalculatorPages = 0;
+  let checkedLocationPages = 0;
+  let checkedBlogPages = 0;
+  let checkedReviewsPages = 0;
+  const REQUIRED_AREAS_SERVED = [
+    "Kolkata",
+    "New Town",
+    "Rajarhat",
+    "EM Bypass",
+    "South Kolkata",
+    "Salt Lake",
+    "Howrah",
+  ];
   const PROBLEM2_CALC_EXPECTATIONS = {
     "calculators/property-affordability/index.html": {
       title: "How Much House Can I Afford? India Calculator (₹) | Astittva",
@@ -256,17 +293,80 @@ function runSeoCheck() {
       }
     });
 
-    // 3f. Homepage must include a RealEstateAgent JSON-LD block & preserve full brand in schema/og:site_name
+    // 3f. Homepage and /contact must include RealEstateAgent JSON-LD referencing shared @id & WBRERA/contact fields
     const ogSiteNameTag = metaTags.find((tag) => (extractTagAttr(tag, "property") || "").toLowerCase() === "og:site_name");
     if (!ogSiteNameTag || (extractTagAttr(ogSiteNameTag, "content") || "").trim() !== "Astittva Marketing") {
       errors.push(`${rel}: Missing or altered og:site_name (expected "Astittva Marketing")`);
     }
-    if (rel === "index.html") {
+    if (rel === "index.html" || rel === "contact/index.html") {
       const realEstateAgent = parsedSchemas.find((s) => s && s["@type"] === "RealEstateAgent");
       if (!realEstateAgent) {
-        errors.push(`${rel}: Missing RealEstateAgent JSON-LD schema block on homepage`);
-      } else if (realEstateAgent.name !== "Astittva Marketing") {
-        errors.push(`${rel}: RealEstateAgent JSON-LD name should remain "Astittva Marketing", found "${realEstateAgent.name}"`);
+        errors.push(`${rel}: Missing RealEstateAgent JSON-LD schema block`);
+      } else {
+        if (realEstateAgent["@id"] !== "https://astittva.in/#organization") {
+          errors.push(`${rel}: RealEstateAgent @id expected "https://astittva.in/#organization", found "${realEstateAgent["@id"]}"`);
+        }
+        if (realEstateAgent.name !== "Astittva Marketing") {
+          errors.push(`${rel}: RealEstateAgent name expected "Astittva Marketing", found "${realEstateAgent.name}"`);
+        }
+        if (realEstateAgent.identifier !== "WBRERA/A/NOR/2026/001132") {
+          errors.push(`${rel}: RealEstateAgent WBRERA identifier expected "WBRERA/A/NOR/2026/001132", found "${realEstateAgent.identifier}"`);
+        }
+        if (realEstateAgent.email !== "admin@astittva.in") {
+          errors.push(`${rel}: RealEstateAgent email expected "admin@astittva.in", found "${realEstateAgent.email}"`);
+        }
+        if (realEstateAgent.telephone !== "+91-9230374700") {
+          errors.push(`${rel}: RealEstateAgent telephone expected "+91-9230374700", found "${realEstateAgent.telephone}"`);
+        }
+        const areaNames = new Set(
+          (Array.isArray(realEstateAgent.areaServed) ? realEstateAgent.areaServed : []).map((a) =>
+            typeof a === "string" ? a : a?.name
+          )
+        );
+        for (const reqArea of REQUIRED_AREAS_SERVED) {
+          if (!areaNames.has(reqArea)) {
+            errors.push(`${rel}: RealEstateAgent areaServed is missing "${reqArea}"`);
+          }
+        }
+      }
+    }
+
+    // 3f-2. BreadcrumbList JSON-LD coverage and clean non-slash URL check
+    const requiresBreadcrumb =
+      rel === "index.html" ||
+      rel === "reviews/index.html" ||
+      rel === "about/index.html" ||
+      rel === "contact/index.html" ||
+      /^(properties|locations|blogs|calculators)\/[^/]+\/index\.html$/i.test(rel);
+    const breadcrumbSchema = parsedSchemas.find((s) => s && s["@type"] === "BreadcrumbList");
+    if (requiresBreadcrumb && (!breadcrumbSchema || !Array.isArray(breadcrumbSchema.itemListElement) || breadcrumbSchema.itemListElement.length === 0)) {
+      errors.push(`${rel}: Missing BreadcrumbList JSON-LD schema`);
+    }
+    if (breadcrumbSchema && Array.isArray(breadcrumbSchema.itemListElement)) {
+      for (const crumb of breadcrumbSchema.itemListElement) {
+        if (crumb?.item && crumb.item !== "https://astittva.in/" && crumb.item.endsWith("/")) {
+          errors.push(`${rel}: BreadcrumbList item URL must not end with "/": "${crumb.item}"`);
+        }
+      }
+    }
+
+    // 3f-3. Reviews page check (zero fake AggregateRating, exact title/canonical)
+    if (rel === "reviews/index.html") {
+      checkedReviewsPages++;
+      const currentTitle =
+        titleMatches.length > 0
+          ? decodeHtmlEntities(titleMatches[0][1]).replace(/\s+/g, " ").trim()
+          : "";
+      const expectedTitle = "Astittva Marketing Reviews: Verified Kolkata Buyer Stories";
+      if (currentTitle !== expectedTitle) {
+        errors.push(`${rel}: Expected exact <title> "${expectedTitle}", found "${currentTitle}"`);
+      }
+      const canonHref = canonicalTag ? (extractTagAttr(canonicalTag, "href") || "").trim() : "";
+      if (canonHref !== "https://astittva.in/reviews") {
+        errors.push(`${rel}: Expected canonical "https://astittva.in/reviews", found "${canonHref}"`);
+      }
+      if (/AggregateRating/i.test(html)) {
+        errors.push(`${rel}: Must NOT include fabricated AggregateRating schema`);
       }
     }
 
@@ -305,12 +405,21 @@ function runSeoCheck() {
       errors.push(`${rel}: <article> must not carry data-nosnippet`);
     }
 
-    // 3h. Built HTML must not exhibit live display glitches ("sqftsqft" or "New Town, New Town")
+    // 3h. Built HTML must not exhibit live display glitches, stale WBRERA/email strings, or broken Aramya blog links
     if (/sqftsqft/i.test(html)) {
       errors.push(`${rel}: Built HTML contains duplicate unit glitch "sqftsqft"`);
     }
     if (/New\s*Town,\s*New\s*Town/i.test(html)) {
       errors.push(`${rel}: Built HTML contains repeated locality glitch "New Town, New Town"`);
+    }
+    if (/WBRERA\s+Registration\s+Applied|\bRegistration\s+Applied\b|\bWBRERA\s+Pending\b/i.test(html)) {
+      errors.push(`${rel}: Built HTML contains deprecated WBRERA pending/applied wording`);
+    }
+    if (/sales@astittva\.in/i.test(html)) {
+      errors.push(`${rel}: Built HTML contains deprecated email "sales@astittva.in"`);
+    }
+    if (/href\s*=\s*["'][^"']*https-astittva-in-aramya-greens/i.test(html)) {
+      errors.push(`${rel}: Built HTML links to broken Aramya Greens slug`);
     }
 
     // 3i. Calculator pages: Problem 5 guide word count (>= 250), FAQPage (>= 4 questions), and Problem 2 title/desc integrity
@@ -361,7 +470,7 @@ function runSeoCheck() {
       }
     }
 
-    // 3j. Problem 6: Static HTML completeness on Property, Location, and Blog pages
+    // 3j. Problem 6 & Problem 7: Static HTML completeness, FAQPage & no placeholders on Property, Location, and Blog pages
     if (/^(properties|locations|blogs)\/[^/]+\/index\.html$/i.test(rel)) {
       if (!mainBlockMatch) {
         errors.push(`${rel}: Missing <main> container for static HTML content`);
@@ -373,31 +482,71 @@ function runSeoCheck() {
         if (rel.startsWith("properties/") && words.length < 80) {
           errors.push(`${rel}: Property static <main> too thin (${words.length} words < 80)`);
         } else if (rel.startsWith("locations/")) {
+          checkedLocationPages++;
           if (words.length < 250) {
             errors.push(`${rel}: Location static <main> too thin (${words.length} words < 250)`);
           }
           if (!/href="\/properties\/[a-z0-9-]+"/i.test(mainBlockMatch[2])) {
             errors.push(`${rel}: Location static <main> is missing verified /properties/<slug> links`);
           }
+          if (/Varies\s+by\s+project|ask\s+us\s+for\s+current/i.test(html)) {
+            errors.push(`${rel}: Location HTML still contains "Varies by project" / "ask us" placeholder`);
+          }
+          const locFaqSchema = parsedSchemas.find((s) => s && s["@type"] === "FAQPage");
+          if (!locFaqSchema || !Array.isArray(locFaqSchema.mainEntity) || locFaqSchema.mainEntity.length < 4) {
+            const count = locFaqSchema && Array.isArray(locFaqSchema.mainEntity) ? locFaqSchema.mainEntity.length : 0;
+            errors.push(`${rel}: Location FAQPage JSON-LD has ${count} question(s) (expected >= 4)`);
+          }
         } else if (rel.startsWith("blogs/")) {
+          checkedBlogPages++;
           if (words.length < 180) {
             errors.push(`${rel}: Blog static <main> too thin (${words.length} words < 180)`);
           }
           if (!/<article\b[^>]*class="blog-prose"/i.test(mainBlockMatch[2])) {
             errors.push(`${rel}: Blog static <main> is missing full prerendered <article class="blog-prose"> body`);
           }
+          const blogFaqSchema = parsedSchemas.find((s) => s && s["@type"] === "FAQPage");
+          if (!blogFaqSchema || !Array.isArray(blogFaqSchema.mainEntity) || blogFaqSchema.mainEntity.length < 3) {
+            const count = blogFaqSchema && Array.isArray(blogFaqSchema.mainEntity) ? blogFaqSchema.mainEntity.length : 0;
+            errors.push(`${rel}: Blog FAQPage JSON-LD has ${count} question(s) (expected >= 3)`);
+          }
+        }
+      }
+    }
+
+    // 3k. Ensure every FAQPage JSON-LD question is visibly rendered inside <main> (no hidden FAQ schema)
+    const anyFaqSchema = parsedSchemas.find((s) => s && s["@type"] === "FAQPage");
+    if (anyFaqSchema && Array.isArray(anyFaqSchema.mainEntity)) {
+      if (!mainBlockMatch) {
+        errors.push(`${rel}: FAQPage JSON-LD present without <main> visible container`);
+      } else {
+        const visibleMainNorm = normalizeForVisibleMatch(mainBlockMatch[2]);
+        for (const item of anyFaqSchema.mainEntity) {
+          const qNorm = normalizeForVisibleMatch(item?.name || "");
+          if (qNorm && !visibleMainNorm.includes(qNorm)) {
+            errors.push(`${rel}: FAQPage JSON-LD question missing from visible <main>: "${item.name}"`);
+          }
         }
       }
     }
   }
 
+  if (checkedReviewsPages !== 1) {
+    errors.push(`Expected 1 prerendered reviews/index.html page, found ${checkedReviewsPages}`);
+  }
+  if (checkedLocationPages < 3) {
+    errors.push(`Expected at least 3 prerendered location hub pages, found ${checkedLocationPages}`);
+  }
+  if (checkedBlogPages < 50) {
+    errors.push(`Expected at least 50 prerendered blog pages, found ${checkedBlogPages}`);
+  }
   if (checkedCalculatorPages < 14) {
     errors.push(
       `Expected at least 14 prerendered calculator pages in build/calculators/, found ${checkedCalculatorPages}`
     );
   }
 
-  console.log(`[SEO Check] Audited ${sitemapUrls.size} sitemap URL(s), ${checkedPages} built HTML page(s), and ${checkedCalculatorPages} calculator detail page(s).`);
+  console.log(`[SEO Check] Audited ${sitemapUrls.size} sitemap URL(s), ${checkedPages} built HTML page(s), ${checkedLocationPages} location hub(s), ${checkedBlogPages} blog post(s), and ${checkedCalculatorPages} calculator detail page(s).`);
   if (errors.length > 0) {
     console.error(`\n[SEO Check] FAILED with ${errors.length} error(s):`);
     errors.forEach((e) => console.error(`  - ${e}`));

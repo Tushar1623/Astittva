@@ -27,9 +27,9 @@ function resolveProjectImage(p) {
   );
   const raw = driveImg || anyHttpImg || candidateImages[0];
   const src = driveImg
-    ? driveImageUrl(driveImg, 440)
+    ? driveImageUrl(driveImg, 380)
     : raw
-      ? fileUrl(raw, 440)
+      ? fileUrl(raw, 380)
       : fallback;
   return { src, fallback };
 }
@@ -53,8 +53,12 @@ export default function PropertyCarousel({ projects = [] }) {
   const [viewportWidth, setViewportWidth] = useState(
     typeof window !== "undefined" ? window.innerWidth : 1280
   );
-  const [loadAllCardImages, setLoadAllCardImages] = useState(false);
+  const [loadedUpToIdx, setLoadedUpToIdx] = useState(() =>
+    typeof window !== "undefined" && window.innerWidth >= 1024 ? 1 : 0
+  );
+  const [inView, setInView] = useState(false);
 
+  const containerRef = useRef(null);
   const trackRef = useRef(null);
   const touchStartX = useRef(null);
   const touchDeltaX = useRef(0);
@@ -102,15 +106,42 @@ export default function PropertyCarousel({ projects = [] }) {
     };
   }, []);
 
+  // Observe visibility so autoplay & extra slide preloading only run once the carousel enters view
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+        }
+      },
+      { threshold: 0.1 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const revealThroughIndex = useCallback(
+    (idx) => {
+      const targetMax = Math.min(total - 1, idx + Math.ceil(visibleCount));
+      setLoadedUpToIdx((prev) => Math.max(prev, targetMax));
+    },
+    [total, visibleCount]
+  );
+
   const goTo = useCallback(
     (idx, manual = true) => {
       if (total <= 1) return;
-      setLoadAllCardImages(true);
       const wrapped = idx < 0 ? maxIndex : idx > maxIndex ? 0 : idx;
+      revealThroughIndex(wrapped);
       setCurrentIndex(wrapped);
       if (manual) scheduleAutoplayResume();
     },
-    [maxIndex, total, scheduleAutoplayResume]
+    [maxIndex, total, scheduleAutoplayResume, revealThroughIndex]
   );
 
   const goNext = useCallback(
@@ -123,8 +154,14 @@ export default function PropertyCarousel({ projects = [] }) {
     [currentIndex, goTo]
   );
 
-  // Autoplay: 3.5s interval, paused on hover, manual pause/interaction, hidden tab, or reduced motion
-  const isAutoPlaying = !prefersReducedMotion && !isHovered && !isPausedByInteraction && !isManualPaused && maxIndex > 0;
+  // Autoplay: starts only once in viewport; 4.5s interval, paused on hover, manual pause/interaction, hidden tab, or reduced motion
+  const isAutoPlaying =
+    inView &&
+    !prefersReducedMotion &&
+    !isHovered &&
+    !isPausedByInteraction &&
+    !isManualPaused &&
+    maxIndex > 0;
   useEffect(() => {
     if (!isAutoPlaying) {
       return undefined;
@@ -132,13 +169,16 @@ export default function PropertyCarousel({ projects = [] }) {
 
     const tick = () => {
       if (typeof document !== "undefined" && document.hidden) return;
-      setLoadAllCardImages(true);
-      setCurrentIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
+      setCurrentIndex((prev) => {
+        const next = prev >= maxIndex ? 0 : prev + 1;
+        revealThroughIndex(next);
+        return next;
+      });
     };
 
-    const id = setInterval(tick, 3500);
+    const id = setInterval(tick, 4500);
     return () => clearInterval(id);
-  }, [isAutoPlaying, maxIndex]);
+  }, [isAutoPlaying, maxIndex, revealThroughIndex]);
 
   // Keyboard navigation
   const handleKeyDown = (e) => {
@@ -260,6 +300,7 @@ export default function PropertyCarousel({ projects = [] }) {
 
   return (
     <div
+      ref={containerRef}
       role="region"
       aria-roledescription="carousel"
       aria-label="Featured Properties"
@@ -267,9 +308,9 @@ export default function PropertyCarousel({ projects = [] }) {
       onKeyDown={handleKeyDown}
       onMouseEnter={() => {
         setIsHovered(true);
-        setLoadAllCardImages(true);
+        revealThroughIndex(currentIndex + 2);
       }}
-      onTouchStart={() => setLoadAllCardImages(true)}
+      onTouchStart={() => revealThroughIndex(currentIndex + 2)}
       onMouseLeave={() => setIsHovered(false)}
       className="relative outline-none focus-visible:ring-2 focus-visible:ring-[#D9B36C] rounded-xl"
     >
@@ -299,7 +340,7 @@ export default function PropertyCarousel({ projects = [] }) {
           {projects.map((p, idx) => {
             const href = `/properties/${buildPropertySlug(p) || p.slug || p.id}`;
             const { src, fallback } = resolveProjectImage(p);
-            const shouldLoadRealImg = loadAllCardImages || idx <= (isDesktop ? 1 : 0);
+            const shouldLoadRealImg = idx <= Math.max(loadedUpToIdx, currentIndex + (isDesktop ? 1 : 0));
             const price = formatProjectPrice(p);
             const locText = formatPropertyLocationDisplay(p);
             const displayName = formatPropertyTitleName(p.project_name);
@@ -317,19 +358,23 @@ export default function PropertyCarousel({ projects = [] }) {
                     to={href}
                     className="block relative aspect-[16/10] overflow-hidden bg-[#F7ECE2]"
                   >
-                    <SafeImage
-                      src={shouldLoadRealImg ? src : fallback}
-                      alt={`${displayName} - ${p.bedrooms || p.property_type || "Luxury Property"} in ${locText}`}
-                      type="property"
-                      seed={p.id}
-                      fallbackSrc={fallback}
-                      width={440}
-                      imgWidth={440}
-                      imgHeight={275}
-                      priority={false}
-                      className="w-full h-full object-cover transition-transform ease-out group-hover:scale-[1.04]"
-                      style={{ transitionDuration: "400ms" }}
-                    />
+                    {shouldLoadRealImg ? (
+                      <SafeImage
+                        src={src}
+                        alt={`${displayName} - ${p.bedrooms || p.property_type || "Luxury Property"} in ${locText}`}
+                        type="property"
+                        seed={p.id}
+                        fallbackSrc={fallback}
+                        width={380}
+                        imgWidth={380}
+                        imgHeight={238}
+                        priority={false}
+                        className="w-full h-full object-cover transition-transform ease-out group-hover:scale-[1.04]"
+                        style={{ transitionDuration: "400ms" }}
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-[#F7ECE2]" aria-hidden="true" />
+                    )}
                   </Link>
 
                   <div className="max-[374px]:p-3.5 p-4 sm:p-6 flex flex-col gap-2">

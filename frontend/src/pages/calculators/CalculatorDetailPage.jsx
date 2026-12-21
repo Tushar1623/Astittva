@@ -322,16 +322,16 @@ function CalculatorInner({ calculator }) {
       {/* Top Header & Breadcrumb */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8">
         {/* Breadcrumb Navigation */}
-        <div data-nosnippet="" className="flex items-center gap-2 text-[12px] text-[#544341] mb-6">
-          <Link to="/" className="hover:text-[#4B0F0F] transition-colors">
+        <div data-nosnippet="" className="flex items-center gap-1.5 text-[12px] text-[#544341] mb-6">
+          <Link to="/" className="hover:text-[#4B0F0F] transition-colors inline-flex items-center min-h-[44px] px-1">
             Home
           </Link>
           <span>/</span>
-          <Link to="/calculators" className="hover:text-[#4B0F0F] transition-colors">
+          <Link to="/calculators" className="hover:text-[#4B0F0F] transition-colors inline-flex items-center min-h-[44px] px-1">
             Calculators
           </Link>
           <span>/</span>
-          <span className="text-[#201B15] font-medium">{calculator.shortName}</span>
+          <span className="text-[#201B15] font-medium px-1">{calculator.shortName}</span>
         </div>
 
         {/* Header Content */}
@@ -361,7 +361,7 @@ function CalculatorInner({ calculator }) {
           <div className="flex items-center gap-3 self-start md:self-center">
             <button
               onClick={handleShare}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] text-[12px] font-semibold text-[#544341] bg-white border border-[#DAC1BF] hover:text-[#4B0F0F] hover:border-[#4B0F0F]/30 transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-[6px] text-[12px] font-semibold text-[#544341] bg-white border border-[#DAC1BF] hover:text-[#4B0F0F] hover:border-[#4B0F0F]/30 transition-colors shadow-xs"
               title="Share this calculator"
             >
               <Share2 className="w-3.5 h-3.5" />
@@ -369,7 +369,7 @@ function CalculatorInner({ calculator }) {
             </button>
             <Link
               to="/calculators"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] text-[12px] font-semibold text-[#4B0F0F] bg-[#4B0F0F]/[0.06] hover:bg-[#4B0F0F]/[0.12] transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-[6px] text-[12px] font-semibold text-[#4B0F0F] bg-[#4B0F0F]/[0.06] hover:bg-[#4B0F0F]/[0.12] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>All Calculators</span>
@@ -419,7 +419,7 @@ function CalculatorInner({ calculator }) {
                         <select
                           value={val}
                           onChange={(e) => handleInputChange(field.key, e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-[6px] border border-[#DAC1BF] bg-[#FFF8F4] text-[13px] font-medium text-[#201B15] focus:outline-none focus:border-[#4B0F0F] transition-colors"
+                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[6px] border border-[#DAC1BF] bg-[#FFF8F4] text-[13px] font-medium text-[#201B15] focus:outline-none focus:border-[#4B0F0F] transition-colors"
                         >
                           {field.options.map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -442,7 +442,7 @@ function CalculatorInner({ calculator }) {
                               onChange={(e) =>
                                 handleInputChange(field.key, parseFloat(e.target.value) || 0)
                               }
-                              className="w-full px-3.5 py-2.5 rounded-[6px] border border-[#DAC1BF] bg-[#FFF8F4] text-[14px] font-semibold text-[#201B15] focus:outline-none focus:border-[#4B0F0F] transition-colors"
+                              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[6px] border border-[#DAC1BF] bg-[#FFF8F4] text-[14px] font-semibold text-[#201B15] focus:outline-none focus:border-[#4B0F0F] transition-colors"
                             />
                             {field.type === "percent" && (
                               <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-[#544341]">
@@ -456,6 +456,7 @@ function CalculatorInner({ calculator }) {
                             <div className="flex items-center gap-3 pt-1">
                               <input
                                 type="range"
+                                aria-label={field.label}
                                 min={field.min}
                                 max={field.max}
                                 step={field.step}
@@ -463,7 +464,7 @@ function CalculatorInner({ calculator }) {
                                 onChange={(e) =>
                                   handleInputChange(field.key, parseFloat(e.target.value) || 0)
                                 }
-                                className="w-full accent-[#4B0F0F] cursor-pointer"
+                                className="w-full min-h-[44px] py-3 accent-[#4B0F0F] cursor-pointer"
                               />
                             </div>
                           )}
@@ -477,7 +478,7 @@ function CalculatorInner({ calculator }) {
                                   key={preset}
                                   type="button"
                                   onClick={() => handleInputChange(field.key, preset)}
-                                  className={`px-2.5 py-1 rounded-[4px] text-[11px] font-semibold transition-colors ${
+                                  className={`min-w-[44px] min-h-[44px] px-3 py-2 rounded-[4px] text-[11px] font-semibold transition-colors ${
                                     val === preset
                                       ? "bg-[#4B0F0F] text-white"
                                       : "bg-[#FDF2E7] text-[#544341] hover:bg-[#DAC1BF]"

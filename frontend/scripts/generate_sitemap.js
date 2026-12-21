@@ -37,6 +37,7 @@ const STATIC_URLS = [
   { path: "/calculators", changefreq: "weekly", priority: "0.85" },
   { path: "/blogs", changefreq: "daily", priority: "0.8" },
   { path: "/news", changefreq: "daily", priority: "0.8" },
+  { path: "/reviews", changefreq: "weekly", priority: "0.85" },
   { path: "/about", changefreq: "monthly", priority: "0.7" },
   { path: "/contact", changefreq: "monthly", priority: "0.7" },
   { path: "/career", changefreq: "monthly", priority: "0.6" },

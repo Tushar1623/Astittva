@@ -17,6 +17,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import Seo from "@/components/Seo";
+import { buildBreadcrumbSchema } from "@/lib/seoConfig";
 import api from "@/lib/api";
 import { toast } from "sonner";
 
@@ -119,16 +120,16 @@ export default function JobDetailPage() {
         "@type": "Organization",
         name: "Astittva Marketing",
         sameAs: "https://astittva.in",
-        logo: "https://astittva.in/logo192.png",
+        logo: "https://astittva.in/images/brand-logo.png",
       },
       jobLocation: {
         "@type": "Place",
         address: {
           "@type": "PostalAddress",
-          streetAddress: "Action Area II, New Town",
+          streetAddress: "PS IXL Building, 5th Floor, Room 511, Biswa Bangla Sarani, Atghara, New Town",
           addressLocality: "Kolkata",
           addressRegion: "West Bengal",
-          postalCode: "700135",
+          postalCode: "700136",
           addressCountry: "IN",
         },
       },
@@ -197,7 +198,14 @@ export default function JobDetailPage() {
         title={`${job.title} | Career Openings | Astittva Kolkata`}
         description={job.description ? job.description.slice(0, 160) : `Apply for ${job.title} at Astittva Marketing Kolkata.`}
         path={`/careers/jobs/${job.slug}`}
-        jsonLd={jobSchema}
+        schema={[
+          jobSchema,
+          buildBreadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Job Openings", path: "/careers/jobs" },
+            { name: job.title, path: `/careers/jobs/${job.slug}` },
+          ]),
+        ]}
       />
 
       <div className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pt-4">

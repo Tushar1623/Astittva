@@ -29,10 +29,10 @@ const FILTERS = [
 ];
 
 const OPPORTUNITIES = [
-  { location: "New Town", country: "India", asset: "Luxury Apartments", horizon: "3-5 yrs", risk: "Low", upside: "Varies by project; ask us for current data" },
-  { location: "Rajarhat", country: "India", asset: "Commercial Office", horizon: "5-7 yrs", risk: "Medium", upside: "Varies by project; ask us for current data" },
-  { location: "Dubai", country: "UAE", asset: "Premium Residential", horizon: "3-5 yrs", risk: "Medium", upside: "Varies by project; ask us for current data" },
-  { location: "Bengaluru", country: "India", asset: "Commercial REIT", horizon: "Liquid", risk: "Low", upside: "Varies by project; ask us for current data" },
+  { location: "New Town", country: "India", asset: "Luxury Apartments", horizon: "3-5 yrs", risk: "Low", upside: "7%–10% p.a. trend (₹6.2k–₹9.5k/sq.ft.)" },
+  { location: "Rajarhat", country: "India", asset: "Residential & Commercial", horizon: "5-7 yrs", risk: "Medium", upside: "3.0%–4.2% rental yield (₹5.2k–₹7.8k/sq.ft.)" },
+  { location: "Dubai", country: "UAE", asset: "Premium Residential", horizon: "3-5 yrs", risk: "Medium", upside: "5%–7% gross rental yield" },
+  { location: "Bengaluru", country: "India", asset: "Commercial REIT", horizon: "Liquid", risk: "Low", upside: "6%–7.5% quarterly distribution yield" },
   { location: "Singapore", country: "Singapore", asset: "Branded Residences", horizon: "5-10 yrs", risk: "Low", upside: "Capital preservation" },
   { location: "London", country: "UK", asset: "Prime Central Apartments", horizon: "7-10 yrs", risk: "Low", upside: "GBP-hedged capital" },
 ];
@@ -483,9 +483,9 @@ export default function MarketIntelligencePage() {
           </motion.div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-white/[0.05]">
             {[
-              { icon: TrendingUp, title: "Emerging Opportunities", body: "Action Area II continues to draw buyer interest as IT campuses expand capacity nearby; appreciation varies by project — ask us for current data." },
+              { icon: TrendingUp, title: "Emerging Opportunities", body: "Action Area II continues to draw buyer interest as IT campuses expand capacity nearby, with indicative 2026 rates between ₹6,200 and ₹9,500 per sq.ft. across RERA phases." },
               { icon: Building2, title: "Infrastructure Impact", body: "Joka-Esplanade metro progress and EM Bypass upgrades are expected to improve transit connectivity across connected micro-markets." },
-              { icon: Coins, title: "Appreciation Potential", body: "Luxury branded residences in New Town attract active HNI interest; pricing and appreciation vary by project — ask us for current data." },
+              { icon: Coins, title: "Appreciation Potential", body: "Luxury branded residences in New Town attract active HNI interest alongside 7%–10% historical 3–5 year corridor appreciation trends (exact rates vary by tower and floor rise)." },
             ].map((c, i) => (
               <motion.div key={c.title}
                 initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}

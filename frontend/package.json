@@ -8,6 +8,7 @@
     "axios": "1.8.4",
     "dompurify": "^3.4.13",
     "framer-motion": "11.18.0",
+    "jspdf": "^4.2.1",
     "lucide-react": "0.516.0",
     "react": "19.0.0",
     "react-dom": "19.0.0",

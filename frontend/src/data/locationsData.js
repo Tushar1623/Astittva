@@ -12,18 +12,18 @@ export const LOCATIONS_DATA = {
     seoTitle: "Flats in EM Bypass Kolkata (2026): Prices, Projects & Metro",
     seoDescription: "Explore top luxury 3 & 4 BHK flats near EM Bypass & Orange Line Metro. Compare floor plans, possession dates & book a free site visit.",
     canonical: "https://astittva.in/locations/em-bypass",
-    heroImage: "/images/luxe/locations_em_bypass.jpg",
+    heroImage: "/images/luxe/locations_em_bypass.webp",
     badge: "Lifeline Corridor",
     startingPrice: "₹1.87 Cr Onwards",
-    avgSqftRate: "Varies by project (ask us for current data)",
-    rentalYield: "Varies by project; ask us for current data",
-    appreciationRate: "Varies by project; ask us for current data",
+    avgSqftRate: "₹11,500 – ₹17,500 / sq.ft.",
+    rentalYield: "2.8% – 3.8% p.a.",
+    appreciationRate: "8% – 11% p.a. (3–5 Yr Trend)",
     tagline: "Kolkata's High-Velocity Growth Lifeline Connecting North, South & Salt Lake",
     quickStats: [
       { label: "Corridor Span", value: "21+ Km" },
       { label: "Starting Price", value: "₹1.87 Cr+" },
-      { label: "Annual Rental Yield", value: "Varies by project" },
-      { label: "Transit Time to CBD", value: "15–20 Mins" },
+      { label: "Indicative Rate / Sq.Ft.", value: "₹11.5k – ₹17.5k" },
+      { label: "Annual Rental Yield", value: "2.8% – 3.8%" },
     ],
     overview: [
       "The Eastern Metropolitan (EM) Bypass is Kolkata's premier high-velocity artery, spanning over 21 kilometers from Ultadanga in the north to Kamalgazi and Garia in the south. Connecting the heritage heart of the city with emerging commercial and residential clusters, EM Bypass has evolved into Kolkata's most sought-after corridor for high-end luxury high-rises and gated developments.",
@@ -54,12 +54,12 @@ export const LOCATIONS_DATA = {
       retail: ["Acropolis Mall (Kasba)", "Metropolis Mall (Highland Park)", "Mani Square (EM Bypass North)", "Upcoming luxury retail arcades"]
     },
     investorConsiderations: {
-      summary: "EM Bypass attracts residential and tenant demand driven by proximity to super-specialty hospitals, business hubs, and corporate employers (rental yields vary by project; ask us for current data).",
+      summary: "EM Bypass sustains resilient residential demand and corporate tenant absorption anchored by super-specialty hospitals, business parks, and Orange Line Metro connectivity (indicative 2026 rates: ₹11,500–₹17,500/sq.ft.).",
       highlights: [
-        "Capital appreciation varies by project; ask us for current data.",
-        "Rental yields vary by project (ask us for current data), supported by nearby super-specialty hospitals and IT corporate hubs.",
-        "Limited land parcels support long-term residential demand across established developments.",
-        "WBRERA registered developments with established Tier-1 developers like Ambuja Neotia, PS Group, and Merlin."
+        "3–5 year capital appreciation trends typically track 8%–11% p.a. near metro-linked micro-markets.",
+        "Indicative annual residential rental yields average 2.8%–3.8% p.a., supported by nearby super-specialty hospitals and IT corporate hubs.",
+        "Limited developable land parcels along the Bypass frontage support long-term resale liquidity across Tier-1 projects.",
+        "WBRERA registered developments with established developers including Ambuja Neotia, PS Group, Mirania, and Merlin."
       ]
     },
     propertyFilterKeywords: ["ruby", "em bypass", "bypass", "kankurgachi"],
@@ -67,15 +67,15 @@ export const LOCATIONS_DATA = {
     faqs: [
       {
         q: "What is the average price of flats on EM Bypass Kolkata?",
-        a: "Pricing on EM Bypass varies by project, floor, and builder specification (ask us for current quotes); listed developments on Astittva start from ₹1.87 Crore onwards."
+        a: "Indicative 2026 rates along EM Bypass typically range from ₹11,500 to ₹17,500 per sq.ft. depending on tower height, wetland view, and specification; listed WBRERA projects on Astittva start from ₹1.87 Crore onwards."
       },
       {
         q: "How does the Orange Line Metro impact real estate on EM Bypass?",
-        a: "The operational Kavi Subhash to Ruby (Hemanta Mukhopadhyay) segment and ongoing extension toward Sector V and the Airport improve transit convenience for nearby residential projects. Capital appreciation varies by project; ask us for current data."
+        a: "The operational Kavi Subhash to Ruby (Hemanta Mukhopadhyay) segment and ongoing extension toward Sector V and the Airport improve transit convenience and support steady 8%–11% p.a. historical appreciation across nearby residential developments."
       },
       {
         q: "Is EM Bypass a good location for property investment in Kolkata?",
-        a: "EM Bypass offers established connectivity and proximity to healthcare institutions and commercial hubs; rental yields and appreciation vary by project (ask us for current data)."
+        a: "Yes. EM Bypass combines Orange Line Metro access, proximity to Fortis/Ruby/Medica hospitals, and business hubs, delivering indicative rental yields of 2.8%–3.8% p.a. alongside strong Tier-1 builder liquidity."
       },
       {
         q: "What are the stamp duty and registration charges on EM Bypass?",
@@ -106,18 +106,18 @@ export const LOCATIONS_DATA = {
     seoTitle: "Properties in New Alipore Kolkata | Astittva",
     seoDescription: "Discover luxury residences & flats in New Alipore Kolkata. Expert advisory, RERA-verified developments & South Kolkata property insights with Astittva.",
     canonical: "https://astittva.in/locations/new-alipore",
-    heroImage: "/images/luxe/locations_new_alipore.jpg",
+    heroImage: "/images/luxe/locations_new_alipore.webp",
     badge: "Heritage Aristocracy",
-    startingPrice: "Ask for current quotes",
-    avgSqftRate: "Varies by project (ask us for current data)",
-    rentalYield: "Varies by project; ask us for current data",
-    appreciationRate: "Varies by project; ask us for current data",
+    startingPrice: "₹1.90 Cr – ₹6.50 Cr+",
+    avgSqftRate: "₹11,000 – ₹16,500 / sq.ft.",
+    rentalYield: "2.4% – 3.4% p.a.",
+    appreciationRate: "7% – 9.5% p.a. (Capital Safety)",
     tagline: "South Kolkata's Distinguished Residential Enclave of Heritage, Prestige & Serenity",
     quickStats: [
       { label: "Planning Era", value: "1950s Heritage Grid" },
-      { label: "Price / Sq Ft", value: "Varies by project" },
+      { label: "Indicative Rate / Sq.Ft.", value: "₹11k – ₹16.5k" },
       { label: "Metro Link", value: "Majerhat (Purple Line)" },
-      { label: "Distance to Alipore", value: "5 Mins" },
+      { label: "Annual Rental Yield", value: "2.4% – 3.4%" },
     ],
     overview: [
       "Planned in the 1950s as South Kolkata's model residential colony, New Alipore represents the pinnacle of stately elegance, broad tree-lined avenues, and low-density luxury living. Bordered by the Diamond Harbour railway line, Chetla, and Behala, New Alipore offers an elite neighborhood ambiance just minutes from Alipore, Ballygunge, and Kalighat.",
@@ -165,7 +165,7 @@ export const LOCATIONS_DATA = {
       },
       {
         q: "What is the price per square foot for flats in New Alipore Kolkata?",
-        a: "Prices in New Alipore vary by project, block, plot size, and builder specification; ask us for current resale and new-project data."
+        a: "Indicative 2026 rates for boutique residences and luxury apartments in New Alipore range between ₹11,000 and ₹16,500 per sq.ft. across Blocks A–O, with ticket sizes typically starting around ₹1.90 Crore upwards."
       },
       {
         q: "How is metro connectivity in New Alipore?",
@@ -200,18 +200,18 @@ export const LOCATIONS_DATA = {
     seoTitle: "Flats in New Town & Rajarhat (₹55L–₹4.8Cr) | RERA Verified",
     seoDescription: "Browse WBRERA-verified 2, 3 & 4 BHK flats in New Town & Rajarhat. Direct builder pricing, 0% buyer brokerage & free accompanied site visits.",
     canonical: "https://astittva.in/locations/new-town-rajarhat",
-    heroImage: "/images/luxe/locations_newtown.jpg",
+    heroImage: "/images/luxe/locations_newtown.webp",
     badge: "Smart City & IT Hub",
     startingPrice: "₹51 L – ₹4.8 Cr",
-    avgSqftRate: "Varies by project (ask us for current data)",
-    rentalYield: "Varies by project; ask us for current data",
-    appreciationRate: "Varies by project; ask us for current data",
+    avgSqftRate: "₹6,200 – ₹9,500 / sq.ft.",
+    rentalYield: "3.0% – 4.2% p.a.",
+    appreciationRate: "7% – 10% p.a. (3–5 Yr Trend)",
     tagline: "India's Award-Winning Planned Smart City & Eastern India's Largest Technology Corridor",
     quickStats: [
       { label: "Smart City Size", value: "30+ Sq Km" },
       { label: "Catalog Range", value: "₹51 L – ₹4.8 Cr" },
-      { label: "Annual Rental Yield", value: "Varies by project" },
-      { label: "Airport Transit", value: "10–18 Mins" },
+      { label: "Avg Rate / Sq.Ft.", value: "₹6.2k – ₹9.5k" },
+      { label: "Annual Rental Yield", value: "3.0% – 4.2%" },
     ],
     overview: [
       "New Town and Rajarhat form Kolkata's most dynamic real estate epicenter. Designed as an eco-friendly, technology-driven smart city, New Town spans over 30 square kilometers divided into Action Areas I, II, and III, alongside the rapidly expanding Rajarhat Chowmatha corridor.",
@@ -242,12 +242,12 @@ export const LOCATIONS_DATA = {
       retail: ["City Centre 2 (Rajarhat)", "Axis Mall (Action Area I)", "Downtown Retail & PS New Town Square commercial hub", "Eco Park Retail Pavilions"]
     },
     investorConsiderations: {
-      summary: "New Town & Rajarhat attract end-user and tenant demand supported by the Silicon Valley IT Hub, financial tech institutions, and airport proximity (rental yields and appreciation vary by project; ask us for current data).",
+      summary: "New Town & Rajarhat attract end-user and tenant demand supported by the Silicon Valley IT Hub, financial tech parks, and airport proximity (indicative 2026 rates: ₹6,200–₹9,500/sq.ft. in New Town & ₹5,200–₹7,800/sq.ft. in Rajarhat).",
       highlights: [
-        "Capital appreciation across Action Areas I, II & III varies by project; ask us for current data.",
-        "Rental yields vary by project (ask us for current data), supported by demand from IT executives, university students, and corporate offices.",
+        "3–5 year capital appreciation across New Town Action Areas I–III typically trends around 7%–10% p.a.",
+        "Indicative annual residential rental yields stand around 3.0%–4.2% p.a., driven by Salt Lake Sector V IT and corporate leasing.",
         "Landmark developments including Town Square by Srijan Realty (Action Area I), Vinayak Amara, Vaanya, and Sattvik Gateway.",
-        "Commercial developments like PS New Town Square and Bengal Silicon Valley expand the nearby employment base."
+        "Commercial hubs like PS New Town Square and Bengal Silicon Valley expand the nearby employment base."
       ]
     },
     propertyFilterKeywords: ["new town", "newtown", "rajarhat", "action area"],
@@ -270,7 +270,7 @@ export const LOCATIONS_DATA = {
       },
       {
         q: "What is the average property price in New Town and Rajarhat in 2026?",
-        a: "Pricing in Rajarhat and New Town varies by project, unit size, and Action Area; listed developments in our catalog start from ₹51 Lakh upwards (ask us for current project quotes)."
+        a: "Indicative 2026 pricing averages ₹6,200–₹9,500 per sq.ft. across New Town Action Areas I–III and ₹5,200–₹7,800 per sq.ft. along Rajarhat growth pockets, with listed developments in our catalog ranging from ₹51 Lakh to ₹4.8 Crore."
       },
       {
         q: "How close is New Town to Kolkata Airport?",

@@ -302,7 +302,7 @@ export default function ResaleDetailPage() {
                     Super Built-up Area
                   </span>
                   <span className="font-semibold text-sm sm:text-base text-[#201B15]">
-                    {property.area ? `${property.area} ${property.areaUnit || "sq.ft."}` : "Contact for Area"}
+                    {property.area ? `${property.area} ${property.areaUnit || "sq.ft."}` : "Area details on request"}
                   </span>
                 </div>
 

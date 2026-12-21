@@ -16,6 +16,7 @@ import {
   formatPropertyAreaDisplay,
   formatPropertyLocationDisplay,
   formatPropertyPriceDisplay,
+  getLocalityBreadcrumbTarget,
 } from "@/lib/propertySeo";
 import ShareButton from "@/components/ShareButton";
 import SafeImage from "@/components/SafeImage";
@@ -78,20 +79,16 @@ function PropertySeo({ property, id }) {
         .find(Boolean);
   const image = firstResolved || primaryFallback;
 
+  const localityBc = getLocalityBreadcrumbTarget(property);
   const breadcrumbs = [
     { name: "Home", path: "/" },
     { name: "Properties", path: "/properties" },
+    ...(localityBc && localityBc.name ? [{ name: localityBc.name, path: localityBc.path }] : []),
+    {
+      name: displayName,
+      path: `/properties/${canonicalSlug}`,
+    },
   ];
-  if (property.location) {
-    breadcrumbs.push({
-      name: property.location,
-      path: `/properties?location=${encodeURIComponent(property.location)}`,
-    });
-  }
-  breadcrumbs.push({
-    name: displayName,
-    path: `/properties/${canonicalSlug}`,
-  });
 
   const listingJsonLd = {
     "@context": "https://schema.org",
@@ -275,35 +272,37 @@ export default function PropertyDetailPage() {
   );
 
   const resolvedImages = uniqueRawList
-    .map((img) => (isGoogleDriveImage(img) ? driveImageUrl(img, 900) : fileUrl(img, 900)))
+    .map((img) => (isGoogleDriveImage(img) ? driveImageUrl(img, 800) : fileUrl(img, 800)))
     .filter(Boolean);
 
   const images = resolvedImages.length > 0 ? resolvedImages : [primaryFallback];
   const primaryImage = images[0] || primaryFallback;
+
+  const localityBc = getLocalityBreadcrumbTarget(property);
 
   return (
     <div data-testid="property-detail-page" className="pt-28 pb-32 md:pb-24">
       <PropertySeo property={property} id={canonicalSlug} />
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         {/* Breadcrumb Navigation */}
-        <nav data-nosnippet="" aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#544341] mb-6">
-          <Link to="/" className="hover:text-copper transition-colors">Home</Link>
+        <nav data-nosnippet="" aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#544341] mb-6">
+          <Link to="/" className="hover:text-copper transition-colors inline-flex items-center min-h-[44px] px-1">Home</Link>
           <span>/</span>
-          <Link to="/properties" className="hover:text-copper transition-colors">Properties</Link>
-          {property.location && (
+          <Link to="/properties" className="hover:text-copper transition-colors inline-flex items-center min-h-[44px] px-1">Properties</Link>
+          {localityBc?.name && (
             <>
               <span>/</span>
-              <Link to={`/properties?location=${encodeURIComponent(property.location)}`} className="hover:text-copper transition-colors">
-                {property.location}
+              <Link to={localityBc.path} className="hover:text-copper transition-colors inline-flex items-center min-h-[44px] px-1">
+                {localityBc.name}
               </Link>
             </>
           )}
           <span>/</span>
-          <span className="text-copper font-medium">{property.project_name}</span>
+          <span className="text-copper font-medium px-1">{formatPropertyTitleName(property.project_name)}</span>
         </nav>
 
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <Link to="/properties" className="inline-flex items-center gap-2 text-copper text-xs tracking-[0.3em] uppercase hover:text-rose-gold">
+          <Link to="/properties" className="inline-flex items-center gap-2 min-h-[44px] py-2 text-copper text-xs tracking-[0.3em] uppercase hover:text-rose-gold">
             <ArrowLeft className="w-4 h-4" /> Back to Properties
           </Link>
           <div className="flex flex-wrap items-center gap-3">
@@ -315,7 +314,7 @@ export default function PropertyDetailPage() {
                   setBrochureError("");
                   setBrochureOpen(true);
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#450C13] hover:bg-[#5B1119] text-[#FFF8EF] border border-[#D9B36C]/60 text-xs font-bold uppercase tracking-wider shadow-xs transition-colors"
+                className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg bg-[#450C13] hover:bg-[#5B1119] text-[#FFF8EF] border border-[#D9B36C]/60 text-xs font-bold uppercase tracking-wider shadow-xs transition-colors"
               >
                 <FileDown className="w-4 h-4 text-[#D9B36C]" />
                 <span>Download Brochure</span>
@@ -490,11 +489,11 @@ export default function PropertyDetailPage() {
                 </Link>
               </div>
               {property.location && (
-                <div className="mt-4 text-xs text-[#544341]">
-                  <span>Looking for other projects nearby? </span>
+                <div className="mt-4 text-xs text-[#544341] flex flex-wrap items-center gap-1">
+                  <span>Looking for other projects nearby?</span>
                   <Link
                     to={`/properties?location=${encodeURIComponent(property.location)}`}
-                    className="text-copper underline hover:text-rose-gold ml-1"
+                    className="inline-flex items-center min-h-[44px] py-2 text-copper underline hover:text-rose-gold ml-1"
                   >
                     View more properties in {property.location}
                   </Link>
@@ -532,24 +531,24 @@ export default function PropertyDetailPage() {
               <p className="text-xs text-[#544341] leading-relaxed font-light">
                 Plan your acquisition of {property.project_name} with verified calculators and regional market intelligence:
               </p>
-              <ul className="space-y-2 text-xs">
+              <ul className="space-y-1 text-xs">
                 <li>
-                  <Link to="/calculators/home-loan-emi" className="text-copper hover:underline flex items-center gap-1.5 font-medium">
+                  <Link to="/calculators/home-loan-emi" className="text-copper hover:underline inline-flex items-center min-h-[44px] gap-1.5 font-medium">
                     → Calculate Home Loan EMI
                   </Link>
                 </li>
                 <li>
-                  <Link to="/calculators/registration-cost" className="text-copper hover:underline flex items-center gap-1.5 font-medium">
+                  <Link to="/calculators/registration-cost" className="text-copper hover:underline inline-flex items-center min-h-[44px] gap-1.5 font-medium">
                     → West Bengal Stamp Duty &amp; Registration
                   </Link>
                 </li>
                 <li>
-                  <Link to="/resale" className="text-copper hover:underline flex items-center gap-1.5 font-medium">
+                  <Link to="/resale" className="text-copper hover:underline inline-flex items-center min-h-[44px] gap-1.5 font-medium">
                     → Curated Resale Homes in Kolkata
                   </Link>
                 </li>
                 <li>
-                  <Link to="/blogs" className="text-copper hover:underline flex items-center gap-1.5 font-medium">
+                  <Link to="/blogs" className="text-copper hover:underline inline-flex items-center min-h-[44px] gap-1.5 font-medium">
                     → Kolkata Real Estate Market Guides
                   </Link>
                 </li>

@@ -215,7 +215,7 @@ export default function DesktopStickyLeadCard({
 
           <a
             href={`tel:${PHONE_E164}`}
-            className="block text-center text-xs font-semibold text-[#544341] hover:text-[#4B0F0F] py-1 tabular-nums"
+            className="inline-flex items-center justify-center w-full min-h-[44px] text-center text-xs font-semibold text-[#544341] hover:text-[#4B0F0F] py-2 tabular-nums"
           >
             Direct Desk: {PHONE_DISPLAY}
           </a>

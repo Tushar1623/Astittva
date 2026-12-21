@@ -15,6 +15,7 @@ import {
   IndianRupee,
 } from "lucide-react";
 import Seo from "@/components/Seo";
+import { buildBreadcrumbSchema } from "@/lib/seoConfig";
 import api from "@/lib/api";
 
 const STATIC_FALLBACK_DEPARTMENTS = [
@@ -85,6 +86,11 @@ export default function JobsListPage() {
         description="Explore published job openings in luxury real estate advisory, digital sales, and property consulting at Astittva Marketing Kolkata."
         path="/careers/jobs"
         keywords="real estate jobs Kolkata, property consultant vacancies New Town, real estate careers Salt Lake, Astittva Marketing hiring"
+        schema={buildBreadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Careers", path: "/career" },
+          { name: "Job Openings", path: "/careers/jobs" },
+        ])}
       />
 
       {/* Hero Header */}

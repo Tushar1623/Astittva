@@ -18,7 +18,6 @@ import {
   ShieldCheck,
   CheckCircle2,
 } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
 import { CALCULATOR_NAV_ITEMS, CALCULATOR_CATEGORIES } from "@/data/calculatorNavMeta";
 import { GUIDES, GUIDE_CATEGORIES } from "@/data/guidesData";
 import CalculatorIcon from "@/components/calculators/CalculatorIcon";
@@ -193,13 +192,14 @@ export default function Header() {
                 {/* Square Emblem Badge with champagne-gold rim */}
                 <div className="w-[38px] h-[38px] sm:w-[42px] sm:h-[42px] xl:w-[44px] xl:h-[44px] rounded-[9px] overflow-hidden shrink-0 border border-[#D9B36C]/65 shadow-[0_2px_10px_rgba(0,0,0,0.35)] bg-[#31070C] flex items-center justify-center transition-transform duration-250 group-hover:scale-[1.03]">
                   <img
-                    src="/apple-touch-icon.png"
+                    src="/images/brand-emblem.webp"
                     alt="Astittva Marketing - Luxury Real Estate Advisory Kolkata"
                     width="44"
                     height="44"
+                    decoding="async"
                     className="w-full h-full object-cover"
                     onError={(e) => {
-                      e.currentTarget.src = "/favicon-512x512.png";
+                      e.currentTarget.src = "/apple-touch-icon.png";
                     }}
                   />
                 </div>
@@ -259,22 +259,8 @@ export default function Header() {
                               <span className="inline-flex items-center gap-0.5 font-sans text-[11px] 2xl:text-[12px] font-bold tracking-[0.06em] 2xl:tracking-[0.08em] uppercase whitespace-nowrap leading-none">
                                 <span>{n.label}</span>
                                 <span
-                                  role="button"
-                                  tabIndex={0}
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setOpenDropdown((prev) => (prev === key ? null : key));
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter" || e.key === " ") {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                      setOpenDropdown((prev) => (prev === key ? null : key));
-                                    }
-                                  }}
-                                  aria-label={`Toggle ${n.label.toLowerCase()} dropdown`}
-                                  className="p-0.5 hover:text-[#FFE1A3] cursor-pointer inline-flex items-center"
+                                  aria-hidden="true"
+                                  className="p-0.5 inline-flex items-center"
                                 >
                                   <ChevronDown
                                     className={`w-3.5 h-3.5 transition-transform duration-200 ${
@@ -371,22 +357,13 @@ export default function Header() {
                 onClick={() => setMobileOpen(!mobileOpen)}
                 aria-label={mobileOpen ? "Close menu" : "Open menu"}
               >
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.span
-                    key={mobileOpen ? "x" : "menu"}
-                    initial={{ opacity: 0, rotate: -90 }}
-                    animate={{ opacity: 1, rotate: 0 }}
-                    exit={{ opacity: 0, rotate: 90 }}
-                    transition={{ duration: 0.2 }}
-                    className="absolute text-white"
-                  >
-                    {mobileOpen ? (
-                      <X className="w-5 h-5" strokeWidth={1.75} />
-                    ) : (
-                      <Menu className="w-5 h-5" strokeWidth={1.75} />
-                    )}
-                  </motion.span>
-                </AnimatePresence>
+                <span className="transition-transform duration-200 text-white inline-flex items-center justify-center">
+                  {mobileOpen ? (
+                    <X className="w-5 h-5" strokeWidth={1.75} />
+                  ) : (
+                    <Menu className="w-5 h-5" strokeWidth={1.75} />
+                  )}
+                </span>
               </button>
             </div>
           </div>
@@ -395,22 +372,16 @@ export default function Header() {
           {/* DESKTOP 3-COLUMN MEGA-MENU DROPDOWN                           */}
           {/* Anchored to the Navbar Capsule right edge - never overflows!   */}
           {/* ============================================================== */}
-          <AnimatePresence>
-            {openDropdown && (
-              <motion.div
-                key={openDropdown}
-                initial={{ opacity: 0, y: 6, scale: 0.99 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 4, scale: 0.99 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
-                onMouseEnter={() => handleMouseEnter(openDropdown)}
-                onMouseLeave={handleMouseLeave}
-                className="astittva-dropdown-panel hidden xl:block absolute top-[calc(100%+10px)] right-3 xl:right-4 rounded-[12px] overflow-hidden p-5 xl:p-6 z-[1100] text-left before:content-[''] before:absolute before:-top-[14px] before:left-0 before:right-0 before:h-[16px]"
-                style={{
-                  width: "min(920px, calc(100vw - 32px))",
-                  maxWidth: "920px",
-                }}
-              >
+          {openDropdown && (
+            <div
+              onMouseEnter={() => handleMouseEnter(openDropdown)}
+              onMouseLeave={handleMouseLeave}
+              className="astittva-dropdown-panel hidden xl:block absolute top-[calc(100%+10px)] right-3 xl:right-4 rounded-[12px] overflow-hidden p-5 xl:p-6 z-[1100] text-left before:content-[''] before:absolute before:-top-[14px] before:left-0 before:right-0 before:h-[16px]"
+              style={{
+                width: "min(920px, calc(100vw - 32px))",
+                maxWidth: "920px",
+              }}
+            >
                 {/* 3-Column Equal Grid */}
                 <div
                   className="grid grid-cols-3"
@@ -481,31 +452,33 @@ export default function Header() {
                     <span className="w-1.5 h-1.5 rounded-full bg-[#D4A359] shrink-0" />
                     <span className="truncate">{dropdownConfig.footerText}</span>
                   </div>
-                  <Link
-                    to={dropdownConfig.footerLinkTo}
-                    onClick={() => setOpenDropdown(null)}
-                    className="inline-flex items-center gap-1.5 font-semibold text-[#D4A359] hover:text-white transition-colors shrink-0 ml-4 group"
-                  >
-                    <span>{dropdownConfig.footerLinkLabel}</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </Link>
+                  <div className="flex items-center gap-4 shrink-0 ml-4">
+                    <Link
+                      to="/reviews"
+                      onClick={() => setOpenDropdown(null)}
+                      className="inline-flex items-center gap-1 font-semibold text-[#FFF8EF]/90 hover:text-[#D4A359] transition-colors"
+                    >
+                      <span>Client Reviews</span>
+                    </Link>
+                    <Link
+                      to={dropdownConfig.footerLinkTo}
+                      onClick={() => setOpenDropdown(null)}
+                      className="inline-flex items-center gap-1.5 font-semibold text-[#D4A359] hover:text-white transition-colors group"
+                    >
+                      <span>{dropdownConfig.footerLinkLabel}</span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </Link>
+                  </div>
                 </div>
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
         </div>
 
         {/* Mobile Full-Width Menu Drawer */}
-        <AnimatePresence>
-          {mobileOpen && (
-            <motion.div
-              key="mobile-glass-menu"
-              initial={{ opacity: 0, y: -8, scale: 0.99 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.99 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className="astittva-dropdown-panel xl:hidden max-w-[1600px] mx-auto mt-2 rounded-[12px] overflow-hidden max-h-[82vh] overflow-y-auto"
-            >
+        {mobileOpen && (
+          <div
+            className="astittva-dropdown-panel xl:hidden max-w-[1600px] mx-auto mt-2 rounded-[12px] overflow-hidden max-h-[82vh] overflow-y-auto"
+          >
               <nav data-nosnippet="" className="p-4 sm:p-5 flex flex-col gap-1.5">
                 {primaryNav.map((n) => {
                   if (n.dropdownKey) {
@@ -541,15 +514,10 @@ export default function Header() {
                         </button>
 
                         {/* Mobile Expandable Sub-List */}
-                        <AnimatePresence>
-                          {isExpanded && (
-                            <motion.div
-                              initial={{ opacity: 0, height: 0 }}
-                              animate={{ opacity: 1, height: "auto" }}
-                              exit={{ opacity: 0, height: 0 }}
-                              transition={{ duration: 0.2 }}
-                              className="bg-black/25 px-3 py-3 rounded-[6px] mt-1 space-y-3"
-                            >
+                        {isExpanded && (
+                          <div
+                            className="bg-black/25 px-3 py-3 rounded-[6px] mt-1 space-y-3"
+                          >
                               <Link
                                 to={n.to}
                                 onClick={() => setMobileOpen(false)}
@@ -591,12 +559,11 @@ export default function Header() {
                                         </Link>
                                       );
                                     })}
-                                  </div>
-                                );
-                              })}
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     );
                   }
@@ -635,8 +602,16 @@ export default function Header() {
                   );
                 })}
 
-                {/* Mobile CTA */}
-                <div className="mt-3 pt-3 border-t border-white/10">
+                {/* Mobile CTA & Reviews link */}
+                <div className="mt-2 pt-2 border-t border-white/10 space-y-2.5">
+                  <Link
+                    to="/reviews"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center justify-between px-4 py-3 font-sans text-[13.5px] font-semibold leading-none uppercase rounded-[8px] transition-colors duration-200 min-h-[44px] text-[#D8C7B8] hover:text-[#F2D49A] hover:bg-white/[0.04]"
+                  >
+                    <span className="tracking-[0.08em]">Client Reviews</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#D4A359]" />
+                  </Link>
                   <Link
                     to="/contact"
                     data-testid="mobile-header-cta"
@@ -655,9 +630,8 @@ export default function Header() {
                   Real Estate Consulting &amp; Marketing
                 </div>
               </nav>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
       </div>
     </header>
   );

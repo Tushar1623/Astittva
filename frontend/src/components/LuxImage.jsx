@@ -34,12 +34,11 @@ export default function LuxImage({
   style,
   ...rest
 }) {
-  // Only rewrite paths that live inside /images (project assets we've optimised).
-  // External URLs, blob URLs, or paths without a supported extension pass through.
-  const canOptimise =
-    typeof src === "string" &&
-    src.startsWith("/images/") &&
-    /\.(jpe?g|png)$/i.test(src);
+  // Support optimization for /images/ assets passed as .jpg/.png OR .webp
+  const isLocalImage = typeof src === "string" && src.startsWith("/images/");
+  const isSourceBitmap = isLocalImage && /\.(jpe?g|png)$/i.test(src);
+  const isWebpImage = isLocalImage && /\.webp$/i.test(src) && !/-mobile\.webp$/i.test(src);
+  const canOptimise = isSourceBitmap || isWebpImage;
 
   if (!canOptimise) {
     return (
@@ -59,8 +58,10 @@ export default function LuxImage({
     );
   }
 
-  const desktopWebp = src.replace(/\.(jpe?g|png)$/i, ".webp");
-  const mobileWebp = src.replace(/\.(jpe?g|png)$/i, "-mobile.webp");
+  const desktopWebp = isWebpImage ? src : src.replace(/\.(jpe?g|png)$/i, ".webp");
+  const mobileWebp = isWebpImage
+    ? src.replace(/\.webp$/i, "-mobile.webp")
+    : src.replace(/\.(jpe?g|png)$/i, "-mobile.webp");
 
   return (
     <picture>
@@ -69,9 +70,13 @@ export default function LuxImage({
         media="(max-width: 768px)"
         srcSet={mobileWebp}
       />
-      <source type="image/webp" srcSet={desktopWebp} />
+      <source
+        type="image/webp"
+        srcSet={sizes ? `${mobileWebp} 640w, ${desktopWebp} 1280w` : desktopWebp}
+        sizes={sizes}
+      />
       <img
-        src={src}
+        src={desktopWebp}
         alt={alt}
         loading={eager ? "eager" : "lazy"}
         decoding={eager ? "sync" : "async"}

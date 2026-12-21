@@ -840,6 +840,7 @@ STATIC_SITEMAP_URLS = [
     ("/calculators", "weekly", "0.85"),
     ("/blogs", "daily", "0.8"),
     ("/news", "daily", "0.8"),
+    ("/reviews", "weekly", "0.85"),
     ("/about", "monthly", "0.7"),
     ("/contact", "monthly", "0.7"),
     ("/career", "monthly", "0.6"),

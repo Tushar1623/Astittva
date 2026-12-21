@@ -426,3 +426,31 @@ export function formatPropertyPriceDisplay(propertyOrPrice) {
 
   return cleaned;
 }
+
+/**
+ * Resolve the clean locality name + hub/filter target URL for project breadcrumbs.
+ */
+export function getLocalityBreadcrumbTarget(property = {}) {
+  const name = formatCleanAreaName(property);
+  const lower = name.toLowerCase();
+  if (lower.includes("em bypass")) {
+    return { name, path: "/locations/em-bypass" };
+  }
+  if (lower.includes("new alipore")) {
+    return { name, path: "/locations/new-alipore" };
+  }
+  if (
+    lower.includes("new town") ||
+    lower.includes("action area") ||
+    lower.includes("rajarhat")
+  ) {
+    return { name, path: "/locations/new-town-rajarhat" };
+  }
+  if (lower.includes("salt lake") || lower.includes("sector v") || lower.includes("lake town")) {
+    return { name, path: "/salt-lake-real-estate-agent" };
+  }
+  return {
+    name,
+    path: name === "Kolkata" ? "/properties" : `/properties?location=${encodeURIComponent(name)}`,
+  };
+}

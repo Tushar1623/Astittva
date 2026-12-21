@@ -317,8 +317,8 @@ export function driveImageUrl(url, width = 800) {
   const id = getGoogleDriveFileId(url);
   if (!id) return "";
 
-  // Direct high-resolution Google CDN WebP URL (`-rw` delivers ~95% smaller WebP vs PNG)
-  return `https://lh3.googleusercontent.com/d/${id}=w${width || 800}-rw`;
+  // Direct high-resolution Google CDN lossy WebP URL (`-rw-lo` compresses both JPEG and PNG originals cleanly to ~30KB cards)
+  return `https://lh3.googleusercontent.com/d/${id}=w${width || 800}-rw-lo`;
 }
 
 export function driveDirectFallbackUrl(url, width = 800) {
@@ -348,12 +348,12 @@ export function optimizeImageUrl(url, { width = 800, quality = "auto:good" } = {
     clean = clean.replace(/^http:\/\//i, "https://");
   }
 
-  // 1. Google Drive / Google User Content CDN -> WebP (`-rw`) sized to requested width
+  // 1. Google Drive / Google User Content CDN -> lossy WebP (`-rw-lo`) sized to requested width
   if (isGoogleDriveImage(clean)) {
     return driveImageUrl(clean, width);
   }
   if (/^https:\/\/lh\d+\.googleusercontent\.com\//i.test(clean)) {
-    return clean.replace(/=[a-z0-9-]+$/i, "") + `=w${width || 800}-rw`;
+    return clean.replace(/=[a-z0-9-]+$/i, "") + `=w${width || 800}-rw-lo`;
   }
 
   // 2. Cloudinary -> inject f_auto,q_auto:good,w_<width>,c_limit after /upload/

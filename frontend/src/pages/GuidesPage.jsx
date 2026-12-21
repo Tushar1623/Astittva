@@ -17,6 +17,7 @@ import {
   Search,
 } from "lucide-react";
 import Seo from "@/components/Seo";
+import { buildBreadcrumbSchema } from "@/lib/seoConfig";
 import { GUIDE_CATEGORIES, GUIDES } from "@/data/guidesData";
 
 const ICON_MAP = {
@@ -63,10 +64,10 @@ export default function GuidesPage() {
         title="Real Estate Guidance | Kolkata Buyer, WBRERA & Location Hubs"
         description="Explore curated Kolkata real estate guidance covering EM Bypass, New Town, Rajarhat, New Alipore, WBRERA checks, West Bengal stamp duty, and homebuyer checklists."
         path="/guides"
-        breadcrumbs={[
+        schema={buildBreadcrumbSchema([
           { name: "Home", path: "/" },
           { name: "Guidance", path: "/guides" },
-        ]}
+        ])}
       />
 
       {/* Editorial Header */}

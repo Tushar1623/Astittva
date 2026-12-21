@@ -43,7 +43,10 @@ DOMPurify.addHook("afterSanitizeAttributes", (node) => {
 
 export function sanitizeBlogHtml(html) {
   if (!html) return "";
-  return DOMPurify.sanitize(String(html), CONFIG);
+  const cleaned = String(html)
+    .replace(/^\s*```(?:html|markdown|md)?\s*\r?\n?/i, "")
+    .replace(/\r?\n?\s*```\s*$/i, "");
+  return DOMPurify.sanitize(cleaned, CONFIG);
 }
 
 export default sanitizeBlogHtml;

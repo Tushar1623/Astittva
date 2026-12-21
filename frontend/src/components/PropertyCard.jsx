@@ -100,8 +100,8 @@ export default function PropertyCard({
           <span>{displayLoc}</span>
         </div>
 
-        <Link to={propHref} className="block">
-          <h3 className="font-serif-display text-2xl text-[#201B15] mb-1 group-hover:text-[#8A501C] transition-colors duration-200 leading-snug">
+        <Link to={propHref} className="inline-flex items-center min-h-[44px] py-1 w-full">
+          <h3 className="font-serif-display text-2xl text-[#201B15] mb-0.5 group-hover:text-[#8A501C] transition-colors duration-200 leading-snug">
             {displayName}
           </h3>
         </Link>
