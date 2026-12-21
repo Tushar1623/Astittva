@@ -60,6 +60,7 @@ const HOMEPAGE_FAQS = [
 const LOCATIONS_DATA_PARSED = loadExportedData("../src/data/locationsData.js", "LOCATIONS_DATA") || {};
 const AGENT_PAGES_PARSED = loadExportedData("../src/data/agentPages.js", "AGENT_PAGE_LIST") || [];
 const SEO_OVERRIDES_BLOGS = loadExportedData("../src/data/seoOverrides.js", "BLOG_SEO_OVERRIDES") || {};
+const BLOG_TITLE_OVERRIDES_PARSED = loadExportedData("../src/data/blogTitleOverrides.js", "BLOG_TITLE_OVERRIDES") || {};
 const SEO_OVERRIDES_CALCS = loadExportedData("../src/data/seoOverrides.js", "CALCULATOR_SEO_OVERRIDES") || {};
 const CALCULATOR_GUIDES_PARSED = loadExportedData("../src/data/calculatorGuides.js", "CALCULATOR_GUIDES") || {};
 const REVIEWS_SEO_PARSED = loadExportedData("../src/data/reviewsData.js", "REVIEWS_PAGE_SEO") || {};
@@ -130,8 +131,23 @@ function loadBlogFaqsHelpers() {
   return sandbox.module.exports;
 }
 
+function loadBlogSeoHelpers() {
+  const abs = path.resolve(__dirname, "../src/lib/blogSeo.js");
+  const raw = fs
+    .readFileSync(abs, "utf8")
+    .replace(/^\s*export\s+function\s+/gm, "function ")
+    .replace(/^\s*export\s+const\s+/gm, "const ");
+  const sandbox = { module: { exports: {} }, exports: {} };
+  vm.runInNewContext(
+    `${raw}\nmodule.exports = { compressSeoTitleWithoutEllipsis, formatBlogSeoTitle };`,
+    sandbox
+  );
+  return sandbox.module.exports;
+}
+
 const PROPERTY_SEO = loadPropertySeoHelpers();
 const BLOG_FAQS = loadBlogFaqsHelpers();
+const BLOG_SEO = loadBlogSeoHelpers();
 
 function getOrganizationSchema() {
   return {
@@ -461,13 +477,7 @@ function buildSchemasForPage(page, canonicalUrl, finalDesc) {
 }
 
 function clampTitle(title, brandSuffix = BRAND_SUFFIX) {
-  let clean = (title || "").replace(/\s+/g, " ").trim();
-  clean = clean.replace(/\s*\|\s*Astittva.*$/i, "").trim();
-  const maxPrefix = 60 - brandSuffix.length;
-  if (clean.length > maxPrefix) {
-    clean = clean.slice(0, maxPrefix - 3).trim() + "...";
-  }
-  return `${clean}${brandSuffix}`;
+  return BLOG_SEO.compressSeoTitleWithoutEllipsis(title, brandSuffix);
 }
 
 function clampDescription(desc) {
@@ -626,6 +636,7 @@ const STATIC_PAGES = [
   },
   {
     path: "/guides",
+    title: "Real Estate Guidance | Kolkata Buyer, WBRERA & Location Hubs",
     rawTitle: "Kolkata Real Estate Guides | Buyer, WBRERA & Location Hubs",
     description: "Explore curated Kolkata real estate guides covering EM Bypass, New Town, Rajarhat, New Alipore, WBRERA checks, West Bengal stamp duty, and homebuyer checklists.",
     h1: "Kolkata Real Estate Guides",
@@ -2406,16 +2417,19 @@ async function fetchDynamicPages() {
         `${b.title} ${b.short_description || ""}`.toLowerCase().includes(a.toLowerCase())
       ) || "Kolkata";
 
-      const hasArea = new RegExp(`\\bin\\s+(${matchedArea}|Kolkata)\\b`, "i").test(b.title);
-      const rawTitle = hasArea ? b.title : `${b.title} in ${matchedArea}`;
+      const formattedBlogTitle = BLOG_SEO.formatBlogSeoTitle(
+        b,
+        SEO_OVERRIDES_BLOGS,
+        BLOG_TITLE_OVERRIDES_PARSED
+      );
       const seoOverride = SEO_OVERRIDES_BLOGS[b.slug];
 
       pages.push({
         type: "blog",
         blog: b,
         path: `/blogs/${b.slug}`,
-        ...(seoOverride && seoOverride.title ? { title: seoOverride.title } : {}),
-        rawTitle,
+        title: formattedBlogTitle,
+        rawTitle: formattedBlogTitle,
         description:
           (seoOverride && seoOverride.description) ||
           b.seo_description ||

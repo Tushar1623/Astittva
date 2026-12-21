@@ -34,6 +34,10 @@ const {
   formatPropertySeoTitle,
   formatPropertySeoDescription,
 } = require("./lib/propertySeo");
+const {
+  formatBlogSeoTitle,
+  formatBlogSeoDescription,
+} = require("./lib/blogSeo");
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -4497,23 +4501,8 @@ if (activeBuildPath) {
         const slug = blogMatch[1];
         const blog = await db.collection("blogs").findOne({ slug });
         if (blog) {
-          const BLOG_SOCIAL_SEO_OVERRIDES = {
-            "kolkata-metro-chinar-park-crossing-rajarhat-new-town-connectivity": {
-              title: "Chinar Park Metro Station: Route, Status & Nearby Flats (2026)",
-              description: "Latest update on Chinar Park Crossing Orange Line Metro—exact station location, New Town/Airport travel time & top flats within 10 mins.",
-            },
-            "wbrera-explained-kolkata-homebuyer-checklist": {
-              title: "WBRERA Check Online: Verify Any West Bengal Project in 2 Mins",
-              description: "Step-by-step WBRERA guide for Kolkata homebuyers. Verify builder registration, carpet area, possession date & complaint history before paying.",
-            },
-            "property-in-kolkata-prices-best-areas-investment-buying-guide-2026": {
-              title: "Kolkata Property Prices (2026): Best Areas & Sq.Ft. Rates",
-              description: "Compare 2026 flat prices across New Town, Rajarhat, EM Bypass & South Kolkata. Real per sq.ft. rates, rental yields & top RERA projects.",
-            },
-          };
-          const seoOverride = BLOG_SOCIAL_SEO_OVERRIDES[slug];
-          const title = seoOverride?.title || `${blog.title} | Astittva`;
-          const description = seoOverride?.description || blog.seo_description || blog.short_description || "Read this real estate editorial on Astittva Marketing.";
+          const title = formatBlogSeoTitle(blog);
+          const description = formatBlogSeoDescription(blog);
           
           let img = "https://astittva.in/og-image.png";
           const rawImg = blog.featured_image || "";

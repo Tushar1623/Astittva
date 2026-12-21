@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { SITE_URL, SITE_NAME, TITLE_BRAND, DEFAULT_OG_IMAGE } from "@/lib/seoConfig";
+import { compressSeoTitleWithoutEllipsis } from "@/lib/blogSeo";
 
 /**
  * Universal SEO & OpenGraph Head Tag Component
@@ -59,15 +60,9 @@ export default function Seo({
 
   let fullTitle = skipAutoSuffix ? cleanTitle : `${cleanTitle}${brandSuffix}`;
 
-  // Preserve custom ~60-65 char titles without truncating them; clamp overly long dynamic titles.
-  if (fullTitle.length > 65) {
-    if (fullTitle.endsWith(brandSuffix)) {
-      const prefix = fullTitle.slice(0, -brandSuffix.length);
-      const maxPrefixLen = 60 - brandSuffix.length; // 60 - 11 = 49
-      fullTitle = `${prefix.slice(0, maxPrefixLen - 3).trim()}...${brandSuffix}`;
-    } else {
-      fullTitle = `${fullTitle.slice(0, 62).trim()}...`;
-    }
+  // Preserve custom curated titles up to 68 chars; compress longer dynamic titles without ellipsis.
+  if (fullTitle.length > 68) {
+    fullTitle = compressSeoTitleWithoutEllipsis(cleanTitle, brandSuffix);
   }
 
   // Strict Max 155 characters for SEO Meta Description (PRD Requirement)

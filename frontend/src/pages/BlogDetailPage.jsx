@@ -16,6 +16,8 @@ import { useSetPageLeadContext } from "@/context/ContextualLeadContext";
 import seedBlogs from "@/data/seedBlogs.json";
 import seedProperties from "@/data/seedProperties.json";
 import { BLOG_SEO_OVERRIDES } from "@/data/seoOverrides";
+import { BLOG_TITLE_OVERRIDES } from "@/data/blogTitleOverrides";
+import { formatBlogSeoTitle } from "@/lib/blogSeo";
 import {
   CHINAR_PARK_BLOG_SLUG,
   CHINAR_PARK_CURATED_FLATS,
@@ -137,23 +139,19 @@ export default function BlogDetailPage() {
   }
 
   const img = resolveBlogImage(blog, 900);
-  const matchedArea = ["New Town", "Rajarhat", "Salt Lake", "EM Bypass", "Kolkata"].find((a) =>
-    `${blog.title} ${blog.short_description || ""}`.toLowerCase().includes(a.toLowerCase())
-  ) || "Kolkata";
+  const matchedArea =
+    ["New Town", "Rajarhat", "Salt Lake", "EM Bypass", "Kolkata"].find((a) =>
+      `${blog.title} ${blog.short_description || ""}`
+        .toLowerCase()
+        .includes(a.toLowerCase())
+    ) || "Kolkata";
 
   const seoOverride = BLOG_SEO_OVERRIDES[blog.slug];
-  let formattedBlogTitle;
-  if (seoOverride?.title) {
-    formattedBlogTitle = seoOverride.title;
-  } else {
-    let rawTitle = (blog.seo_title || blog.title || "Real Estate Journal").trim();
-    rawTitle = rawTitle.replace(/\s*\|\s*Astittva.*$/i, "").trim();
-
-    const hasAreaMention = new RegExp(`\\bin\\s+(${matchedArea}|Kolkata)\\b`, "i").test(rawTitle);
-    formattedBlogTitle = hasAreaMention
-      ? `${rawTitle} | Astittva`
-      : `${rawTitle} in ${matchedArea} | Astittva`;
-  }
+  const formattedBlogTitle = formatBlogSeoTitle(
+    blog,
+    BLOG_SEO_OVERRIDES,
+    BLOG_TITLE_OVERRIDES
+  );
 
   const seoDesc =
     seoOverride?.description ||

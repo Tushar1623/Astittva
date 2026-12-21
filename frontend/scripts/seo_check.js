@@ -245,14 +245,14 @@ function runSeoCheck() {
       if (!titleText) {
         errors.push(`${rel}: Empty <title> tag`);
       } else {
-        if (titleText.length > 65) {
-          errors.push(`${rel}: <title> exceeds 65 chars (${titleText.length}): "${titleText}"`);
+        if (titleText.length > 68) {
+          errors.push(`${rel}: <title> exceeds 68 chars (${titleText.length}): "${titleText}"`);
+        }
+        if (/\.\.\.|…/.test(titleText)) {
+          errors.push(`${rel}: <title> must not contain ellipsis truncation ("..." or "…"): "${titleText}"`);
         }
         if (/\|\s*Astittva Marketing$/i.test(titleText)) {
           errors.push(`${rel}: <title> still uses unshortened "| Astittva Marketing" suffix: "${titleText}"`);
-        }
-        if (rel.startsWith("properties/") && /\.\.\./.test(titleText)) {
-          errors.push(`${rel}: Property <title> must not contain ellipsis ("..."): "${titleText}"`);
         }
         if (rel.startsWith("properties/") && (/\bundefined\b/i.test(titleText) || /₹₹|₹On\s*Request/i.test(titleText))) {
           errors.push(`${rel}: Property <title> contains malformed placeholder: "${titleText}"`);
@@ -260,8 +260,21 @@ function runSeoCheck() {
       }
     }
 
-    // 3b. <meta name="description"> present & <= 155 chars
+    // 3b. <meta name="description"> present & <= 155 chars + sync og:title / twitter:title (no "...")
     const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map((m) => m[0]);
+    const ogTitleTag = metaTags.find((tag) => (extractTagAttr(tag, "property") || "").toLowerCase() === "og:title");
+    const twTitleTag = metaTags.find((tag) => (extractTagAttr(tag, "name") || "").toLowerCase() === "twitter:title");
+    for (const [label, tag] of [["og:title", ogTitleTag], ["twitter:title", twTitleTag]]) {
+      if (tag) {
+        const val = decodeHtmlEntities(extractTagAttr(tag, "content") || "").replace(/\s+/g, " ").trim();
+        if (/\.\.\.|…/.test(val)) {
+          errors.push(`${rel}: <meta ${label}> must not contain ellipsis truncation ("..." or "…"): "${val}"`);
+        }
+        if (val.length > 68) {
+          errors.push(`${rel}: <meta ${label}> exceeds 68 chars (${val.length}): "${val}"`);
+        }
+      }
+    }
     const descTag = metaTags.find((tag) => (extractTagAttr(tag, "name") || "").toLowerCase() === "description");
     if (!descTag) {
       errors.push(`${rel}: Missing <meta name="description">`);
