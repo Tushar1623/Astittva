@@ -141,8 +141,8 @@ const EXTERNAL_RESOURCES = [
 
 const HOMEPAGE_FAQS = [
   {
-    q: "What services do Astittva Marketing real estate agents provide in Kolkata?",
-    a: "Astittva Marketing (WBRERA Reg. No. WBRERA/A/NOR/2026/001132) acts as a buyer and seller real estate agent across New Town, Rajarhat, EM Bypass, Salt Lake, and South Kolkata. We schedule accompanied site visits, verify project approvals on the WBRERA portal, run 30-year title deed and encumbrance certificate (EC) checks, and handle resale price negotiation, agreement drafting, and registration.",
+    q: "What services do Astittva Marketing real estate consultants provide in Kolkata?",
+    a: "Astittva Marketing (WBRERA Reg. No. WBRERA/A/NOR/2026/001132) acts as a buyer and seller real estate consultant across New Town, Rajarhat, EM Bypass, Salt Lake, and South Kolkata. We schedule accompanied site visits, verify project approvals on the WBRERA portal, run 30-year title deed and encumbrance certificate (EC) checks, and handle resale price negotiation, agreement drafting, and registration.",
   },
   {
     q: "How does Astittva verify property legal title and WBRERA compliance?",
@@ -258,8 +258,8 @@ export default function HomePage() {
   return (
     <div data-testid="home-page" className="bg-[#FFF8F4] text-[#201B15]">
       <Seo
-        title="Astittva | Real Estate Agents in New Town, Kolkata"
-        description="WBRERA-registered real estate Consultant in New Town & Rajarhat, Kolkata (WBRERA/A/NOR/2026/001132). Site visits, EC & title checks, and resale handling."
+        title="Astittva | Real Estate Consultants in New Town, Kolkata"
+        description="WBRERA-registered real estate consultants in New Town & Rajarhat, Kolkata (WBRERA/A/NOR/2026/001132). Site visits, EC checks & resale handling."
         path="/"
         schema={[
           getOrganizationSchema(),
@@ -354,7 +354,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-sm sm:text-base text-[#FAEFE5]/95 leading-relaxed max-w-xl text-pretty">
-              Headquartered at PS IXL Building in New Town, Astittva Marketing is a WBRERA-registered real estate agent (Reg. WBRERA/A/NOR/2026/001132). Our advisors handle accompanied site visits, 30-year title and encumbrance certificate (EC) checks, WBRERA project verification, and resale property transactions across New Town, Rajarhat, EM Bypass, New Alipore, and Salt Lake.
+              Headquartered at PS IXL Building in New Town, Astittva Marketing is a WBRERA-registered real estate consultant (Reg. WBRERA/A/NOR/2026/001132). Our advisors handle accompanied site visits, 30-year title and encumbrance certificate (EC) checks, WBRERA project verification, and resale property transactions across New Town, Rajarhat, EM Bypass, New Alipore, and Salt Lake.
             </p>
 
             <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-1">
@@ -544,7 +544,7 @@ export default function HomePage() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 lg:gap-8">
             <div className="flex flex-col gap-1.5 max-w-2xl">
               <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
-                Agent &amp; Advisory Scope
+                Consultant &amp; Advisory Scope
               </span>
               <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-[#201B15] text-balance">
                 Document-first property checks before you book.
@@ -590,7 +590,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8">
           <div className="flex flex-col gap-1.5 max-w-3xl">
             <span className="text-xs font-semibold uppercase tracking-wider text-[#8A501C]">
-              WBRERA-Registered Property Agents in Kolkata
+              WBRERA-Registered Property Consultants in Kolkata
             </span>
             <h2 className="font-serif-display text-[28px] leading-[34px] sm:text-4xl font-semibold text-[#201B15]">
               Why discerning buyers work with Astittva.
@@ -698,7 +698,7 @@ export default function HomePage() {
                 to="/new-town-real-estate-agent"
                 className="inline-flex items-center min-h-[44px] px-3.5 py-2 rounded border border-[#DAC1BF] bg-white hover:border-[#8A501C] text-xs font-semibold text-[#2C0002] transition-colors"
               >
-                New Town Agent
+                New Town Consultant
               </Link>
               <Link
                 to="/rajarhat-property-consultant"
@@ -710,7 +710,7 @@ export default function HomePage() {
                 to="/salt-lake-real-estate-agent"
                 className="inline-flex items-center min-h-[44px] px-3.5 py-2 rounded border border-[#DAC1BF] bg-white hover:border-[#8A501C] text-xs font-semibold text-[#2C0002] transition-colors"
               >
-                Salt Lake Agent
+                Salt Lake Consultant
               </Link>
             </div>
           </div>

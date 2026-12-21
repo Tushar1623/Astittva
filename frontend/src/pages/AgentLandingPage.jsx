@@ -92,7 +92,7 @@ export default function AgentLandingPage({ pageKey }) {
         propertyId: "",
         propertyName: `${page.areaName} — ${form.requirement}`,
         location: page.areaName,
-        leadType: `Agent Advisory (${form.requirement})`,
+        leadType: `Consultant Advisory (${form.requirement})`,
         message: form.message.trim(),
         source: page.slug,
       });

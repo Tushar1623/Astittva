@@ -36,8 +36,8 @@ function loadExportedData(relPath, exportName) {
 
 const HOMEPAGE_FAQS = [
   {
-    q: "What services do Astittva Marketing real estate agents provide in Kolkata?",
-    a: "Astittva Marketing (WBRERA Reg. No. WBRERA/A/NOR/2026/001132) acts as a buyer and seller real estate agent across New Town, Rajarhat, EM Bypass, Salt Lake, and South Kolkata. We schedule accompanied site visits, verify project approvals on the WBRERA portal, run 30-year title deed and encumbrance certificate (EC) checks, and handle resale price negotiation, agreement drafting, and registration.",
+    q: "What services do Astittva Marketing real estate consultants provide in Kolkata?",
+    a: "Astittva Marketing (WBRERA Reg. No. WBRERA/A/NOR/2026/001132) acts as a buyer and seller real estate consultant across New Town, Rajarhat, EM Bypass, Salt Lake, and South Kolkata. We schedule accompanied site visits, verify project approvals on the WBRERA portal, run 30-year title deed and encumbrance certificate (EC) checks, and handle resale price negotiation, agreement drafting, and registration.",
   },
   {
     q: "How does Astittva verify property legal title and WBRERA compliance?",
@@ -507,11 +507,11 @@ function fetchJson(url, timeoutMs = 2500) {
 const STATIC_PAGES = [
   {
     path: "/",
-    title: "Astittva | Real Estate Agents in New Town, Kolkata",
-    rawTitle: "Real Estate Agents in New Town, Kolkata",
-    description: "WBRERA-registered real estate agents in New Town & Rajarhat, Kolkata (WBRERA/A/NOR/2026/001132). Site visits, EC & title checks, and resale handling.",
-    h1: "Real Estate Agents in New Town & Rajarhat, Kolkata",
-    lead: "WBRERA-registered real estate agents in New Town and Rajarhat, Kolkata (Reg. No. WBRERA/A/NOR/2026/001132). We arrange site visits, check 30-year encumbrance certificates (EC) and property titles, verify WBRERA approvals, and handle resale negotiations and registration.",
+    title: "Astittva | Real Estate Consultants in New Town, Kolkata",
+    rawTitle: "Real Estate Consultants in New Town, Kolkata",
+    description: "WBRERA-registered real estate consultants in New Town & Rajarhat, Kolkata (WBRERA/A/NOR/2026/001132). Site visits, EC checks & resale handling.",
+    h1: "Real Estate Consultants in New Town & Rajarhat, Kolkata",
+    lead: "WBRERA-registered real estate consultants in New Town and Rajarhat, Kolkata (Reg. No. WBRERA/A/NOR/2026/001132). We arrange site visits, check 30-year encumbrance certificates (EC) and property titles, verify WBRERA approvals, and handle resale negotiations and registration.",
     sections: [
       {
         h2: "Premier Real Estate Corridors in Kolkata: New Town, EM Bypass & New Alipore",
@@ -1702,11 +1702,11 @@ function buildCrawlableBody(page, context = {}) {
                 Kolkata Real Estate Micro-Markets &amp; Advisory Portals
               </div>
               <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:600;">
-                <a href="/new-town-real-estate-agent" style="color:#B4773F;text-decoration:none;">New Town Agent.</a>
+                <a href="/new-town-real-estate-agent" style="color:#B4773F;text-decoration:none;">New Town Consultant.</a>
                 <span style="color:#CCC;">•</span>
                 <a href="/rajarhat-property-consultant" style="color:#B4773F;text-decoration:none;">Rajarhat Consultant.</a>
                 <span style="color:#CCC;">•</span>
-                <a href="/salt-lake-real-estate-agent" style="color:#B4773F;text-decoration:none;">Salt Lake Agent.</a>
+                <a href="/salt-lake-real-estate-agent" style="color:#B4773F;text-decoration:none;">Salt Lake Consultant.</a>
                 <span style="color:#CCC;">•</span>
                 <a href="/locations/new-town-rajarhat" style="color:#B4773F;text-decoration:none;">New Town &amp; Rajarhat.</a>
                 <span style="color:#CCC;">•</span>
@@ -1780,11 +1780,11 @@ function buildCrawlableBody(page, context = {}) {
             Kolkata Real Estate Micro-Markets &amp; Advisory Portals
           </div>
           <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:600;">
-            <a href="/new-town-real-estate-agent" style="color:#B4773F;text-decoration:none;">New Town Agent.</a>
+            <a href="/new-town-real-estate-agent" style="color:#B4773F;text-decoration:none;">New Town Consultant.</a>
             <span style="color:#CCC;">•</span>
             <a href="/rajarhat-property-consultant" style="color:#B4773F;text-decoration:none;">Rajarhat Consultant.</a>
             <span style="color:#CCC;">•</span>
-            <a href="/salt-lake-real-estate-agent" style="color:#B4773F;text-decoration:none;">Salt Lake Agent.</a>
+            <a href="/salt-lake-real-estate-agent" style="color:#B4773F;text-decoration:none;">Salt Lake Consultant.</a>
             <span style="color:#CCC;">•</span>
             <a href="/locations/new-town-rajarhat" style="color:#B4773F;text-decoration:none;">New Town &amp; Rajarhat.</a>
             <span style="color:#CCC;">•</span>

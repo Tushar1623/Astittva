@@ -968,7 +968,7 @@ const RAW_CALCULATORS = [
     shortName: "Brokerage",
     category: "construction",
     categoryLabel: "Property & Construction",
-    targetAudience: "Dealers & Agents",
+    targetAudience: "Dealers & Consultants",
     iconName: "Handshake",
     shortDescription: "Calculate brokerage based on property value or rental amount.",
     description:

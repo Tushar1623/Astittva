@@ -3,13 +3,13 @@ export const AGENT_PAGES = {
     slug: "new-town-real-estate-agent",
     path: "/new-town-real-estate-agent",
     areaName: "New Town, Kolkata",
-    title: "Real Estate Agent in New Town, Kolkata | Astittva",
+    title: "Real Estate Consultant in New Town, Kolkata | Astittva",
     description:
-      "WBRERA-registered real estate agent in New Town, Kolkata (WBRERA/A/NOR/2026/001132). Site visits, EC & title checks, and verified flats.",
-    h1: "Real Estate Agents in New Town, Kolkata",
+      "WBRERA-registered real estate consultant in New Town, Kolkata (WBRERA/A/NOR/2026/001132). Site visits, EC & title checks, and verified flats.",
+    h1: "Real Estate Consultants in New Town, Kolkata",
     eyebrow: "WBRERA/A/NOR/2026/001132 • New Town Property Advisory",
     heroLead:
-      "Astittva Marketing serves homebuyers, families, and investors looking for an experienced real estate agent in New Town, Kolkata across Action Areas I, II, and III. Operating from our New Town office on Biswa Bangla Sarani under WBRERA registration WBRERA/A/NOR/2026/001132, our consultants coordinate private site visits, 30-year EC and title scrutiny, WBRERA verification, stamp duty estimates, home loan facilitation, and complete resale handling.",
+      "Astittva Marketing serves homebuyers, families, and investors looking for an experienced real estate consultant in New Town, Kolkata across Action Areas I, II, and III. Operating from our New Town office on Biswa Bangla Sarani under WBRERA registration WBRERA/A/NOR/2026/001132, our consultants coordinate private site visits, 30-year EC and title scrutiny, WBRERA verification, stamp duty estimates, home loan facilitation, and complete resale handling.",
     highlights: [
       { label: "WBRERA Reg.", value: "WBRERA/A/NOR/2026/001132" },
       { label: "Coverage", value: "Action Areas I, II & III" },
@@ -33,7 +33,7 @@ export const AGENT_PAGES = {
         ],
       },
       {
-        heading: "What Our New Town Real Estate Agents Handle for Buyers & Sellers",
+        heading: "What Our New Town Real Estate Consultants Handle for Buyers & Sellers",
         paragraphs: [
           "Buying or selling residential property in New Town involves much more than unlocking sample flats. As your WBRERA-registered property consultant (WBRERA/A/NOR/2026/001132), Astittva manages scheduled site visits with transparent carpet-area versus super built-up area comparisons so families can evaluate multiple developers side by side without sales pressure.",
           "Before any token payment or allotment agreement, our desk coordinates WBRERA registration verification on the official state portal, Encumbrance Certificate (EC) searches, chain-of-title checks covering prior conveyances, and sanctioned building plan reviews. For buyers financing their purchase, we compare home loan offers across major public and private banks and prepare West Bengal stamp duty and registration cost estimates calibrated to official e-Nathikaran rules at wbregistration.gov.in.",
@@ -78,7 +78,7 @@ export const AGENT_PAGES = {
     ],
     faqs: [
       {
-        q: "Is Astittva Marketing a WBRERA-registered real estate agent in New Town?",
+        q: "Is Astittva Marketing a WBRERA-registered real estate consultant in New Town?",
         a: "Yes. Astittva Marketing operates from PS IXL Building, Biswa Bangla Sarani, Atghara, New Town, Kolkata 700136 under WBRERA Registration No. WBRERA/A/NOR/2026/001132.",
       },
       {
@@ -100,7 +100,7 @@ export const AGENT_PAGES = {
     ],
     internalLinks: [
       { label: "Property Consultant in Rajarhat", to: "/rajarhat-property-consultant" },
-      { label: "Real Estate Agent in Salt Lake", to: "/salt-lake-real-estate-agent" },
+      { label: "Real Estate Consultant in Salt Lake", to: "/salt-lake-real-estate-agent" },
       { label: "New Town & Rajarhat Locality Hub", to: "/locations/new-town-rajarhat" },
       { label: "Browse All New Town Properties", to: "/properties?location=New+Town" },
       { label: "West Bengal Stamp Duty Calculator", to: "/calculators/stamp-duty-registration" },
@@ -201,8 +201,8 @@ export const AGENT_PAGES = {
       },
     ],
     internalLinks: [
-      { label: "Real Estate Agent in New Town", to: "/new-town-real-estate-agent" },
-      { label: "Real Estate Agent in Salt Lake", to: "/salt-lake-real-estate-agent" },
+      { label: "Real Estate Consultant in New Town", to: "/new-town-real-estate-agent" },
+      { label: "Real Estate Consultant in Salt Lake", to: "/salt-lake-real-estate-agent" },
       { label: "New Town & Rajarhat Locality Hub", to: "/locations/new-town-rajarhat" },
       { label: "Browse All Rajarhat Properties", to: "/properties?location=Rajarhat" },
       { label: "Home Loan EMI Calculator", to: "/calculators/home-loan-emi" },
@@ -213,13 +213,13 @@ export const AGENT_PAGES = {
     slug: "salt-lake-real-estate-agent",
     path: "/salt-lake-real-estate-agent",
     areaName: "Salt Lake & Sector V, Kolkata",
-    title: "Real Estate Agent in Salt Lake, Kolkata | Astittva",
+    title: "Real Estate Consultant in Salt Lake, Kolkata | Astittva",
     description:
-      "WBRERA-registered real estate agent in Salt Lake & Sector V, Kolkata (WBRERA/A/NOR/2026/001132). Site visits, EC checks, lease review & resale.",
-    h1: "Real Estate Agents in Salt Lake, Kolkata",
+      "WBRERA-registered real estate consultant in Salt Lake & Sector V, Kolkata (WBRERA/A/NOR/2026/001132). Site visits, EC checks & resale.",
+    h1: "Real Estate Consultants in Salt Lake, Kolkata",
     eyebrow: "WBRERA/A/NOR/2026/001132 • Salt Lake & Sector V Desk",
     heroLead:
-      "Searching for a reliable real estate agent in Salt Lake, Kolkata who understands both Bidhannagar residential blocks and new high-rise launches around Sector V, Kankurgachi, and Lake Town? Operating under WBRERA registration WBRERA/A/NOR/2026/001132, Astittva Marketing delivers verified site visits, EC and chain-of-title checks, WBRERA project verification, stamp duty estimation, home loan assistance, and end-to-end resale handling.",
+      "Searching for a reliable real estate consultant in Salt Lake, Kolkata who understands both Bidhannagar residential blocks and new high-rise launches around Sector V, Kankurgachi, and Lake Town? Operating under WBRERA registration WBRERA/A/NOR/2026/001132, Astittva Marketing delivers verified site visits, EC and chain-of-title checks, WBRERA project verification, stamp duty estimation, home loan assistance, and end-to-end resale handling.",
     highlights: [
       { label: "WBRERA Reg.", value: "WBRERA/A/NOR/2026/001132" },
       { label: "Coverage", value: "Sectors I–III, Sec V & Fringe" },
@@ -302,7 +302,7 @@ export const AGENT_PAGES = {
       },
     ],
     internalLinks: [
-      { label: "Real Estate Agent in New Town", to: "/new-town-real-estate-agent" },
+      { label: "Real Estate Consultant in New Town", to: "/new-town-real-estate-agent" },
       { label: "Property Consultant in Rajarhat", to: "/rajarhat-property-consultant" },
       { label: "EM Bypass Corridor Hub", to: "/locations/em-bypass" },
       { label: "Explore All Salt Lake & Kolkata Flats", to: "/properties" },
