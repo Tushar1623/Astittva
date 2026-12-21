@@ -98,27 +98,35 @@ APP_NAME = os.environ.get("APP_NAME", "astitva-realestate")
 EMERGENT_KEY = os.environ.get("EMERGENT_LLM_KEY")
 STORAGE_URL = "https://integrations.emergentagent.com/objstore/api/v1/storage"
 _storage_key: Optional[str] = None
+_storage_disabled: bool = False
 
 VALID_ROLES = {"admin", "sales", "marketing"}
 
 # ---------------------------------------------------------------------------
-# Object Storage Helpers
+# Object Storage Helpers (with MongoDB GridFS fallback)
 # ---------------------------------------------------------------------------
 def init_storage() -> Optional[str]:
-    global _storage_key
+    global _storage_key, _storage_disabled
     if _storage_key:
         return _storage_key
+    if _storage_disabled:
+        return None
     if not EMERGENT_KEY:
-        logger.warning("EMERGENT_LLM_KEY missing - object storage disabled")
+        _storage_disabled = True
+        logger.info("EMERGENT_LLM_KEY not configured; using MongoDB GridFS storage.")
         return None
     try:
-        resp = requests.post(f"{STORAGE_URL}/init", json={"emergent_key": EMERGENT_KEY}, timeout=30)
+        resp = requests.post(f"{STORAGE_URL}/init", json={"emergent_key": EMERGENT_KEY}, timeout=15)
+        if resp.status_code in (401, 403):
+            _storage_disabled = True
+            logger.info("External Emergent object storage unauthorized (%s); using MongoDB GridFS storage.", resp.status_code)
+            return None
         resp.raise_for_status()
         _storage_key = resp.json()["storage_key"]
         logger.info("Object storage initialized")
         return _storage_key
     except Exception as e:  # noqa: BLE001
-        logger.error(f"Storage init failed: {e}")
+        logger.warning(f"External object storage unavailable ({e}); using MongoDB GridFS fallback.")
         return None
 
 
@@ -3517,13 +3525,37 @@ async def upload_image(file: UploadFile = File(...), user: dict = Depends(requir
     if len(data) > 10 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="File too large (max 10MB)")
     content_type = file.content_type or MIME_TYPES[ext]
-    result = put_object(path, data, content_type)
-    stored_path = result["path"]
+
+    stored_path = path
+    storage_backend = "gridfs"
+    gridfs_id = None
+    size = len(data)
+
+    if init_storage():
+        try:
+            result = await asyncio.to_thread(put_object, path, data, content_type)
+            stored_path = result["path"]
+            size = result.get("size", len(data))
+            storage_backend = "emergent"
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"External storage upload failed ({exc}); falling back to MongoDB GridFS.")
+
+    if storage_backend == "gridfs":
+        fs = AsyncIOMotorGridFSBucket(db, bucket_name="media_uploads")
+        oid = await fs.upload_from_stream(
+            file.filename or f"{uuid.uuid4()}.{ext}",
+            data,
+            metadata={"contentType": content_type, "storage_path": stored_path, "uploaded_by": user["id"]},
+        )
+        gridfs_id = str(oid)
+
     await db.files.insert_one({
         "storage_path": stored_path,
+        "storage_backend": storage_backend,
+        "gridfs_id": gridfs_id,
         "original_filename": file.filename,
         "content_type": content_type,
-        "size": result.get("size", len(data)),
+        "size": size,
         "uploaded_by": user["id"],
         "is_deleted": False,
         "created_at": now_utc_iso(),
@@ -3631,11 +3663,22 @@ async def get_image_thumbnail(id: str = Query(...), w: int = Query(600)):
 
 @api_router.get("/files/{path:path}")
 async def serve_file(path: str):
-    """Publicly serve property images or fallback smoothly for legacy paths."""
+    """Publicly serve property images (GridFS/external) or fallback smoothly for legacy paths."""
     try:
         record = await db.files.find_one({"storage_path": path, "is_deleted": False})
         if record:
-            data, content_type = get_object(path)
+            if record.get("storage_backend") == "gridfs" and record.get("gridfs_id") and ObjectId.is_valid(str(record["gridfs_id"])):
+                fs = AsyncIOMotorGridFSBucket(db, bucket_name="media_uploads")
+                grid_out = await fs.open_download_stream(ObjectId(str(record["gridfs_id"])))
+                data = await grid_out.read()
+                return StreamingResponse(
+                    io.BytesIO(data),
+                    media_type=record.get("content_type", "application/octet-stream"),
+                    headers={
+                        "Cache-Control": "public, max-age=2592000, stale-while-revalidate=604800",
+                    },
+                )
+            data, content_type = await asyncio.to_thread(get_object, path)
             return StreamingResponse(
                 io.BytesIO(data),
                 media_type=record.get("content_type", content_type),
@@ -3926,8 +3969,6 @@ async def on_startup():
                 logger.warning(f"Startup index notice: {res}")
         await seed_admin()
         _admin_seeded = True
-        # Initialize object storage in background so startup never blocks on external HTTP calls
-        asyncio.create_task(asyncio.to_thread(init_storage))
         logger.info("Astitva backend started with recruitment & resale indexes")
     except Exception as e:  # noqa: BLE001
         logger.error(f"Startup error: {e}")
