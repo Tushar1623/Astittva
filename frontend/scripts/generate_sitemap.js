@@ -143,18 +143,21 @@ async function getSitemapXml() {
     // Continue to next strategy
   }
 
-  // Strategy 2: Attempt from live Render backend (allow cold-start wakeup, up to 15s + retry)
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  // Strategy 2: Attempt from live Render backend (allow cold-start wakeup, up to 25s + retry)
+  for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const remoteXml = await fetchUrl("https://astittva-backend.onrender.com/sitemap.xml", 15000);
+      const remoteXml = await fetchUrl("https://astittva-backend.onrender.com/sitemap.xml", 25000);
       if (remoteXml && remoteXml.includes("<urlset")) {
         console.log(`[Sitemap Generator] Successfully fetched dynamic XML from Render backend (attempt ${attempt})`);
         return ensureStaticUrlsInSitemap(remoteXml);
       }
     } catch (err) {
-      // Retry once if Render was waking up
+      // Retry if Render was waking up
     }
     if (attempt === 1) {
+      await fetchUrl("https://astittva-backend.onrender.com/healthz", 25000);
+    }
+    if (attempt < 3) {
       await new Promise((r) => setTimeout(r, 1500));
     }
   }

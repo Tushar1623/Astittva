@@ -1253,12 +1253,31 @@ function buildCrawlableBody(page, context = {}) {
   let sectionsHtml = "";
   if (isEnrichedCalc) {
     sectionsHtml = buildCalculatorGuideAndFaqHtml(page);
-  } else if (page.type === "blog" && page.blog && page.blog.body) {
-    sectionsHtml = `
+  } else if (page.type === "blog") {
+    const rawBody = page.blog && page.blog.body ? sanitizeStaticBlogBody(page.blog.body) : "";
+    if (rawBody) {
+      sectionsHtml = `
       <article class="blog-prose" style="margin:28px 0;padding:28px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;font-family:'Manrope',sans-serif;font-size:16px;line-height:1.8;color:#201B15;">
-        ${sanitizeStaticBlogBody(page.blog.body)}
+        ${rawBody}
       </article>
     `;
+    } else {
+      const fallbackSections = (page.sections || [])
+        .map(
+          (sec) => `
+          <section style="margin:20px 0;">
+            <h2 style="font-family:'Cinzel',serif;font-size:20px;color:#3B0A11;margin-bottom:8px;">${escapeHtml(sec.h2)}</h2>
+            <p style="margin:0;color:#3A3A3A;">${escapeHtml(sec.content)}</p>
+          </section>`
+        )
+        .join("\n");
+      sectionsHtml = `
+      <article class="blog-prose" style="margin:28px 0;padding:28px;background:#FAF8F5;border:1px solid #EAE0D5;border-radius:8px;font-family:'Manrope',sans-serif;font-size:16px;line-height:1.8;color:#201B15;">
+        <p style="margin:0 0 14px;">${escapeHtml(page.lead || "")}</p>
+        ${fallbackSections}
+      </article>
+    `;
+    }
   } else if (page.path && page.path.startsWith("/locations/")) {
     const locSlug = page.path.replace(/^\/locations\//, "").replace(/\/+$/, "");
     const locObj = LOCATIONS_DATA_PARSED[locSlug];
@@ -1711,10 +1730,13 @@ function renderHtml(templateHtml, page, context = {}) {
 }
 
 async function fetchRenderJsonWithRetry(url) {
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const data = await fetchJson(url, 15000);
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const data = await fetchJson(url, 25000);
     if (Array.isArray(data) && data.length > 0) return data;
-    if (attempt === 1) await new Promise((r) => setTimeout(r, 1500));
+    if (attempt === 1) {
+      await fetchJson("https://astittva-backend.onrender.com/healthz", 25000);
+    }
+    if (attempt < 3) await new Promise((r) => setTimeout(r, 1500));
   }
   return null;
 }
@@ -1935,13 +1957,19 @@ async function fetchDynamicPages() {
 
   // 2. Fetch full blogs read-only (MongoDB first for complete body HTML, then API/seed fallback)
   let blogs = dbSnapshot?.blogs || null;
+  let blogDetailApiBase = null;
   if (Array.isArray(blogs) && blogs.length > 0) {
     console.log(`[Pre-renderer] Loaded ${blogs.length} blog doc(s) read-only from MongoDB (with full article bodies)`);
   }
   if (!blogs || !Array.isArray(blogs) || blogs.length === 0) {
     blogs = await fetchJson("http://localhost:8000/api/blogs?limit=100", 1500);
-    if (!blogs || !Array.isArray(blogs) || blogs.length === 0) {
+    if (Array.isArray(blogs) && blogs.length > 0) {
+      blogDetailApiBase = "http://localhost:8000/api";
+    } else {
       blogs = await fetchRenderJsonWithRetry("https://astittva-backend.onrender.com/api/blogs?limit=100");
+      if (Array.isArray(blogs) && blogs.length > 0) {
+        blogDetailApiBase = "https://astittva-backend.onrender.com/api";
+      }
     }
   }
 
@@ -1964,11 +1992,32 @@ async function fetchDynamicPages() {
   };
 
   if (Array.isArray(blogs)) {
-    for (const b of blogs) {
-      if (b && b.slug && !b.body) {
-        const detail = await fetchJson(`http://localhost:8000/api/blogs/${encodeURIComponent(b.slug)}`, 1000);
-        if (detail?.body) b.body = detail.body;
-        else b.body = getSeedBlogBody(b.slug);
+    const missingBody = blogs.filter((b) => b && b.slug && !b.body);
+    if (missingBody.length > 0) {
+      if (blogDetailApiBase) {
+        console.log(`[Pre-renderer] Hydrating body for ${missingBody.length} blog(s) from ${blogDetailApiBase}...`);
+        const CONCURRENCY = 8;
+        for (let i = 0; i < missingBody.length; i += CONCURRENCY) {
+          const batch = missingBody.slice(i, i + CONCURRENCY);
+          await Promise.all(
+            batch.map(async (b) => {
+              const url = `${blogDetailApiBase}/blogs/${encodeURIComponent(b.slug)}`;
+              let detail = await fetchJson(url, 12000);
+              if (!detail?.body) {
+                detail = await fetchJson(url, 15000);
+              }
+              if (detail?.body) {
+                b.body = detail.body;
+              } else {
+                b.body = getSeedBlogBody(b.slug);
+              }
+            })
+          );
+        }
+      } else {
+        for (const b of missingBody) {
+          b.body = getSeedBlogBody(b.slug);
+        }
       }
     }
   }
@@ -2020,8 +2069,8 @@ async function fetchDynamicPages() {
             content: "Understanding localized supply-demand dynamics, upcoming infrastructure developments, and connectivity improvements helps buyers and investors timing their entry or capital deployment in Kolkata's prime corridors.",
           },
           {
-            h2: "Advisory Consultation & Guidance",
-            content: "For detailed project-specific due diligence, floor plan analysis, or site inspections related to this topic, connect with our senior property advisory consultants at Astittva Marketing.",
+            h2: "Advisory Consultation & Legal Due Diligence",
+            content: "For detailed project-specific due diligence, WBRERA registration verification, 30-year title checks, stamp duty estimation, floor plan analysis, or accompanied site inspections related to this topic, connect with our senior property advisory consultants at Astittva Marketing in New Town, Kolkata.",
           },
         ],
       });
